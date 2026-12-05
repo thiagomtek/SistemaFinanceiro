@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.18 — Renda Fixa, Reserva Líquida, Importações/XML e Locks Transacionais (Story 7.2) (build 20261205.17) — 05/12/2026 16:51
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/RendaFixaService.php`, `sistema/servicos/AlocacaoService.php`, `sistema/servicos/FaturaImportService.php`, `sistema/servicos/XlsxReaderService.php`, `sistema/servicos/AnexoService.php`, `sistema/importar_extrato.php`, `sistema/contas.php`, `sistema/servicos/PermissaoService.php`, `sistema/servicos/CadastroPublicoService.php`, `sistema/servicos/LimiteService.php`, `sistema/servicos/LancamentoService.php`, `tools/ci/testes_investimentos.php`, `tools/ci/testes_alocacao.php`, `tools/ci/testes_fatura_import.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas as falhas antes da correção nas suítes afetadas.
+- Revisão independente apontou 3 achados médios (`SELECT ... FOR UPDATE` em `LimiteService`/`PermissaoService`, validação de resgate em `$d === $hoje` com resgate futuro agendado sem `usort` instável, e cobertura comportamental) e 3 baixos (`isset($c->is->r)` em `XlsxReaderService`, atualização de `$_SESSION['senha_sig']` após `commit()` em `PermissaoService`), corrigidos antes da integração.
+- `bash tools/ci/validar_repositorio.sh`, `bash tools/ci/validar_js_embutido.sh`, `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` e 15/15 `tools/ci/testes_*.php` (5 suítes alteradas sob `E_ALL`) verdes.
+
+---
+
 ## v1.18.17 — Blindagem de fatura parcial, ajustes de sistema, Projeção e anexos pós-commit (Story 7.1) (build 20261205.16) — 05/12/2026 16:46
 
 **Status: validada.**

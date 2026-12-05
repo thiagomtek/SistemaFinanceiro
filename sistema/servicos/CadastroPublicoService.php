@@ -134,15 +134,31 @@ function cadastro_publico_registrar(array $in): string
     if (q_val('SELECT id FROM usuarios WHERE email = ?', [$email])) {
         return $mensagem;
     }
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         $id = q_insert(
             'INSERT INTO usuarios (nome, email, senha_hash, papel, ativo, dono_id, sistema_admin, cadastro, aprovacao, aprovado_em) VALUES (?,?,?,?,?,?,?,?,?,?)',
             [$nome, $email, $hash, 'personalizado', $modo === 'aberto' ? 1 : 0, null, 0, 'publico', $modo === 'aberto' ? 'aprovado' : 'pendente', $modo === 'aberto' ? date('Y-m-d H:i:s') : null]
         );
+        cadastro_permissoes_padrao($id, false);
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (PDOException $e) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         return $mensagem; // corrida: o e-mail foi cadastrado no mesmo instante
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
-    cadastro_permissoes_padrao($id, false);
     return $mensagem;
 }
 

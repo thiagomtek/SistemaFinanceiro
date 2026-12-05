@@ -47,8 +47,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($usos > 0) {
                 throw new InvalidArgumentException("Esta conta possui $usos lançamento(s) e não pode ser excluída. Inative-a para ocultá-la.");
             }
-            q('UPDATE cartoes SET conta_pagamento_id = NULL WHERE conta_pagamento_id = ? AND perfil_id = ?', [$id, $pid]);
-            q('DELETE FROM contas WHERE id = ? AND perfil_id = ?', [$id, $pid]);
+            $pdo = db();
+            $iniciou = !$pdo->inTransaction();
+            if ($iniciou) {
+                $pdo->beginTransaction();
+            }
+            try {
+                q('UPDATE cartoes SET conta_pagamento_id = NULL WHERE conta_pagamento_id = ? AND perfil_id = ?', [$id, $pid]);
+                q('DELETE FROM contas WHERE id = ? AND perfil_id = ?', [$id, $pid]);
+                if ($iniciou) {
+                    $pdo->commit();
+                }
+            } catch (Throwable $t) {
+                if ($iniciou && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $t;
+            }
             flash('Conta excluída.');
         }
     } catch (InvalidArgumentException $e) {

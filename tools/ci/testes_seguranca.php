@@ -747,5 +747,13 @@ echo "== Story 6.1: logout.php expira FINMANTER sem constante indefinida e api_c
 ok(strpos($logoutSrc, "'FINMANTER'") !== false && strpos($logoutSrc, 'SESSAO_COOKIE_MANTER') === false, 'logout.php expira cookie FINMANTER sem usar constante indefinida');
 ok(strpos($fonte('api_cenario_perfil.php'), 'Allow: POST') !== false, 'api_cenario_perfil.php envia header Allow: POST em HTTP 405');
 
+echo "== Story 7.2: anexo_excluir pos-DB, transacoes em usuarios/contas e lock em rate limit\n";
+ok(strpos($fonte('servicos/AnexoService.php'), "q('DELETE FROM anexos") < strpos($fonte('servicos/AnexoService.php'), "@unlink(anexos_dir()"), 'anexo_excluir remove registro do banco antes de apagar arquivo em disco');
+ok(strpos($fonte('servicos/PermissaoService.php'), 'beginTransaction') !== false, 'PermissaoService usa transacao em usuario_salvar');
+ok(strpos($fonte('servicos/CadastroPublicoService.php'), 'beginTransaction') !== false, 'CadastroPublicoService usa transacao em cadastro_publico_registrar');
+ok(strpos($fonte('contas.php'), 'beginTransaction') !== false, 'contas.php usa transacao ao excluir conta');
+ok(strpos($fonte('servicos/LimiteService.php'), 'beginTransaction') !== false, 'LimiteService protege limite_consumir com transacao/lock');
+ok(strpos($fonte('importar_extrato.php'), 'foreach ($falhas as $f)') === false, 'importar_extrato.php nao sobrescreve flash() em loop de falhas');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

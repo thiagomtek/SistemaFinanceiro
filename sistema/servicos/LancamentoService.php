@@ -94,9 +94,6 @@ function criar_lancamento(array $d): int
 function criar_lancamento_ids(array $d): array
 {
     $v = validar_lancamento($d);
-    if ($atual['ajuste'] === 'saldo' && ((int) $v['conta_id'] !== (int) $atual['conta_id'] || $v['cartao_id'] !== null || (int) $v['efetivado'] !== 1)) {
-        throw new InvalidArgumentException('Reajuste de saldo não pode mudar de conta nem ficar pendente.');
-    }
     ['tipo' => $tipo, 'descricao' => $desc, 'valor' => $valor, 'data' => $data, 'conta_id' => $conta,
         'conta_destino_id' => $destino, 'cartao_id' => $cartao, 'cartao' => $cartaoRow, 'categoria_id' => $cat,
         'tags' => $tags, 'efetivado' => $efetivado, 'fatura_mes' => $faturaManual, 'observacao' => $obs] = $v;

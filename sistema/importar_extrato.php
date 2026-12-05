@@ -126,8 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } finally {
                 sessao_reabrir(['ia_pares']);
             }
-            foreach ($falhas as $f) {
-                flash($f, 'danger');
+            if ($falhas) {
+                flash(implode(' | ', array_slice($falhas, 0, 5)), 'danger');
             }
             if (!$lidos) {
                 redirect('importar_extrato.php' . (extrato_sessao() ? '?etapa=revisar' : ''));
@@ -192,10 +192,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $r = $aprovadas ? extrato_aplicar($aprovadas) : ['feitos' => 0, 'erros' => [], 'resumo' => []];
             $rp = $posAprov ? extrato_aplicar_posicoes($posAprov) : ['feitos' => 0, 'erros' => []];
-            foreach (array_slice(array_merge($r['erros'], $rp['erros']), 0, 8) as $e) {
-                flash($e, 'danger');
-            }
+            $erros = array_slice(array_merge($r['erros'], $rp['erros']), 0, 5);
             if ($r['feitos'] + $rp['feitos'] === 0) {
+                if ($erros) {
+                    flash(implode(' | ', $erros), 'danger');
+                }
                 $dados = array_merge($dados, $esc);
                 extrato_sessao_gravar($dados);
                 redirect('importar_extrato.php?etapa=revisar');
@@ -209,7 +210,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $partes[] = $rp['feitos'] . ' posição(ões) de investimento';
             }
             $nErros = count($r['erros']) + count($rp['erros']);
-            flash(($r['feitos'] + $rp['feitos']) . ' item(ns) importado(s): ' . implode(', ', $partes) . '.' . ($nErros ? ' ' . $nErros . ' não foram importados (veja os avisos).' : ''));
+            $msgFinal = ($r['feitos'] + $rp['feitos']) . ' item(ns) importado(s): ' . implode(', ', $partes) . '.';
+            if ($nErros) {
+                $msgFinal .= ' ' . $nErros . ' não importado(s): ' . implode(' | ', $erros);
+            }
+            flash($msgFinal, $nErros ? 'warning' : 'success');
             redirect('lancamentos.php');
         }
     } catch (InvalidArgumentException | RuntimeException $e) {

@@ -325,5 +325,12 @@ fatura_importar_itens($cP, '2027-05', [$itemCatErr], 'cat_err.pdf');
 $catGravada = q_val("SELECT categoria_id FROM lancamentos WHERE descricao = 'Loja Cat Errada S32' AND perfil_id = ?", [perfil_id()]);
 ok($catGravada === null, 'importacao de fatura nao vincula categoria de receita em despesa (RN-29, obtido ' . var_export($catGravada, true) . ')');
 
+echo "== Story 7.2: anexos pos-commit em FaturaImportService e libxml_disable_entity_loader + inlineStr rich-text em XlsxReaderService\n";
+$fiSrc = (string) file_get_contents(__DIR__ . '/../../sistema/servicos/FaturaImportService.php');
+ok(strpos($fiSrc, 'anexos_arquivos_de_lancamentos') !== false && strpos($fiSrc, 'anexos_apagar_arquivos_lista') !== false, 'FaturaImportService apaga arquivos de anexos apenas apos commit()');
+$xlsxSrc72 = (string) file_get_contents(__DIR__ . '/../../sistema/servicos/XlsxReaderService.php');
+ok(strpos($xlsxSrc72, 'libxml_disable_entity_loader') !== false, 'XlsxReaderService desabilita entity loader ao ler XML em PHP 7.4');
+ok(strpos($xlsxSrc72, '$c->is->r') !== false, 'XlsxReaderService suporta celulas inlineStr rich-text (<is><r><t>)');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

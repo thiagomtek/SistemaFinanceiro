@@ -419,9 +419,9 @@ function fatura_projetar_parcelas(array $cartaoRow, string $ymBase, array $l, ?i
  * Remove as parcelas projetadas (lancadas por uma importacao anterior) das compras que a fatura $ym nao traz mais: estorno,
  * cancelamento ou parcelamento encerrado. So mexe em fatura nao paga, a partir de $ym, e em serie que ja deveria constar em $ym
  * (tem lancamento nessa fatura ou antes). Parcela que veio de uma fatura real ou foi lancada a mao nunca e removida.
- * @return int quantidade removida
+ * @return array{qtd: int, arquivos: string[]}
  */
-function fatura_remover_projecoes_obsoletas(int $cartaoId, string $ym, array $gruposNoArquivo): int
+function fatura_remover_projecoes_obsoletas(int $cartaoId, string $ym, array $gruposNoArquivo): array
 {
     $pid = perfil_id();
     $pagas = array_column(q_all('SELECT mes FROM faturas WHERE cartao_id = ?', [$cartaoId]), 'mes');
@@ -444,11 +444,12 @@ function fatura_remover_projecoes_obsoletas(int $cartaoId, string $ym, array $gr
             $ids[] = (int) $r['id'];
         }
     }
+    $arquivosAnexos = [];
     foreach (array_chunk($ids, 400) as $lote) {
-        anexos_remover_arquivos($lote);
+        $arquivosAnexos = array_merge($arquivosAnexos, anexos_arquivos_de_lancamentos($lote));
         q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($lote), '?')) . ')', array_merge([$pid], $lote));
     }
-    return count($ids);
+    return ['qtd' => count($ids), 'arquivos' => $arquivosAnexos];
 }
 
 /**
@@ -475,13 +476,16 @@ function fatura_importar_itens(int $cartaoId, string $ym, array $itens, string $
         'reajustes_removidos' => 0, 'reajustes_removidos_total' => 0.0, 'parcelas_removidas' => 0];
     $pdo = db();
     $pdo->beginTransaction();
+    $arquivosAnexos = [];
     try {
         $impId = q_insert('INSERT INTO importacoes (perfil_id, arquivo, tipo) VALUES (?,?,?)', [$pid, mb_substr($arquivo, 0, 200), 'fatura_cartao']);
         $rj = remover_reajustes_futuros_fatura($cartaoId, $ym);
         $st['reajustes_removidos'] = $rj['qtd'];
         $st['reajustes_removidos_total'] = $rj['total'];
         if ($linhasArquivo !== null) {
-            $st['parcelas_removidas'] = fatura_remover_projecoes_obsoletas($cartaoId, $ym, fatura_grupos_do_arquivo($linhasArquivo));
+            $remProj = fatura_remover_projecoes_obsoletas($cartaoId, $ym, fatura_grupos_do_arquivo($linhasArquivo));
+            $st['parcelas_removidas'] = $remProj['qtd'];
+            $arquivosAnexos = $remProj['arquivos'];
         }
         foreach ($itens as $l) {
             if (q_val('SELECT id FROM lancamentos WHERE perfil_id = ? AND hash_unico = ?', [$pid, $l['hash']])) {
@@ -537,5 +541,6 @@ function fatura_importar_itens(int $cartaoId, string $ym, array $itens, string $
         }
         throw $t;
     }
+    anexos_apagar_arquivos_lista($arquivosAnexos);
     return $st;
 }
