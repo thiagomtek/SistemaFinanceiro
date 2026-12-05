@@ -11,9 +11,13 @@ if (!$a || !is_file($arq)) {
 $inline = in_array($a['mime'], ['application/pdf', 'image/jpeg', 'image/png', 'image/gif', 'image/webp'], true);
 header('Content-Type: ' . $a['mime']);
 header('Content-Length: ' . filesize($arq));
+header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
-if ($a['mime'] !== 'application/pdf') {
+if ($a['mime'] === 'application/pdf') {
+    header("Content-Security-Policy: default-src 'none'; object-src 'self'; frame-ancestors 'self'");
+} else {
     header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
 }
-header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . rawurlencode($a['nome']) . '"');
+$nomeAscii = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) $a['nome']) ?: 'anexo';
+header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $nomeAscii . "\"; filename*=UTF-8''" . rawurlencode((string) $a['nome']));
 readfile($arq);

@@ -123,15 +123,22 @@ function indices_gravar(string $serie, array $linhas): int
 {
     $n = 0;
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         foreach ($linhas as [$data, $valor]) {
             q('REPLACE INTO indices (serie, data, valor) VALUES (?,?,?)', [$serie, $data, $valor]);
             $n++;
         }
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return $n;

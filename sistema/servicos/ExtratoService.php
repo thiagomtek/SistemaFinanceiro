@@ -653,9 +653,11 @@ function extrato_candidatos(string $loc, string $sentido, float $valor, string $
     } elseif ($t === 'i') {
         $tipos = $rendimento ? "('rendimento','reajuste')" : ($sentido === 'in' ? "('aporte')" : "('resgate')");
         $rows = q_all(
-            'SELECT m.id, m.tipo, m.data FROM investimento_movs m LEFT JOIN lancamentos l ON l.id = m.lancamento_id
-             WHERE m.investimento_id = ? AND m.tipo IN ' . $tipos . ' AND m.data BETWEEN ? AND ? AND (ABS(m.valor - ?) < 0.005 OR ABS(COALESCE(l.valor, -1) - ?) < 0.005) ORDER BY m.id',
-            [$id, $de, $ate, $valor, $valor]
+            'SELECT m.id, m.tipo, m.data FROM investimento_movs m
+              JOIN investimentos inv ON inv.id = m.investimento_id
+              LEFT JOIN lancamentos l ON l.id = m.lancamento_id
+             WHERE m.investimento_id = ? AND inv.perfil_id = ? AND m.tipo IN ' . $tipos . ' AND m.data BETWEEN ? AND ? AND (ABS(m.valor - ?) < 0.005 OR ABS(COALESCE(l.valor, -1) - ?) < 0.005) ORDER BY m.id',
+            [$id, perfil_id(), $de, $ate, $valor, $valor]
         );
         foreach ($rows as $m) {
             if (!isset($usados['m' . $m['id']])) {
@@ -997,7 +999,7 @@ function extrato_marcar_hash(?int $lancId, string $hash): void
     }
 }
 
-/** Executa uma linha aprovada. Devolve um texto curto do que foi feito. Lanca excecao em caso de erro. */
+/** Executa uma linha aprovada dentro de transacao atomica (hash_unico incluso). Devolve um texto curto do que foi feito. Lanca excecao em caso de erro. */
 function extrato_executar(array $r): string
 {
     $op = $r['op'];
@@ -1008,48 +1010,75 @@ function extrato_executar(array $r): string
     $obs = 'Extrato';
     $h = $r['hashes'][0] ?? '';
     $desc = $r['descricao'];
-    switch ($op['op']) {
-        case 'receita':
-        case 'despesa':
-            $ids = criar_lancamento_ids(['tipo' => $op['op'], 'descricao' => $desc, 'valor' => $op['valor'], 'data' => $r['data'], 'efetivado' => $r['data'] <= $hoje ? 1 : 0,
-                'conta_id' => $op['conta'], 'categoria_id' => $r['categoria_id'], 'observacao' => $obs]);
-            extrato_marcar_hash($ids[0], $h);
-            return ucfirst($op['op']);
-        case 'transferir':
-            $ids = criar_lancamento_ids(['tipo' => 'transferencia', 'descricao' => $desc, 'valor' => $op['valor'], 'data' => $r['data'], 'efetivado' => $r['data'] <= $hoje ? 1 : 0,
-                'conta_id' => $op['de'], 'conta_destino_id' => $op['para'], 'observacao' => $obs]);
-            extrato_marcar_hash($ids[0], $h);
-            return 'Transferência';
-        case 'aplicar':
-            $data = $op['conta'] ? $r['data'] : $r['data_in'];
-            $lid = rf_aplicar((int) $op['conta'], (int) $op['inv'], $op['valor'], $data, $data <= $hoje, $obs);
-            extrato_marcar_hash($lid ?: null, $h);
-            return 'Aplicação';
-        case 'resgatar':
-            $data = $r['data_in'];
-            if ($op['conta']) {
-                $bruto = extrato_bruto_do_liquido((int) $op['inv'], (float) $op['liquido'], $data);
-                $res = rf_resgatar((int) $op['inv'], (int) $op['conta'], $bruto, $data, $data <= $hoje, $obs);
-                if (!empty($res['lancamento_id'])) {
-                    // o extrato da conta e a referencia: o credito fica exatamente como o banco mostrou
-                    q('UPDATE lancamentos SET valor = ? WHERE id = ? AND perfil_id = ?', [round((float) $op['liquido'], 2), $res['lancamento_id'], perfil_id()]);
-                    extrato_marcar_hash((int) $res['lancamento_id'], $h);
-                }
-            } else {
-                rf_resgatar((int) $op['inv'], 0, $op['bruto'], $r['data'], $r['data'] <= $hoje, $obs);
-            }
-            return 'Resgate';
-        case 'rendimento':
-            if (!pertence_ao_perfil('investimentos', (int) $op['inv'])) {
-                throw new InvalidArgumentException('Investimento inválido.');
-            }
-            q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, obs) VALUES (?,?,?,?,?)', [(int) $op['inv'], $r['data'], 'rendimento', $op['valor'], $obs]);
-            return 'Rendimento';
-        case 'fatura':
-            pagar_fatura((int) $op['cartao'], (string) $op['ym'], (int) $op['conta'], $r['data']);
-            return 'Pagamento de fatura';
+    // Calcula bruto do resgate ANTES da transacao para nao manter transacao aberta durante eventual chamada HTTP ao BCB (indices_garantir)
+    $brutoResgate = null;
+    if ($op['op'] === 'resgatar' && !empty($op['conta'])) {
+        $brutoResgate = extrato_bruto_do_liquido((int) $op['inv'], (float) $op['liquido'], (string) $r['data_in']);
     }
-    return '';
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        $rot = '';
+        switch ($op['op']) {
+            case 'receita':
+            case 'despesa':
+                $ids = criar_lancamento_ids(['tipo' => $op['op'], 'descricao' => $desc, 'valor' => $op['valor'], 'data' => $r['data'], 'efetivado' => $r['data'] <= $hoje ? 1 : 0,
+                    'conta_id' => $op['conta'], 'categoria_id' => $r['categoria_id'], 'observacao' => $obs]);
+                extrato_marcar_hash($ids[0], $h);
+                $rot = ucfirst($op['op']);
+                break;
+            case 'transferir':
+                $ids = criar_lancamento_ids(['tipo' => 'transferencia', 'descricao' => $desc, 'valor' => $op['valor'], 'data' => $r['data'], 'efetivado' => $r['data'] <= $hoje ? 1 : 0,
+                    'conta_id' => $op['de'], 'conta_destino_id' => $op['para'], 'observacao' => $obs]);
+                extrato_marcar_hash($ids[0], $h);
+                $rot = 'Transferência';
+                break;
+            case 'aplicar':
+                $data = $op['conta'] ? $r['data'] : $r['data_in'];
+                $lid = rf_aplicar((int) $op['conta'], (int) $op['inv'], $op['valor'], $data, $data <= $hoje, $obs);
+                extrato_marcar_hash($lid ?: null, $h);
+                $rot = 'Aplicação';
+                break;
+            case 'resgatar':
+                $data = $r['data_in'];
+                if ($op['conta']) {
+                    $res = rf_resgatar((int) $op['inv'], (int) $op['conta'], $brutoResgate, $data, $data <= $hoje, $obs);
+                    if (!empty($res['lancamento_id'])) {
+                        // o extrato da conta e a referencia: o credito fica exatamente como o banco mostrou
+                        q('UPDATE lancamentos SET valor = ? WHERE id = ? AND perfil_id = ?', [round((float) $op['liquido'], 2), $res['lancamento_id'], perfil_id()]);
+                        extrato_marcar_hash((int) $res['lancamento_id'], $h);
+                    }
+                } else {
+                    rf_resgatar((int) $op['inv'], 0, $op['bruto'], $r['data'], $r['data'] <= $hoje, $obs);
+                }
+                $rot = 'Resgate';
+                break;
+            case 'rendimento':
+                if (!pertence_ao_perfil('investimentos', (int) $op['inv'])) {
+                    throw new InvalidArgumentException('Investimento inválido.');
+                }
+                q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, obs) VALUES (?,?,?,?,?)', [(int) $op['inv'], $r['data'], 'rendimento', $op['valor'], $obs]);
+                $rot = 'Rendimento';
+                break;
+            case 'fatura':
+                $valFat = isset($op['valor']) && (float) $op['valor'] > 0 ? (float) $op['valor'] : null;
+                pagar_fatura((int) $op['cartao'], (string) $op['ym'], (int) $op['conta'], $r['data'], $valFat);
+                $rot = 'Pagamento de fatura';
+                break;
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+        return $rot;
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
+    }
 }
 
 /**

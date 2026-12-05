@@ -6,6 +6,8 @@ final class XlsxReader
 {
     /** Limites contra planilhas "bomba" (um .xlsx pequeno pode expandir para gigabytes de XML). */
     private const MAX_BYTES_XML = 20 * 1024 * 1024; // o XML vira ~5x em memoria (limite do PHP: 256 MB)
+    private const MAX_BYTES_TOTAL = 50 * 1024 * 1024; // orcamento global de descompressao
+    private const MAX_ABAS = 30;
     private const MAX_LINHAS = 50000;
     private const MAX_COLUNAS = 200;
 
@@ -17,11 +19,15 @@ final class XlsxReader
             throw new RuntimeException('Arquivo .xlsx inválido ou corrompido.');
         }
         try {
-            $compartilhadas = self::stringsCompartilhadas($zip);
-            $abas = self::abas($zip);
+            $bytesAcumulados = 0;
+            $compartilhadas = self::stringsCompartilhadas($zip, $bytesAcumulados);
+            $abas = self::abas($zip, $bytesAcumulados);
+            if (count($abas) > self::MAX_ABAS) {
+                throw new RuntimeException('A planilha possui abas demais para importar (máximo ' . self::MAX_ABAS . ').');
+            }
             $out = [];
             foreach ($abas as $nome => $caminho) {
-                self::conferirTamanho($zip, $caminho);
+                self::conferirTamanho($zip, $caminho, $bytesAcumulados);
                 $xml = $zip->getFromName($caminho);
                 $out[$nome] = $xml === false ? [] : self::linhas($xml, $compartilhadas);
             }
@@ -31,11 +37,15 @@ final class XlsxReader
         }
     }
 
-    private static function conferirTamanho(ZipArchive $zip, string $nome): void
+    private static function conferirTamanho(ZipArchive $zip, string $nome, int &$bytesAcumulados = 0): void
     {
         $st = $zip->statName($nome);
-        if ($st !== false && $st['size'] > self::MAX_BYTES_XML) {
-            throw new RuntimeException('A planilha é grande demais para importar (divida em arquivos menores).');
+        if ($st !== false) {
+            $tam = (int) $st['size'];
+            if ($tam > self::MAX_BYTES_XML || ($bytesAcumulados + $tam) > self::MAX_BYTES_TOTAL) {
+                throw new RuntimeException('A planilha é grande demais para importar (divida em arquivos menores).');
+            }
+            $bytesAcumulados += $tam;
         }
     }
 
@@ -50,9 +60,9 @@ final class XlsxReader
         return $x;
     }
 
-    private static function stringsCompartilhadas(ZipArchive $zip): array
+    private static function stringsCompartilhadas(ZipArchive $zip, int &$bytesAcumulados): array
     {
-        self::conferirTamanho($zip, 'xl/sharedStrings.xml');
+        self::conferirTamanho($zip, 'xl/sharedStrings.xml', $bytesAcumulados);
         $c = $zip->getFromName('xl/sharedStrings.xml');
         if ($c === false) {
             return [];
@@ -73,8 +83,10 @@ final class XlsxReader
     }
 
     /** @return array<string,string> nome => caminho do xml da aba */
-    private static function abas(ZipArchive $zip): array
+    private static function abas(ZipArchive $zip, int &$bytesAcumulados): array
     {
+        self::conferirTamanho($zip, 'xl/workbook.xml', $bytesAcumulados);
+        self::conferirTamanho($zip, 'xl/_rels/workbook.xml.rels', $bytesAcumulados);
         $wb = self::xml((string) $zip->getFromName('xl/workbook.xml'));
         $relXml = self::xml((string) $zip->getFromName('xl/_rels/workbook.xml.rels'));
         $rels = [];

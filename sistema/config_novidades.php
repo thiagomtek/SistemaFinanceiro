@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.12', 'build' => '20261205.11', 'data' => '05/12/2026', 'hora' => '16:08',
+                'titulo' => 'Importações atômicas, correção de IDOR, anti-Zip Bomb, senha PDF e anexos seguros (Story 3.2)',
+                'destaque' => 'Importação de extratos agora grava hash_unico dentro da transação (sem duplicados órfãos), bloqueia IDOR em investimento_movs e debita o valor real do extrato ao pagar fatura; XlsxReader bloqueia Zip Bomb em workbook.xml/orçamento global; arquivo de senha PDF é apagado imediatamente após qpdf; anexos validam MIME real e enviam Cache-Control: no-store e CSP.',
+                'categorias' => array(
+                    array('nome' => 'Importações e Segurança', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Extratos, Faturas e Planilhas atômicos e sem IDOR', 'descricao' => 'extrato_executar() e fatura_importar_itens() rodam em transação atômica com transações reentrantes; extrato_candidatos() filtra investimentos por perfil_id; pagar_fatura via extrato usa o valor real; importações validam categorias.tipo (RN-29) e faturas pagas.'),
+                        array('titulo' => 'Anti-Zip Bomb, limpeza imediata de senha PDF e anexos', 'descricao' => 'XlsxReader limita workbook.xml, .rels, 30 abas e 50 MB globais; FaturaPdfService apaga o arquivo de senha em finally logo após qpdf; AnexoService valida MIME via finfo e anexo.php envia Cache-Control: no-store, CSP restritiva e RFC 6266.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.11', 'build' => '20261205.10', 'data' => '05/12/2026', 'hora' => '16:01',
                 'titulo' => 'Endurecimento de sessão, política de senhas e cota de IA anti-DoS (Story 3.1)',
                 'destaque' => 'Troca/redefinição de senha agora invalida imediatamente outras sessões ativas (inclusive sessões longas); troca de senha exige a mesma política forte do cadastro; cota individual de IA é validada antes da global; sessao_configurar(false) restaura save_path; X-Forwarded-Proto normalizado; rate limit contra enumeração de e-mails e JSON_HEX_TAG em flash().',

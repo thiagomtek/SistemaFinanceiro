@@ -30,7 +30,9 @@ function extrato_sessao_gravar(array $dados): void
         $s = ['token' => bin2hex(random_bytes(16)), 'perfil_id' => perfil_id()];
         $_SESSION['import_extrato'] = $s;
     }
-    file_put_contents(UPLOAD_DIR . '/tmp/' . $s['token'] . '.json', json_encode($dados, JSON_UNESCAPED_UNICODE));
+    $arqTmp = UPLOAD_DIR . '/tmp/' . $s['token'] . '.json';
+    file_put_contents($arqTmp, json_encode($dados, JSON_UNESCAPED_UNICODE));
+    @chmod($arqTmp, 0600);
 }
 
 function extrato_sessao_descartar(): void
@@ -48,7 +50,14 @@ function extrato_ler_escolhas(array $post, int $nArquivos): array
 {
     $destinos = [];
     foreach ($nArquivos ? range(0, $nArquivos - 1) : [] as $f) {
-        $destinos[$f] = (string) ($post['dest'][$f] ?? '');
+        $d = (string) ($post['dest'][$f] ?? '');
+        if (preg_match('/^c:(\d+)$/', $d, $m) && pertence_ao_perfil('contas', (int) $m[1])) {
+            $destinos[$f] = $d;
+        } elseif (preg_match('/^i:(\d+)$/', $d, $m) && pertence_ao_perfil('investimentos', (int) $m[1])) {
+            $destinos[$f] = $d;
+        } else {
+            $destinos[$f] = '';
+        }
     }
     $over = [];
     foreach ((array) ($post['ac'] ?? []) as $k => $acao) {

@@ -36,19 +36,40 @@ function anexar_arquivo(int $lancamento_id, array $f): int
     if (!isset(ANEXO_TIPOS[$ext])) {
         throw new InvalidArgumentException('Tipo de anexo não permitido. Use PDF, imagem, TXT, CSV, XLSX ou DOCX.');
     }
+    if (function_exists('finfo_open') && is_file((string) $f['tmp_name'])) {
+        $fi = @finfo_open(FILEINFO_MIME_TYPE);
+        $mimeReal = $fi ? (string) @finfo_file($fi, (string) $f['tmp_name']) : '';
+        if ($fi) { @finfo_close($fi); }
+        $permitidos = [
+            'pdf' => ['application/pdf'],
+            'jpg' => ['image/jpeg'], 'jpeg' => ['image/jpeg'], 'png' => ['image/png'], 'gif' => ['image/gif'], 'webp' => ['image/webp'],
+            'txt' => ['text/plain', 'inode/x-empty'], 'csv' => ['text/plain', 'text/csv', 'text/x-csv', 'application/csv', 'inode/x-empty'],
+            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/x-zip-compressed'],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip', 'application/x-zip-compressed'],
+        ];
+        if ($mimeReal !== '' && isset($permitidos[$ext]) && !in_array($mimeReal, $permitidos[$ext], true)) {
+            throw new InvalidArgumentException('O conteúdo do arquivo não corresponde à extensão .' . $ext . '.');
+        }
+    }
     $dir = anexos_dir();
     if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
         throw new RuntimeException('Não foi possível criar a pasta de anexos.');
     }
     $arquivo = bin2hex(random_bytes(16)) . '.' . $ext;
-    $ok = is_uploaded_file($f['tmp_name']) ? move_uploaded_file($f['tmp_name'], $dir . '/' . $arquivo) : (PHP_SAPI === 'cli' && copy($f['tmp_name'], $dir . '/' . $arquivo));
+    $destino = $dir . '/' . $arquivo;
+    $ok = is_uploaded_file($f['tmp_name']) ? move_uploaded_file($f['tmp_name'], $destino) : (PHP_SAPI === 'cli' && copy($f['tmp_name'], $destino));
     if (!$ok) {
         throw new RuntimeException('Falha ao gravar o anexo.');
     }
-    return q_insert(
-        'INSERT INTO anexos (perfil_id, lancamento_id, nome, arquivo, mime, tamanho) VALUES (?,?,?,?,?,?)',
-        [perfil_id(), $lancamento_id, mb_substr(basename((string) $f['name']), 0, 160), $arquivo, ANEXO_TIPOS[$ext], (int) $f['size']]
-    );
+    try {
+        return q_insert(
+            'INSERT INTO anexos (perfil_id, lancamento_id, nome, arquivo, mime, tamanho) VALUES (?,?,?,?,?,?)',
+            [perfil_id(), $lancamento_id, mb_substr(basename((string) $f['name']), 0, 160), $arquivo, ANEXO_TIPOS[$ext], (int) $f['size']]
+        );
+    } catch (Throwable $t) {
+        @unlink($destino);
+        throw $t;
+    }
 }
 
 /** @return array<int, array> lancamento_id => lista de anexos */

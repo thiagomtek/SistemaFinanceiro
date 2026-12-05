@@ -41,13 +41,22 @@ function fatura_pdf_desproteger(string $pdf, string $senha, array &$temporarios)
         throw new InvalidArgumentException('Este PDF é protegido por senha. Informe a senha para ler a fatura.');
     }
     $arqSenha = tempnam(sys_get_temp_dir(), 'fps');
-    chmod($arqSenha, 0600);
-    file_put_contents($arqSenha, $senha);
     $saida = tempnam(sys_get_temp_dir(), 'fpo');
-    $temporarios[] = $arqSenha;
+    chmod($arqSenha, 0600);
+    chmod($saida, 0600);
     $temporarios[] = $saida;
-    exec(escapeshellarg($qpdf) . ' --password-file=' . escapeshellarg($arqSenha) . ' --decrypt ' . escapeshellarg($pdf) . ' ' . escapeshellarg($saida) . ' 2>&1', $o2, $rc2);
+    register_shutdown_function(function () use ($arqSenha, $saida): void {
+        if (is_file($arqSenha)) { @unlink($arqSenha); }
+        if (is_file($saida)) { @unlink($saida); }
+    });
+    try {
+        file_put_contents($arqSenha, $senha);
+        exec(escapeshellarg($qpdf) . ' --password-file=' . escapeshellarg($arqSenha) . ' --decrypt ' . escapeshellarg($pdf) . ' ' . escapeshellarg($saida) . ' 2>&1', $o2, $rc2);
+    } finally {
+        @unlink($arqSenha);
+    }
     if ($rc2 !== 0 && $rc2 !== 3) { // 3 = avisos
+        @unlink($saida);
         throw new InvalidArgumentException('Senha incorreta ou PDF inválido.');
     }
     return $saida;

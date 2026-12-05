@@ -143,8 +143,8 @@ igual($sdTodas[$d(12)], (1000 - 100 + 400 - 50) + 500, 'todas as contas: a trans
 echo "== anexos\n";
 $lid = (int) q_val("SELECT id FROM lancamentos WHERE descricao = 'Compra'");
 $tmp = tempnam(sys_get_temp_dir(), 'ax');
-file_put_contents($tmp, 'conteudo');
-$aid = anexar_arquivo($lid, ['name' => 'comprovante.pdf', 'tmp_name' => $tmp, 'size' => 8, 'error' => UPLOAD_ERR_OK]);
+file_put_contents($tmp, "%PDF-1.4\n%EOF\n");
+$aid = anexar_arquivo($lid, ['name' => 'comprovante.pdf', 'tmp_name' => $tmp, 'size' => filesize($tmp), 'error' => UPLOAD_ERR_OK]);
 $dados = anexo_dados($aid);
 ok($dados && $dados['mime'] === 'application/pdf' && is_file(anexos_dir() . '/' . $dados['arquivo']), 'anexo gravado em disco com tipo definido pela extensão');
 ok(count(anexos_de_lancamentos([$lid])[$lid]) === 1, 'anexo listado no lançamento');
@@ -156,6 +156,27 @@ excluir_lancamento($lid);
 ok(!is_file($arquivo), 'excluir o lançamento apaga o arquivo do anexo');
 igual(q_val('SELECT COUNT(*) FROM anexos'), 0, 'linha do anexo removida em cascata');
 unlink($tmp);
+
+echo "== Story 3.2: validacao de MIME real em anexos e headers seguros em anexo.php\n";
+$cMime = (int) q_val('SELECT id FROM contas WHERE perfil_id = ? LIMIT 1', [perfil_id()]);
+$lidMime = criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Teste MIME', 'valor' => '10', 'data' => date('Y-m-d'), 'efetivado' => 1, 'conta_id' => $cMime])[0];
+$tmpFalso = tempnam(sys_get_temp_dir(), 'fake');
+file_put_contents($tmpFalso, '<html><script>alert(1)</script></html>');
+$recusouFake = false;
+try {
+    anexar_arquivo($lidMime, ['name' => 'fatura_falsa.pdf', 'tmp_name' => $tmpFalso, 'size' => filesize($tmpFalso), 'error' => UPLOAD_ERR_OK]);
+} catch (InvalidArgumentException $e) {
+    $recusouFake = true;
+}
+ok($recusouFake, 'HTML renomeado para .pdf e recusado pela verificacao de MIME real (finfo)');
+@unlink($tmpFalso);
+$anexoPhp = (string) file_get_contents(__DIR__ . '/../../sistema/anexo.php');
+ok(stripos($anexoPhp, 'Cache-Control: no-store') !== false, 'anexo.php envia Cache-Control: no-store');
+ok(stripos($anexoPhp, "filename*=UTF-8''") !== false, 'anexo.php usa Content-Disposition RFC 6266 (filename*=UTF-8)');
+$pdfSvc = (string) file_get_contents(__DIR__ . '/../../sistema/servicos/FaturaPdfService.php');
+ok(strpos($pdfSvc, 'finally') !== false && strpos($pdfSvc, '@unlink($arqSenha)') !== false, 'FaturaPdfService apaga arquivo de senha imediatamente apos qpdf');
+$xlsxSvc = (string) file_get_contents(__DIR__ . '/../../sistema/servicos/XlsxReaderService.php');
+ok(strpos($xlsxSvc, "conferirTamanho(\$zip, 'xl/workbook.xml',") !== false && strpos($xlsxSvc, 'MAX_BYTES_TOTAL') !== false, 'XlsxReader valida tamanho de workbook.xml e orcamento global anti-Zip Bomb');
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

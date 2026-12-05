@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.12 — Importações atômicas/sem IDOR, anti-Zip Bomb, limpeza de senha PDF e anexos seguros (Story 3.2) (build 20261205.11) — 05/12/2026 16:08
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/ExtratoService.php`, `sistema/servicos/LancamentoService.php`, `sistema/servicos/RendaFixaService.php`, `sistema/servicos/IndiceService.php`, `sistema/servicos/XlsxReaderService.php`, `sistema/servicos/FaturaPdfService.php`, `sistema/servicos/FaturaImportService.php`, `sistema/servicos/ImportacaoService.php`, `sistema/servicos/AnexoService.php`, `sistema/anexo.php`, `sistema/importar_fatura.php`, `sistema/importar_extrato.php`, `tools/ci/testes_extrato.php`, `tools/ci/testes_fatura_import.php`, `tools/ci/testes_p2.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas falhas antes da correção em `testes_extrato.php`, `testes_fatura_import.php` e `testes_p2.php`.
+- Revisão independente apontou risco de `sandbox` em PDF `inline` no Chrome/Edge, transação aberta durante chamada HTTP em `extrato_bruto_do_liquido()`, `indices_gravar()` não-reentrante e whitelist MIME `.csv`/`.xlsx`: todos corrigidos antes da integração.
+- `validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4 sob `E_ALL`.
+
 ## v1.18.11 — Segurança de sessão, senhas, cota IA anti-DoS, aprovação estrita e `JSON_HEX_TAG` (Story 3.1) (build 20261205.10) — 05/12/2026 16:01
 
 **Status: validada.**

@@ -37,12 +37,12 @@
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 1 (Epic 3 — Segurança, Sessão, Limites, Importações e Anexos)
-- **História atual:** `Story 3.2` (`alto`) — Importações e Anexos seguros e atômicos (`ExtratoService` `hash_unico` na transação + IDOR `extrato_candidatos()` + `dest[]` + valor do extrato em `pagar_fatura()`, `XlsxReader` contra Zip Bomb em `workbook.xml`/`.rels` + orçamento global, `FaturaPdfService` apagando senha imediatamente após `qpdf`, `ImportacaoService`/`FaturaImportService` validando `categorias.tipo` RN-29 + `fatura_esta_paga()` + `ajustar_fatura` na transação, `AnexoService`/`anexo.php` MIME via `finfo`, `Cache-Control: no-store`, CSP em PDF e limpeza de órfão).
-- **Branch da história:** `fix/o1-3-2-importacoes-idor-zipbomb-anexos` (criada a partir de `feat/revisao-ponta-a-ponta`).
-- **Concluídas até aqui:**
-  - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2` · `Story 3.1` (`v1.18.11`).
-- **Próximo passo imediato:** Executar `Story 3.2` seguindo `bmad-build` e fechar Epic 3 com retrospectiva.
+- **Onda atual:** Onda 1 (Epic 4 — última história da Onda 1!)
+- **História atual:** `Story 4.2` (`alto`) — UX Desktop/Mobile (`z-index`/focus trap `.fin-modal` vs `ERP.confirm`, badge do sino no mobile, dropdown notificações em `360px`, ordem CSS `erp_design_system.css`/`financeiro.css`, `categorias.php` responsiva, `brl`/`dataBR` seguros, gráfico rosca mobile e `window.alert` → `ERP.toast`).
+- **Branch da história:** `fix/o1-4-2-ux-mobile-zindex-tabelas` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **Concluídas até aqui (Epics 1, 2 e 3 fechados com retrospectivas!):**
+  - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2` · `Story 3.1` (`v1.18.11`) · `Story 3.2` (`v1.18.12`) · `Retro Epic 3`.
+- **Próximo passo imediato:** Executar `Story 4.2`, rodar `Retro Epic 4` e fechar a **Onda 1**, avançando para a **Onda 3** (`Epic 5`).
 
 ---
 
@@ -66,8 +66,8 @@
 
 ### Epic 3 — Segurança, Sessão, Limites, Importações e Anexos
 - [x] `Story 3.1` (`alto`, `v1.18.11`) — `ia_cota_consumir` checando cota individual antes da global (anti-DoS), invalidação de sessões ativas ao trocar/redefinir senha + `cadastro_senha_valida()` em `perfil_trocar_senha()`, `sessao_configurar(false)` restaurando `session_save_path`, `X-Forwarded-Proto` normalizado, `auth_check`/push validando `aprovacao = 'aprovado'`, rate limit em `perfil_salvar_dados` e `json_encode` com `JSON_HEX_TAG` em `flash()`.
-- [ ] `Story 3.2` (`alto`) — `ExtratoService` com `hash_unico` dentro da transação + correção de IDOR em `extrato_candidatos()` + validação de `dest[]` + valor do extrato em `pagar_fatura()`, `XlsxReader` contra Zip Bomb em `workbook.xml`/`.rels` e orçamento global, `FaturaPdfService` apagando arquivo de senha imediatamente após `qpdf`, validação de `categorias.tipo` (RN-29) em importações + `ajustar_fatura` na transação, `AnexoService`/`anexo.php` validando MIME via `finfo`, `Cache-Control: no-store` e CSP em PDF.
-- [ ] `Retro Epic 3` — Retrospectiva BMAD do Epic 3.
+- [x] `Story 3.2` (`alto`, `v1.18.12`) — `ExtratoService` com `hash_unico` dentro da transação + correção de IDOR em `extrato_candidatos()` + validação de `dest[]` + valor do extrato em `pagar_fatura()`, `XlsxReader` contra Zip Bomb em `workbook.xml`/`.rels` e orçamento global, `FaturaPdfService` apagando arquivo de senha imediatamente após `qpdf`, validação de `categorias.tipo` (RN-29) em importações + `ajustar_fatura` na transação, `AnexoService`/`anexo.php` validando MIME via `finfo`, `Cache-Control: no-store` e CSP em PDF.
+- [x] `Retro Epic 3` — Retrospectiva BMAD (`epic-o1-seguranca-importacoes-sessao-retrospective.md`, ACEITO).
 
 ---
 
