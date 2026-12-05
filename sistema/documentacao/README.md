@@ -18,12 +18,12 @@
 | [PADROES_INTERFACE.md](PADROES_INTERFACE.md) | Ao criar ou alterar UI, KPIs, tabelas, formulários, modais, gráficos ou CSS/JS |
 | [REQUISITOS_E_REGRAS_DE_NEGOCIO.md](REQUISITOS_E_REGRAS_DE_NEGOCIO.md) | Antes de alterar cálculos, fluxos de lançamento, faturas, investimentos, cenário ou importação |
 | [DOCUMENTACAO_TECNICA.md](DOCUMENTACAO_TECNICA.md) | Visão de infraestrutura (`fin_app`, `fin_db`, Caddy), modelo de dados e módulos implementados |
-| [ALTERACOES_DE_BANCO.md](ALTERACOES_DE_BANCO.md) | Ao criar ou aplicar migrações em `sql/alteracoes/` e `sql/schema.sql` |
+| [DICIONARIO_DADOS.md](DICIONARIO_DADOS.md) | Referência completa das 21 tabelas de `sql/schema.sql` (colunas, tipos, defaults, chaves, índices, FKs e escopo `perfil_id`) |
+| [ALTERACOES_DE_BANCO.md](ALTERACOES_DE_BANCO.md) | Ao criar ou aplicar migrações em `sql/alteracoes/` e `sql/schema.sql` (inclui regra de autorização/backup em produção) |
 | [VALIDACOES_FUNCIONALIDADES.md](VALIDACOES_FUNCIONALIDADES.md) | Ao registrar evidências de validação após alterações em `sistema/`, `sql/` ou `docker/` |
 
 ## Registros Históricos / Pontuais
 
 | Documento | Assunto |
 |---|---|
-| [MIGRACAO_BANCO_PRODUCAO.md](MIGRACAO_BANCO_PRODUCAO.md) | Notas de migração de banco em produção (a consolidar em `ALTERACOES_DE_BANCO.md`) |
 | [PWA_E_NOTIFICACOES_20261101.md](PWA_E_NOTIFICACOES_20261101.md) | Implantação de PWA e notificações push |
