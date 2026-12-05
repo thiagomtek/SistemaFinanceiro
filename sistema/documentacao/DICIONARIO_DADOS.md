@@ -4,6 +4,8 @@ Referência completa das **21 tabelas** do banco `financeiro` (**MariaDB 10.5**,
 
 > **Fonte única de verdade:** qualquer alteração estrutural deve seguir o fluxo de [ALTERACOES_DE_BANCO.md](ALTERACOES_DE_BANCO.md) (backup prévio, SQL idempotente em `sql/alteracoes/`, espelhamento em `sql/schema.sql` e atualização deste dicionário).
 
+> **Legenda da coluna "Comentário / Observação":** texto entre crases (ex.: `agrupa repeticoes/parcelas`) é o `COMMENT` literal de `sql/schema.sql`; texto sem crases é descrição editorial deste dicionário, derivada do uso da coluna no código.
+
 ---
 
 ## Visão Geral e Escopo por `perfil_id`
@@ -35,7 +37,7 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 | `senha_hash` | `VARCHAR(255)` | `NOT NULL` | — | Hash de senha (`password_hash`) |
 | `papel` | `VARCHAR(14)` | `NOT NULL` | `'admin'` | `admin \| editor \| leitor \| personalizado` |
 | `ativo` | `TINYINT(1)` | `NOT NULL` | `1` | `1` = ativo, `0` = inativo |
-| `dono_id` | `INT UNSIGNED` | `NULL` | `NULL` | `usuario dono dos dados compartilhados` |
+| `dono_id` | `INT UNSIGNED` | `NULL` | `NULL` | `usuario dono dos dados compartilhados` — referência lógica a `usuarios.id` (sem FK formal) |
 | `sistema_admin` | `TINYINT(1)` | `NOT NULL` | `0` | `unico administrador do sistema (1 = sim)` |
 | `cadastro` | `VARCHAR(10)` | `NOT NULL` | `'admin'` | `admin \| publico` |
 | `aprovacao` | `VARCHAR(10)` | `NOT NULL` | `'aprovado'` | `aprovado \| pendente \| recusado` |
@@ -277,9 +279,9 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 | `conta_destino_id` | `INT UNSIGNED` | `NULL` | `NULL` | Conta de destino em transferências |
 | `cartao_id` | `INT UNSIGNED` | `NULL` | `NULL` | Cartão utilizado em compras no crédito |
 | `fatura_mes` | `CHAR(7)` | `NULL` | `NULL` | `YYYY-MM do vencimento da fatura (compras no cartao)` |
-| `fatura_id` | `INT UNSIGNED` | `NULL` | `NULL` | `preenchido no lancamento que paga a fatura` |
+| `fatura_id` | `INT UNSIGNED` | `NULL` | `NULL` | `preenchido no lancamento que paga a fatura` — referência lógica a `faturas.id` (sem FK formal) |
 | `ajuste` | `VARCHAR(10)` | `NULL` | `NULL` | `saldo = reajuste de conta; fatura = reajuste de fatura` |
-| `investimento_id` | `INT UNSIGNED` | `NULL` | `NULL` | `transferencia de/para investimento (aplicacao ou resgate)` |
+| `investimento_id` | `INT UNSIGNED` | `NULL` | `NULL` | `transferencia de/para investimento (aplicacao ou resgate)` — referência lógica a `investimentos.id` (sem FK formal) |
 | `sentido_invest` | `VARCHAR(10)` | `NULL` | `NULL` | `aplicacao = debita a conta; resgate = credita a conta` |
 | `ignorar` | `TINYINT(1)` | `NOT NULL` | `0` | `sem uso: a funcao Ignorar foi retirada (coluna mantida para nao mexer na estrutura em producao)` |
 | `categoria_id` | `INT UNSIGNED` | `NULL` | `NULL` | Categoria associada |
@@ -424,7 +426,7 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 | `nivel_geral` | `TINYINT` | `NOT NULL` | — | Nível agregado de risco no dia |
 | `dimensoes_json` | `MEDIUMTEXT` | `NOT NULL` | — | Dimensões detalhadas de risco em JSON |
 | `indicadores_json` | `TEXT` | `NOT NULL` | — | Indicadores macroeconômicos utilizados em JSON |
-| `exposicao_json` | `TEXT` | `NOT NULL` | — | Exposição da carteira (indexador, moeda, instituição) em JSON |
+| `exposicao_json` | `TEXT` | `NOT NULL` | — | JSON com `exposicao` (patrimônio, total investido, por indexador, % em USD), `dolarizacao`, `sensibilidade_pp` e `sugestoes` (gravado por `risco_snapshot_salvar()` em `RiscoService.php`) |
 | `criado_em` | `TIMESTAMP` | `NOT NULL` | `CURRENT_TIMESTAMP` | Data/hora de geração |
 
 - **Chaves e índices:**

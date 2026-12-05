@@ -3,7 +3,7 @@ title: 'Dicionário de dados das 21 tabelas e alinhamento documental'
 type: feature
 ticket: '1'
 created: '2026-12-05'
-status: built
+status: done
 baseline_revision: 'b1a9b269a6a5ec3660352ae2280fc3a5fb85944e'
 route: full
 route_source: auto
@@ -13,6 +13,7 @@ review_source: pinned
 lenses_ran:
   - quick
 review_loop_iteration: 0
+completed: '2026-12-05'
 context:
   - sql/schema.sql
   - README.md
@@ -86,6 +87,18 @@ context:
 ## Review Triage Log
 
 - `[quick]` `sistema/documentacao/DICIONARIO_DADOS.md:11-19` — **verdict:** `low` | **route:** `patch` — Verificado no arquivo: a linha 11 afirma "quatro categorias de escopo", mas a tabela imediatamente abaixo lista cinco linhas (4 + 1 + 9 + 2 + 5 = 21). Correção trivial alterando "quatro" para "cinco".
+
+**Revisão de aceitação (quick, 05/12/2026, em `develop` sobre `87ca856`):**
+
+- `[quick]` `sistema/documentacao/DOCUMENTACAO_TECNICA.md:40` — **verdict:** `low` | **route:** `patch` — A nota dizia que *todos* os serviços seguem funções procedurais, mas `sistema/servicos/XlsxReaderService.php:5` declara `final class XlsxReader`. Texto alterado para "devem seguir", registrando a exceção.
+- `[quick]` `sistema/documentacao/DICIONARIO_DADOS.md` §4.3 `risco_snapshots.exposicao_json` — **verdict:** `low` | **route:** `patch` — A descrição citava "instituição", que não existe no JSON. `RiscoService.php` (`risco_snapshot_salvar`) grava `exposicao`, `dolarizacao`, `sensibilidade_pp` e `sugestoes`. Descrição corrigida.
+- `[quick]` `sistema/documentacao/DICIONARIO_DADOS.md` §1.1/§3.3 (`dono_id`, `fatura_id`, `investimento_id`) — **verdict:** `low` | **route:** `patch` — Faltava indicar que são referências sem FK, como já feito para `importacao_id`, conforme confirmado em `sql/schema.sql` L13/L130/L132. Nota "(sem FK formal)" adicionada.
+- `[quick]` `sistema/documentacao/DICIONARIO_DADOS.md` coluna "Comentário / Observação" — **verdict:** `low` | **route:** `patch` — Não havia legenda separando o `COMMENT` literal do schema do texto editorial. Legenda adicionada no topo.
+- `[quick]` `README.md` L21-31 (`docker run` sem `-u`, `DB_SQLITE` relativo) — **verdict:** `low` | **route:** rejeitado — Os comandos seguem literalmente `AGENTS.md` e `.github/workflows/ci.yml`, como o intent exige (E02-REQ-02). A resolução relativa de `DB_SQLITE` é comportamento pré-existente de `sistema/bd.php`, não causado por esta mudança.
+- `[quick]` Cópia de `MIGRACAO_BANCO_PRODUCAO.md` na VM — **verdict:** `medium` | **route:** `defer` — Ação operacional na VM, fora do escopo. Registrado em `deferred-work.md`.
+- `[quick]` Metadado `status` do plano diverge entre diff e disco — **verdict:** `false` | **route:** rejeitado — É só a transição de status deste workflow e não aponta defeito no código/documentação.
+
+**Verificação pós-patch:** portões de CI locais OK; `Sintaxe PHP OK.`; `TODOS OS TESTES PASSARAM` (domínio); 21/21 tabelas, < 50 KB, 0 links quebrados, 0 `.md` não indexados, `MIGRACAO_BANCO_PRODUCAO.md` ausente; zero alterações em `sql/schema.sql`, `sistema/*.php` e `config_versao.php`.
 
 ## Verification
 

@@ -37,7 +37,7 @@ Usuário → Tailscale → Caddy (HTTPS) → fin_app (PHP/Apache, 172.17.0.1:809
 | `servicos/PerfilService.php` | Usuário e perfil interno (um por usuário) |
 | `config_versao.php` / `config_novidades.php` | Versão e changelog |
 
-Nota (`AD-1`): todos os serviços em `sistema/servicos/*Service.php` seguem o padrão de **funções procedurais prefixadas por domínio** (ex.: `extrato_*`, `rf_*`, `cenario_*`), evitando misturar classes estáticas com funções. Quando um serviço ultrapassar ~500 linhas, ele deve ser dividido em submódulos coesos carregados via fachada (`require_once`) para preservar compatibilidade com os chamadores existentes (veja [PADROES_ARQUITETURA_E_CODIGO.md](PADROES_ARQUITETURA_E_CODIGO.md)).
+Nota (`AD-1`): os serviços em `sistema/servicos/*Service.php` devem seguir o padrão de **funções procedurais prefixadas por domínio** (ex.: `extrato_*`, `rf_*`, `cenario_*`), evitando misturar classes estáticas com funções (exceção existente: `XlsxReaderService.php`, que expõe o leitor utilitário `final class XlsxReader`). Quando um serviço ultrapassar ~500 linhas, ele deve ser dividido em submódulos coesos carregados via fachada (`require_once`) para preservar compatibilidade com os chamadores existentes (veja [PADROES_ARQUITETURA_E_CODIGO.md](PADROES_ARQUITETURA_E_CODIGO.md)).
 
 ## Modelo de dados (`sql/schema.sql`)
 
