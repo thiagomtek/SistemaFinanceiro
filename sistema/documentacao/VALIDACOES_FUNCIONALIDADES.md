@@ -9,6 +9,16 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.7 — Parcelamento/recorrência em cartão, cartão/conta inativo e edição segura de cartão (Story 1.2) (build 20261205.6) — 05/12/2026 15:39
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/LancamentoService.php`, `sistema/servicos/CartaoService.php`, `sistema/cartoes.php`, `tools/ci/testes_revisao.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 6 falhas antes da correção em `tools/ci/testes_revisao.php` (seção Story 1.2).
+- Após a correção e ajustes da revisão independente (`excluir_lancamento(..., 'todas')` encerrando série fixa quando há fatura paga, `conta_destino_id` inativa em `recorrencias_gerar()` e transação reentrante em `cartao_inativar()`): `validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4.
+
 ## v1.18.6 — Anti-duplo clique global/ERP.confirm, `finFetchJson`, URL segura de notificações e SW dinâmico (Story 4.1) (build 20261205.5) — 05/12/2026 15:34
 
 **Status: validada.**

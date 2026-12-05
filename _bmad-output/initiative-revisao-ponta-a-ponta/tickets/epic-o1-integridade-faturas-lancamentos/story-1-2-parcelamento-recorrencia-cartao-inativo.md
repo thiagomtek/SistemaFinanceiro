@@ -2,7 +2,7 @@
 id: "1.2"
 epic: "epic-o1-integridade-faturas-lancamentos"
 title: "Parcelamento e recorrência em cartão (virada de mês, periodicidade, cartão/conta inativo e edição de cartão)"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---

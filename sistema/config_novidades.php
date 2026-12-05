@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.7', 'build' => '20261205.6', 'data' => '05/12/2026', 'hora' => '15:39',
+                'titulo' => 'Parcelamento e recorrências em cartão sem duplicar fatura e edição segura de cartão (Story 1.2)',
+                'destaque' => 'Parcelamentos e séries fixas mensais/anuais no cartão agora avançam em faturas consecutivas mesmo em viradas de mês (28–31); inativar cartão/conta encerra séries fixas; editar cartão só reclassifica compras quando o ciclo muda e nunca move itens para fatura já paga.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Faturas consecutivas e bloqueio de parcela zerada', 'descricao' => 'Compras parceladas e séries fixas em cartão em dias 28–31 não duplicam nem pulam faturas; fatura manual respeita periodicidade anual/semanal/diária; parcelamento com valor menor que R$ 0,01 por parcela é recusado.'),
+                        array('titulo' => 'Séries fixas e edição segura de cartão', 'descricao' => 'Inativar cartão encerra séries fixas; recorrencias_gerar() ignora cartões e contas (origem/destino) inativos; excluir última ocorrência ou série fixa encerra a série; cartao_atualizar() preserva faturas manuais ao editar nome/limite e nunca move compras para fatura paga.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.6', 'build' => '20261205.5', 'data' => '05/12/2026', 'hora' => '15:34',
                 'titulo' => 'Proteção anti-duplo clique, tratamento de sessão em APIs e PWA dinâmico (Story 4.1)',
                 'destaque' => 'Formulários financeiros e confirmações ERP.confirm agora bloqueiam duplo clique sem perder parâmetros de botões nomeados; chamadas fetch tratam sessão expirada (401) e CSRF (419); URLs de notificações validam esquema/origem e o Service Worker usa origem dinâmica.',

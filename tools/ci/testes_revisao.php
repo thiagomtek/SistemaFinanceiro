@@ -388,6 +388,97 @@ reabrir_fatura($cartaoParc, '2026-09');
 reabrir_fatura($cartaoParc, '2026-08');
 ok(abs(fatura_total($cartaoParc, '2026-09') - 500.0) < 0.01, 'apos reabrir fatura seguinte, reabrir a anterior remove o saldo restante corretamente');
 
+echo "== Story 1.2: parcelamento/recorrencia virada de mes, cartao inativo e edicao segura de cartao\n";
+$contaS12 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta S12', 'corrente', 5000]);
+$cartaoS12 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao S12', $contaS12, 10000, 30, 10]);
+
+// 1) Compra parcelada 3x em 31/01/2026 (fechamento 30, vencimento 10): faturas devem ser 2026-03, 2026-04, 2026-05 (nunca duplicar 2026-03 nem pular 2026-04)
+$idsVirada = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Virada S12', 'valor' => '300',
+    'data' => '2026-01-31', 'cartao_id' => $cartaoS12, 'repeticao' => 'parcelado', 'qtd' => 3,
+]);
+$fatsVirada = array_column(q_all('SELECT fatura_mes FROM lancamentos WHERE id IN (?,?,?) ORDER BY parcela_num', $idsVirada), 'fatura_mes');
+ok($fatsVirada === ['2026-03', '2026-04', '2026-05'], 'parcelamento em 31/01 gera 3 faturas consecutivas (obtido ' . json_encode($fatsVirada) . ')');
+
+// 2) Anuidade com fatura manual avanca 12 meses por ocorrencia
+$idsAnual = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Anuidade S12', 'valor' => '120',
+    'data' => '2026-11-05', 'cartao_id' => $cartaoS12, 'fatura_mes' => '2026-11',
+    'repeticao' => 'fixa', 'qtd' => 3, 'periodo' => 'ano',
+]);
+$fatsAnual = array_column(q_all('SELECT fatura_mes FROM lancamentos WHERE id IN (?,?,?) ORDER BY data', $idsAnual), 'fatura_mes');
+ok($fatsAnual === ['2026-11', '2027-11', '2028-11'], 'repeticao anual com fatura manual avanca 12 meses (obtido ' . json_encode($fatsAnual) . ')');
+
+// 3) Parcelar R$ 0,02 em 3x e recusado (sem gerar parcela de R$ 0,00)
+$falhouZero = false;
+try {
+    criar_lancamento_ids([
+        'tipo' => 'despesa', 'descricao' => 'Centavos S12', 'valor' => '0,02',
+        'data' => '2026-05-05', 'conta_id' => $contaS12, 'repeticao' => 'parcelado', 'qtd' => 3,
+    ]);
+} catch (InvalidArgumentException $e) {
+    $falhouZero = true;
+}
+ok($falhouZero, 'parcelar R$ 0,02 em 3x e recusado (sem parcela zerada)');
+
+// 4) Inativar cartao encerra series fixas e recorrencias_estender() nao recria lancamentos no cartao inativo
+$cartaoInat = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao Inat S12', $contaS12, 5000, 10, 20]);
+criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Streaming S12', 'valor' => '50',
+    'data' => add_meses(date('Y-m-05'), -2), 'cartao_id' => $cartaoInat, 'repeticao' => 'fixa',
+]);
+cartao_inativar($cartaoInat);
+$antesEst = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE cartao_id = ?', [$cartaoInat]);
+recorrencias_estender();
+$depoisEst = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE cartao_id = ?', [$cartaoInat]);
+ok($depoisEst === $antesEst, 'recorrencias_estender nao recria lancamentos em cartao inativado (' . $antesEst . ' -> ' . $depoisEst . ')');
+
+// 5) Excluir ultima ocorrencia de serie fixa com escopo 'um' encerra a serie
+$idsFixaUm = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Fixa Um S12', 'valor' => '80',
+    'data' => date('Y-m-05'), 'conta_id' => $contaS12, 'repeticao' => 'fixa',
+]);
+$ultFixaId = end($idsFixaUm);
+$qtdAntesUm = count($idsFixaUm);
+excluir_lancamento($ultFixaId, 'um');
+recorrencias_estender();
+$qtdDepoisUm = (int) q_val("SELECT COUNT(*) FROM lancamentos WHERE descricao = 'Fixa Um S12' AND perfil_id = ?", [perfil_id()]);
+ok($qtdDepoisUm === $qtdAntesUm - 1, 'excluir ultima ocorrencia de serie fixa (escopo um) encerra a serie (' . $qtdDepoisUm . ' vs ' . ($qtdAntesUm - 1) . ')');
+
+// 5b) Excluir serie fixa de cartao com escopo 'todas' quando ha fatura paga encerra a serie (nao ressuscita)
+$idsFixaCard = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Fixa Card S12', 'valor' => '60',
+    'data' => date('Y-m-05'), 'cartao_id' => $cartaoS12, 'repeticao' => 'fixa',
+]);
+$fat0Fixa = (string) q_val('SELECT fatura_mes FROM lancamentos WHERE id = ?', [$idsFixaCard[0]]);
+pagar_fatura($cartaoS12, $fat0Fixa, $contaS12, date('Y-m-20'));
+excluir_lancamento($idsFixaCard[1], 'todas');
+recorrencias_estender();
+$qtdFixaCard = (int) q_val("SELECT COUNT(*) FROM lancamentos WHERE descricao = 'Fixa Card S12' AND perfil_id = ?", [perfil_id()]);
+ok($qtdFixaCard === 1, 'excluir serie fixa de cartao (todas) com fatura paga preserva a paga e encerra a serie (obtido ' . $qtdFixaCard . ')');
+
+// 6) Edicao de cartao: mudar so nome/limite nao sobrescreve fatura manual; mudar fechamento nao move item para fatura paga
+$cartaoEd = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao Ed S12', $contaS12, 5000, 15, 25]);
+$idPagaEd = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Paga Ed S12', 'valor' => '200',
+    'data' => '2026-10-10', 'cartao_id' => $cartaoEd, 'fatura_mes' => '2026-10',
+])[0];
+pagar_fatura($cartaoEd, '2026-10', $contaS12, '2026-10-25');
+$idAbertaEd = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Aberta Ed S12', 'valor' => '500',
+    'data' => '2026-10-16', 'cartao_id' => $cartaoEd, 'fatura_mes' => '2026-12', // fatura manual 2026-12
+])[0];
+if (function_exists('cartao_atualizar')) {
+    $reclass1 = cartao_atualizar($cartaoEd, 'Cartao Ed Renomeado', 8000.0, 15, 25, $contaS12);
+    $mesAposNome = (string) q_val('SELECT fatura_mes FROM lancamentos WHERE id = ?', [$idAbertaEd]);
+    ok(!$reclass1 && $mesAposNome === '2026-12', 'editar so nome/limite do cartao preserva fatura manual (obtido ' . $mesAposNome . ')');
+    $reclass2 = cartao_atualizar($cartaoEd, 'Cartao Ed Renomeado', 8000.0, 20, 25, $contaS12);
+    $mesAposFech = (string) q_val('SELECT fatura_mes FROM lancamentos WHERE id = ?', [$idAbertaEd]);
+    ok($reclass2 && $mesAposFech !== '2026-10', 'alterar fechamento do cartao nunca move compra para fatura ja paga (obtido ' . $mesAposFech . ')');
+} else {
+    ok(false, 'funcao cartao_atualizar() deve existir em CartaoService.php');
+}
+
 echo "== leitor de planilhas: coluna absurda\n";
 if (!class_exists('ZipArchive')) {
     echo "  [pulado] extensao zip ausente neste PHP\n";
