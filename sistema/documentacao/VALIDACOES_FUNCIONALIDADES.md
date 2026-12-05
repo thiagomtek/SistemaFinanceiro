@@ -705,3 +705,18 @@ Pendências / ressalvas:
 - Sem política CSP (as telas usam scripts embutidos); HSTS cabe ao Caddy.
 - Revisão de isolamento foi feita por leitura das consultas e por teste das funções de serviço; as páginas (formulários) seguem o mesmo padrão `pertence_ao_perfil`, mas não há teste de ponta a ponta de cada formulário.
 
+## v1.18.1 — abas não travam durante a importação por IA (build 20261118.1) — 18/11/2026 13:30
+
+**Status: validada com ressalvas.**
+
+Arquivos: `sistema/bootstrap.php` (novas `sessao_liberar()` e `sessao_reabrir()`), `sistema/importar_fatura.php`, `sistema/importar_extrato.php`, `sistema/api_cenario_atualizar.php`, `config_versao.php`, `config_novidades.php`.
+
+Causa: o PHP trava o arquivo da sessão até o fim da requisição. A leitura de PDF por IA leva até 2 minutos, e qualquer outra aba do mesmo usuário (mesmo cookie de sessão) ficava esperando. Não há mudança de regra de negócio nem de banco.
+
+Verificado:
+- Teste em contêiner descartável `php:7.4-cli` com servidor embutido de 4 workers e uma requisição "lenta" de 4 s: **sem liberar a sessão, a segunda requisição esperou 3 s; liberando, respondeu em 0 s.** Ao reabrir, o conteúdo gravado durante a liberação (cache `ia_pares`, mais a chave `flash` gravada depois) foi persistido e o que já existia na sessão foi preservado.
+- Em caso de erro na leitura (`try/finally`), a sessão é reaberta antes do `flash()` de erro, então a mensagem não se perde.
+
+Pendências / ressalvas:
+- **Publicado em produção em 18/11/2026**: só os arquivos desta versão foram copiados para a pasta do serviço, a imagem anterior ficou com a tag `rollback-1.18.0`, `fin_app` trocado com `up -d --no-deps` (`fin_db` intacto), login responde 200 e a versão 1.18.1 está no contêiner. Ainda não testado com uma fatura real (Apache + sessão longa `FINMANTER` em pasta própria) nem com um PDF real lido pela IA; o mecanismo foi provado com um script de teste, não com a tela de importação de ponta a ponta.
+- Outras requisições longas (por exemplo a rotina diária do cenário disparada fora do "Atualizar agora") não foram alteradas por estarem fora do escopo.

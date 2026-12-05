@@ -14,4 +14,5 @@ if (time() - $ult < 1800) {
 }
 parametro_set('cenario_manual_em', (string) time());
 @set_time_limit(180);
+sessao_liberar(); // rotina longa que nao grava na sessao: nao pode travar as outras abas
 json_out(cenario_atualizar_tudo(true) + ['ok' => true]);

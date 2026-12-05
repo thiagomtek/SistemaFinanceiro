@@ -1,0 +1,59 @@
+# Histórias do Épico 1 — CI, Segurança e Endurecimento de Banco
+
+[[entry]]
+id = 1
+type = "story"
+title = "Portões de CI para segredos e JS embutido"
+description = "Adiciona `validar_repositorio.sh` e `validar_js_embutido.sh` e integra ambos ao `.github/workflows/ci.yml` para barrar vazamento de segredos e erros de sintaxe JS em telas PHP."
+verify = "Executar `bash tools/ci/validar_repositorio.sh` e `bash tools/ci/validar_js_embutido.sh` localmente com saída 0 e verificar os dois passos no `.github/workflows/ci.yml`."
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-4"]
+context = [
+  "sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md",
+  ".github/workflows/ci.yml",
+  "tools/ci/validar_php.sh"
+]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Cache-Control no-store e regressão estrutural de APIs"
+description = "Adiciona `Cache-Control: no-store` em `json_out()` e amplia `tools/ci/testes_seguranca.php` para validar estruturalmente `$API_JSON = true` e `csrf_exigir()` nos endpoints `sistema/api_*.php`."
+verify = "Executar `docker run --rm -v \"$PWD:/app\" -w /app php:7.4-cli php tools/ci/testes_seguranca.php` com todos os testes passando."
+covers = ["E01-REQ-05", "E01-REQ-06", "E01-REQ-07"]
+okrs = ["OKR-1"]
+invariants = ["INV-2", "INV-3", "INV-4"]
+context = [
+  "sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md",
+  "sistema/servicos/FormatoService.php",
+  "tools/ci/testes_seguranca.php"
+]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Endurecimento de bd.php e validação MariaDB 10.5 no CI"
+description = "Aplica `AD-3` em `sistema/bd.php` (timeout 2s, timezone `-03:00` no MySQL e HTTP 503 seguro) e adiciona job `mariadb:10.5` no CI validando `sql/schema.sql` e a idempotência de `sql/alteracoes/*.sql`."
+verify = "Executar todas as 14 suítes `tools/ci/testes_*.php` em Docker `php:7.4-cli` sem regressão e validar o job `mariadb:10.5` no `.github/workflows/ci.yml`."
+covers = ["E01-REQ-08", "E01-REQ-09", "E01-REQ-10"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-4"]
+context = [
+  "sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md",
+  "sistema/bd.php",
+  ".github/workflows/ci.yml",
+  "sql/schema.sql"
+]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

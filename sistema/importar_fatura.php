@@ -56,7 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Cartão inválido.');
             }
             // a senha do PDF so existe nesta requisicao: nao e gravada em sessao, arquivo ou banco
-            $lido = fatura_arquivo_ler($f['tmp_name'], $f['name'], (string) ($_POST['senha'] ?? ''), ($_POST['sinal'] ?? '') === 'negativo');
+            sessao_liberar(); // a leitura por IA demora: sem isso as outras abas do usuario ficam travadas esperando a sessao
+            try {
+                $lido = fatura_arquivo_ler($f['tmp_name'], $f['name'], (string) ($_POST['senha'] ?? ''), ($_POST['sinal'] ?? '') === 'negativo');
+            } finally {
+                sessao_reabrir(['ia_pares']);
+            }
             fatura_descartar_sessao();
             $token = bin2hex(random_bytes(16));
             file_put_contents($tmpDir . '/' . $token . '.json', json_encode($lido, JSON_UNESCAPED_UNICODE));

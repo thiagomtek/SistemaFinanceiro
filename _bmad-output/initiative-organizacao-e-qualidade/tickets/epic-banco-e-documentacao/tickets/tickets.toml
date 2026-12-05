@@ -1,0 +1,42 @@
+# Histórias do Épico 2 — Dicionário de Dados e Higiene da Documentação
+
+[[entry]]
+id = 1
+type = "story"
+title = "Dicionário de dados das 21 tabelas e alinhamento documental"
+description = "Gera `sistema/documentacao/DICIONARIO_DADOS.md` a partir de `sql/schema.sql`, consolida `MIGRACAO_BANCO_PRODUCAO.md`, alinha `DOCUMENTACAO_TECNICA.md` L40 (`AD-1`) e atualiza `README.md` raiz e `sistema/documentacao/README.md`."
+verify = "Conferir que todas as 21 tabelas de `sql/schema.sql` constam em `DICIONARIO_DADOS.md` e que todos os links em `README.md` e `sistema/documentacao/README.md` resolvem."
+covers = ["E02-REQ-01", "E02-REQ-02", "E02-REQ-03"]
+okrs = ["OKR-2"]
+invariants = ["INV-2"]
+context = [
+  "sql/schema.sql",
+  "README.md",
+  "sistema/documentacao/DOCUMENTACAO_TECNICA.md",
+  "sistema/documentacao/ALTERACOES_DE_BANCO.md",
+  "sistema/documentacao/MIGRACAO_BANCO_PRODUCAO.md",
+  "sistema/documentacao/README.md"
+]
+after = []
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Arquivamento de validações e particionamento de requisitos"
+description = "Arquiva o histórico antigo de `VALIDACOES_FUNCIONALIDADES.md` sem perda e particiona `REQUISITOS_E_REGRAS_DE_NEGOCIO.md` em módulos indexados abaixo de 50 KB preservando todos os `RN-*`."
+verify = "Confirmar que nenhum arquivo vivo em `sistema/documentacao/` ultrapassa 50 KB, todos os `RN-*` permanecem íntegros e todos os links relativos resolvem."
+covers = ["E02-REQ-04", "E02-REQ-05", "E02-REQ-06"]
+okrs = ["OKR-2"]
+invariants = ["INV-2"]
+context = [
+  "sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md",
+  "sistema/documentacao/REQUISITOS_E_REGRAS_DE_NEGOCIO.md",
+  "sistema/documentacao/README.md"
+]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

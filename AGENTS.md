@@ -1,29 +1,42 @@
-# Instruções do projeto Sistema Financeiro
+<!-- bmad:context -->
+<!-- Verified 2026-12-05 against 414e7c6. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
-Sistema financeiro pessoal em PHP + MariaDB, irmão do Sistema ERP e seguindo a mesma arquitetura e os mesmos padrões. Em dúvida sobre um padrão, consulte o equivalente no repositório do ERP (somente leitura).
+## sistemaFinanceiro
 
-## Arquitetura e organização
+Sistema financeiro pessoal em PHP 7.4+ e MariaDB 10.5. Planejamento e tickets ficam em `_bmad-output/`; toda a documentação de arquitetura, interface, banco e regras de domínio fica em `sistema/documentacao/README.md`.
 
-- Código em `sistema/` (telas PHP na raiz, `api_*.php` para endpoints, `servicos/*Service.php` para regras de negócio). `index.php` na raiz apenas redireciona para `sistema/login.php`.
-- Toda tela inclui `auth_check.php` no topo e usa `header.php` / `footer.php` (`$PAGINA = [titulo, icone, arquivo_ativo, subtitulo, cor]`). Endpoints `api_*.php` definem `$API_JSON = true` antes do include e respondem JSON.
-- Regras de negócio têm **fonte única** em `servicos/`. Antes de criar código novo, procure uma implementação existente e reutilize; não duplique cálculos, consultas ou validações em telas.
-- Todo dado pertence a um **perfil interno** (criado automaticamente, um por usuário; a tela não oferece mais PF/PJ nem troca de perfil) e toda consulta é escopada por `perfil_id()`. Nunca consulte sem esse escopo.
-- Design: mesmo visual do ERP (`assets/css/admin_layout.css` copiado do ERP + `financeiro.css`). Siga `documentacao/PADROES_INTERFACE.md`.
-- Código compatível com **PHP 7.4+** (CI do ERP usa `php:7.4-cli`) e **MariaDB 10.5**. Não use recursos exclusivos do PHP 8 nem SQL fora do MariaDB 10.5.
+## Políticas
 
-## Governança (mesmos guardrails do ERP)
+- **Idioma:** sempre responda ao usuário e redija documentação e artefatos em **Português (pt-BR)**.
+- **Regras de negócio:** se uma mudança alterar, substituir ou contrariar uma regra existente, pare, apresente a regra atual, a proposta e os impactos, e peça autorização explícita.
+- **Escopo:** altere apenas os arquivos da funcionalidade pedida; registre e pergunte sobre achados fora do escopo em vez de corrigi-los por conta própria.
+- **Incerteza:** pergunte antes de implementar sempre que não houver evidência suficiente sobre regra, formato ou intenção.
+- **Alterações no banco de dados:** antes de mudar o schema em produção, faça backup, escreva SQL idempotente compatível com MariaDB 10.5 em `sql/alteracoes/AAAAMMDD_descricao.sql` (use sufixo sequencial `AAAAMMDD_02_...` se houver mais de uma no dia), espelhe em `sql/schema.sql` e registre em `sistema/documentacao/ALTERACOES_DE_BANCO.md` (não há banco legado a preservar).
+- **Integração com o ERP (somente leitura):** nunca escreva nas tabelas do ERP (`tagcomercio`) nem aponte para o MySQL legado; use usuário apenas com `SELECT`.
+- **VM de produção compartilhada e publicação:** preserve a arquitetura atual de publicação; nunca derrube serviços em funcionamento (`caddy reload` apenas, nunca restart; nunca `docker compose down -v`, `prune`, nem reinicie Docker/VM). Atue apenas nos contêineres `fin_app` e `fin_db`, e edite o `Caddyfile` adicionando ao final após backup.
+- **Segredos:** nunca versione credenciais, chaves SSH ou senhas; senhas de fatura em PDF ficam apenas em memória.
+- **Ao concluir alterações em `sistema/`, `sql/` ou `docker/`:** incremente `sistema/config_versao.php`, adicione a entrada no topo de `sistema/config_novidades.php` com hora de Brasília (`TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M'`) e registre a validação em `sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md` (só marque `validada` com evidência). Dispensado para alterações apenas em documentação ou planejamento (`AGENTS.md`, `sistema/documentacao/`, `_bmad-output/`).
 
-- **Regra de negócio**: se uma mudança alterar, substituir ou contrariar uma regra existente, pare, apresente a regra atual, a proposta e os impactos, e peça autorização explícita.
-- **Escopo**: altere só os arquivos da funcionalidade pedida. Achados fora do escopo são registrados e perguntados, não corrigidos por iniciativa própria.
-- **Incerteza**: sem evidência suficiente sobre regra, formato ou intenção, pergunte antes de implementar.
-- **Alterações de estrutura do banco** (nova coluna/tabela) em produção: backup antes, SQL em `sql/alteracoes/AAAAMMDD_descricao.sql` que possa rodar mais de uma vez, compatível com MariaDB 10.5, espelhado em `sql/schema.sql` e registrado em `documentacao/ALTERACOES_DE_BANCO.md`. Não há banco legado a preservar neste sistema.
-- **Integração com o ERP é somente leitura**: nunca escrever nas tabelas do ERP (`tagcomercio`) nem no MySQL legado da loja. Usar usuário apenas com `SELECT` e nunca apontar para o MySQL legado.
-- **Servidor**: a VM é produção compartilhada. O Thiago liberou atuar no servidor Docker (incluindo o Caddy) com **uma única regra: nunca derrubar serviço em funcionamento**. Use `caddy reload` (nunca restart), não use `docker compose down -v`, `prune`, nem reinicie Docker/VM, e trabalhe nos contêineres do próprio serviço (`fin_app`, `fin_db`). Edite o `Caddyfile` por append (é bind mount de arquivo único) e faça backup antes.
-- **Segredos**: credenciais, chaves SSH e senhas nunca entram no repositório, em arquivos versionados, em documentação ou em respostas. Fatura em PDF com senha: a senha é usada em memória e nunca gravada.
+## Onde estão as coisas
 
-## Ao concluir qualquer alteração
+- Entrada e UI: `index.php` redireciona para `sistema/login.php`; telas e endpoints `sistema/api_*.php` ficam em `sistema/`.
+- Regras de negócio (fonte única de verdade): `sistema/servicos/*Service.php`.
+- Padrões de arquitetura, API, banco e CI (ler ao editar PHP/API/SQL): `sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md`.
+- Padrões de interface (ler ao editar telas, CSS, JS, modais, tabelas, gráficos): `sistema/documentacao/PADROES_INTERFACE.md`.
+- Regras de domínio e registro de validações: `sistema/documentacao/REQUISITOS_E_REGRAS_DE_NEGOCIO.md`, `sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md`.
 
-1. Incrementar `sistema/config_versao.php` (versão e build) e registrar a entrada no topo de `sistema/config_novidades.php`, com hora real (`date '+%d/%m/%Y %H:%M'`).
-2. Registrar a validação em `documentacao/VALIDACOES_FUNCIONALIDADES.md` (arquivos, itens verificados, evidências, pendências e status: `validada`, `validada com ressalvas` ou `não validada`). Não marcar como validada sem evidência.
-3. Rodar `bash tools/ci/validar_php.sh` e `php tools/ci/testes_dominio.php`.
-4. Resposta ao usuário direta: o que mudou, o que foi validado e o que exige atenção.
+## Como rodar e validar
+
+- O host não possui `php` instalado localmente; execute lint e testes via Docker `php:7.4-cli` (como em `.github/workflows/ci.yml`):
+  - Sintaxe PHP: `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh`
+  - Testes de domínio (SQLite em memória): `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` (e as suítes `tools/ci/testes_*.php` afetadas).
+- Compatível com PHP `7.4+` (`composer.json` platform `7.4.33`) e MariaDB `10.5`; nunca use recursos exclusivos do PHP 8 nem SQL fora do MariaDB 10.5.
+
+## Convenções do projeto
+
+- Toda tela autenticada inclui `sistema/auth_check.php` e usa `header.php` / `footer.php` (`$PAGINA`); exceções são telas públicas (`login.php`, `cadastro.php`) e ativos PWA com `FIN_SEM_SESSAO` (`sw.php`, `manifest.php`).
+- Endpoints `sistema/api_*.php` definem `$API_JSON = true` antes de `auth_check.php`, validam autenticação (`401`), permissão (`403`), método HTTP (`405`), CSRF via `csrf_exigir()` em mutações (`POST`/`PUT`/`PATCH`/`DELETE`, `403`) e delegam para `*Service`, respondendo via `json_out()`.
+- Todo dado de negócio pertence a um perfil interno único por usuário (sem PF/PJ nem troca de perfil na tela) e toda consulta deve ser escopada por `perfil_id()` (exceções: tabelas globais de autenticação/sistema como `usuarios` e consultas `SELECT` ao ERP `tagcomercio`).
+- Reutilize `sistema/servicos/*Service.php` (funções procedurais prefixadas por domínio); nunca duplique cálculos, consultas ou validações nas telas.
+
+<!-- /bmad:context -->

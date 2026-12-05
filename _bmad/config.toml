@@ -1,0 +1,11 @@
+[core]
+project_name = "sistemaFinanceiro"
+output_folder = "{project-root}/_bmad-output"
+communication_language = "Português (Brasil)"
+document_output_language = "Português (Brasil)"
+
+[modules.core-tools]
+design_system = "sistema/documentacao/PADROES_INTERFACE.md"
+
+[modules.method]
+repo_topology = "monorepo"

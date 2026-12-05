@@ -1,23 +1,61 @@
-# Padrões de interface
+# Padrões de Interface
 
-Este sistema reproduz os padrões do ERP (`PADROES_INTERFACE_DASHBOARDS.md` e `vendas_vendedor.php` no repositório do ERP). Resumo do que está aplicado aqui:
+Especificação canônica de UI/UX do `sistemaFinanceiro` (`sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css` e `sistema/assets/css/financeiro.css`).
 
-- Layout: `admin_layout.css` do ERP (navbar branca, sidebar escura com seções `nav-header`, `content-header` com breadcrumb iniciado em `Início`, card externo `card-outline` com bloco de ícone, título e subtítulo).
-- KPIs (`.kpi`): borda esquerda colorida, rótulo em caixa alta, valor em destaque, ícone suave e detalhe auxiliar. Cores semânticas: verde = receita/positivo, vermelho = despesa/risco, azul = informação, laranja = atenção, roxo = cartão.
-- Cards internos (`.painel`) brancos, borda discreta, raio 8px. Tabelas com cabeçalho `#f8fafc`, números à direita, status e ações centralizados, estado vazio explícito.
-- Botões `btn btn-sm`, ícone + rótulo; filtros em `.filtros`; pílulas para filtros equivalentes.
-- Formato pt-BR (moeda BRL, datas dd/mm/aaaa). Texto/ícone branco só sobre fundo escuro.
-- Modais com título contextual, fechar claro e confirmação explícita em ações destrutivas (`data-confirmar` ou modal próprio).
-- Gráficos (Chart.js, local em `assets/js/`) com título e ícone; instâncias destruídas antes de recriar; textos da API escapados antes de `innerHTML`.
-- Assets sempre via `asset_url()` (cache-busting por versão/build de `config_versao.php`).
+---
 
-Pendências de padrão em relação ao ERP: tooltips `data-toggle` nos KPIs, paginação tripartite com seletor de itens por página e ordenação dinâmica de colunas nas tabelas.
+## 1. Estrutura da Página e Cabeçalho Único
 
-## Alinhamento ao ERP (v1.3.3)
+- **Layout base**: navbar branca, sidebar escura com seções `nav-header`, conteúdo principal com `.content-header` e cards internos.
+- **`.content-header` único**: layout flex com título (`h1`, `#0f172a`, ícone semântico) e subtítulo à esquerda, e `ul.breadcrumb` (`Início / Tela`) sempre à direita.
+- **Proibido** envolver o conteúdo em um card externo repetindo o título/subtítulo abaixo do `.content-header`.
+- **Proximidade ação-alvo**: botões primários de criação (`+ Novo...`) ficam no `card-header` da própria listagem/tabela, nunca soltos no topo da página.
 
-Aplicado a partir da especificação do `PADROES_INTERFACE_VENDAS_VENDEDOR.md` e do `erp_design_system.css` (copiado do ERP):
-- `.content-header` com título (ícone semântico) e subtítulo à esquerda e breadcrumb `Início / Tela` à direita; sem card externo repetindo o título.
-- KPIs compactos no formato `erp-kpi-card` (cartão branco, borda esquerda colorida, rótulo em caixa alta, valor 20px, ícone circular); implementados com a classe `.kpi` do sistema, que reproduz esses valores.
-- Listagens em `card card-outline` com a ação de criar no `card-header`; tabelas `table-striped table-hover` 13px com cabeçalho `#f8fafc`; botões de ação `cli-btn-acao` / `erp-btn-acao`; paginação tripartite (resumo, páginas e seletor 10/20/25/50/100/Todos) em lançamentos.
-- Modais `fin-modal` (cabeçalho escuro, rodapé `#f8fafc`, tamanhos `erp-modal-md/lg`), confirmações por `ERP.confirm` e avisos por `ERP.toast` (`erp_dialogs.js`), badges `erp-badge`, estado vazio `erp-empty-state`, símbolos R$/% embutidos (`fin-field-prefix/suffix`).
-- Ainda diferentes do ERP: tooltips nos KPIs, ordenação de colunas por clique, switches/checkboxes customizados (`erp-switch`/`erp-checkbox`) e paginação das demais listas (que são curtas).
+---
+
+## 2. KPIs Compactos
+
+- Grid de 4 colunas (`col-xl-3 col-lg-3 col-md-6 col-6`) usando o formato `.erp-kpi-card` / `.kpi`:
+  - Fundo `#ffffff`, borda `#e2e8f0`, raio `10px`, borda esquerda `4px` semântica:
+    - Verde (`success`): receita / positivo
+    - Vermelho (`danger`): despesa / risco
+    - Azul (`info` / `primary`): informação / saldo
+    - Laranja (`warning`): atenção / pendência
+    - Roxo: cartão
+  - Rótulo em caixa alta à esquerda, valor em destaque (`20px`, peso `800`), detalhe auxiliar abaixo e ícone circular (`42x42px`) suave à direita.
+- **Proibido** usar `.small-box` legado ou rodapés genéricos nos KPIs. Texto/ícone branco apenas sobre fundo escuro.
+
+---
+
+## 3. Formulários, Inputs e Unidades
+
+- Altura padrão dos campos: `38px` (`min-height: 38px`).
+- Símbolos de unidade (`R$`, `%`) devem ser **embutidos dentro do campo** (`.fin-field-prefix` / `.fin-field-suffix`), nunca via `input-group-prepend` cinza, e sem repetir o símbolo na `<label>`.
+- Filtros agrupados em `.filtros`; usar pílulas para filtros equivalentes.
+- Formato `pt-BR` para moeda (BRL) e datas (`dd/mm/aaaa`).
+
+---
+
+## 4. Tabelas, Paginação e Estado Vazio
+
+- **Sem scroll vertical interno**: `max-height` com scroll vertical em tabelas é proibido; usar `table-responsive` apenas para scroll horizontal quando necessário.
+- **Estilo**: `table-striped table-hover`, fonte `13px`, cabeçalho `#f8fafc`, números alinhados à direita, status (`erp-badge`) e ações (`cli-btn-acao` / `erp-btn-acao`) centralizados.
+- **Paginação tripartite**: resumo de registros à esquerda, páginas centralizadas (sem bullets em `.pagination`) e seletor de itens por página (`10, 20, 25, 50, 100, Todos`, iniciando em `10`) à direita. Quando a tabela puder crescer indefinidamente, aplicar limite máximo de segurança na opção `Todos` (ex.: 1.000 registros com aviso) ou paginação server-side.
+- **Estado vazio**: usar componente explícito `.erp-empty-state`.
+- **Segurança XSS**: escapar todo texto vindo da API antes de inserir via `innerHTML` (incluindo aspas `&quot;`/`&#39;` em atributos HTML), proibir interpolação em handlers inline (`onclick`) e validar esquema `http(s)` em `href`/`src`.
+
+---
+
+## 5. Modais, Diálogos e Gráficos
+
+- **Modais (`fin-modal`)**: cabeçalho escuro (`#0f172a`), rodapé `#f8fafc` alinhado à direita, tamanhos `erp-modal-md` / `erp-modal-lg`, aproveitamento horizontal com inputs lado a lado em grid Bootstrap.
+- **Diálogos e feedback (`sistema/assets/js/erp_dialogs.js`)**: usar `ERP.toast.*`, `ERP.confirm` (obrigatório em ações destrutivas) e `ERP.btnLoading`.
+- **Tooltips**: chamar `$('[data-toggle="tooltip"]').tooltip('dispose')` antes de re-renderizar containers dinâmicos e reinicializar em seguida para evitar popovers órfãos.
+- **Gráficos (Chart.js local em `sistema/assets/js/`)**: destruir a instância anterior antes de recriar; título com ícone; formato `pt-BR`; duplo eixo Y em gráficos mistos (`bar` + `line`).
+- **Assets**: sempre via `asset_url()` para cache-busting.
+
+---
+
+## 6. Alinhamento Pendente
+
+Itens de alinhamento visual e pendências P3 são rastreados em `_bmad-output/initiative-organizacao-e-qualidade/tickets/epic-ui-e-pendencias-p3/epic-ui-e-pendencias-p3.md`.

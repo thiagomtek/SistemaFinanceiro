@@ -90,6 +90,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $senha = (string) ($_POST['senha'] ?? ''); // usada so nesta requisicao; nunca gravada
             $lidos = 0;
             $falhas = [];
+            sessao_liberar(); // a leitura por IA demora: sem isso as outras abas do usuario ficam travadas esperando a sessao
+            try {
             foreach ($nomes as $n => $nome) {
                 if (($env['error'][$n] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
                     $falhas[] = $nome . ': erro no envio.';
@@ -111,6 +113,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 } catch (InvalidArgumentException | RuntimeException $e) {
                     $falhas[] = $nome . ': ' . $e->getMessage();
                 }
+            }
+            } finally {
+                sessao_reabrir(['ia_pares']);
             }
             foreach ($falhas as $f) {
                 flash($f, 'danger');

@@ -1,0 +1,44 @@
+# Histórias do Épico 4 — Alinhamento de UI e Pendências P3
+
+[[entry]]
+id = 1
+type = "story"
+title = "Alinhamento de UI ao padrão de interface"
+description = "Aplica tooltips em KPIs com `tooltip('dispose')`, ordenação dinâmica por coluna, paginação tripartite com limite de segurança em `Todos` nas listagens restantes e `erp-switch`/`erp-checkbox`."
+verify = "Executar `validar_php.sh` e `validar_js_embutido.sh` com saída 0 e verificar tooltips, ordenação, paginação e switches nas telas atualizadas."
+covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04"]
+okrs = ["OKR-4"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = [
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/contas.php",
+  "sistema/cartoes.php",
+  "sistema/categorias.php",
+  "sistema/investimentos.php"
+]
+after = ["epic-ci-e-seguranca", "epic-banco-e-documentacao"]
+hitl = false
+risk = "low"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Entrega das 5 funcionalidades P3 (contas, favoritos e desempenho)"
+description = "Implementa atalho para adicionar despesa na conta, logos/cores das contas, favoritos de descrição, gráfico de rosca de receitas por categoria e painel 'Meu desempenho', tudo escopado por `perfil_id()`."
+verify = "Executar `validar_php.sh`, `validar_js_embutido.sh` e `testes_dominio.php` (mais novos testes P3) com 0 falhas e atualizar `config_versao.php`, `config_novidades.php` e `VALIDACOES_FUNCIONALIDADES.md`."
+covers = ["E04-REQ-05", "E04-REQ-06", "E04-REQ-07"]
+okrs = ["OKR-4"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = [
+  "README.md",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/index.php",
+  "sistema/contas.php",
+  "sistema/lancamentos.php",
+  "sql/schema.sql"
+]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true

@@ -7,14 +7,14 @@
  */
 
 if (!defined('SISTEMA_VERSAO')) {
-    define('SISTEMA_VERSAO', '1.18.0');
+    define('SISTEMA_VERSAO', '1.18.1');
 }
 if (!defined('SISTEMA_BUILD')) {
-    define('SISTEMA_BUILD', '20261103.12');
+    define('SISTEMA_BUILD', '20261118.1');
 }
 if (!defined('SISTEMA_RELEASE_DATA')) {
-    define('SISTEMA_RELEASE_DATA', '03/11/2026');
+    define('SISTEMA_RELEASE_DATA', '18/11/2026');
 }
 if (!defined('SISTEMA_RELEASE_HORA')) {
-    define('SISTEMA_RELEASE_HORA', '15:54');
+    define('SISTEMA_RELEASE_HORA', '13:30');
 }

@@ -45,6 +45,36 @@ function sessao_reiniciar(bool $longa): void
     session_start();
 }
 
+/*
+ * O PHP trava o arquivo da sessao ate o fim da requisicao: uma leitura longa (fatura/extrato por IA, atualizacao do cenario) deixaria
+ * todas as outras abas do mesmo usuario esperando. Chame sessao_liberar() antes do trabalho longo (o $_SESSION continua legivel em memoria)
+ * e sessao_reabrir() antes de gravar algo nela (flash, importacao em andamento). $manter: chaves gravadas em memoria durante a liberacao
+ * que devem ser regravadas (cache), pois reabrir recarrega a sessao do disco.
+ */
+function sessao_liberar(): void
+{
+    if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+}
+
+function sessao_reabrir(array $manter = []): void
+{
+    if (PHP_SAPI === 'cli' || session_status() !== PHP_SESSION_NONE) {
+        return;
+    }
+    $guardado = [];
+    foreach ($manter as $chave) {
+        if (isset($_SESSION[$chave])) {
+            $guardado[$chave] = $_SESSION[$chave];
+        }
+    }
+    @session_start(); // recarrega do disco; o aviso de cabecalho/cookie repetido e inofensivo
+    foreach ($guardado as $chave => $valor) {
+        $_SESSION[$chave] = is_array($valor) && is_array($_SESSION[$chave] ?? null) ? $valor + $_SESSION[$chave] : $valor;
+    }
+}
+
 if (PHP_SAPI !== 'cli' && !defined('FIN_SEM_SESSAO') && session_status() === PHP_SESSION_NONE) { // FIN_SEM_SESSAO: sw.php e manifest.php nao usam sessao
     session_name('FINSESSID');
     sessao_configurar(!empty($_COOKIE['FINMANTER']));

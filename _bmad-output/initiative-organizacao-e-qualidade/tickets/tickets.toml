@@ -1,0 +1,38 @@
+# Épicos da iniciativa Organização, Qualidade e Validação Contínua
+
+[[epic]]
+id = 1
+slug = "epic-ci-e-seguranca"
+title = "CI, Segurança e Endurecimento de Banco"
+description = "Pipelines de CI validam segredos, JS embutido, segurança de APIs e MariaDB 10.5, com `bd.php` endurecido para timeout curto e timezone."
+covers = ["CAP-1"]
+okrs = ["OKR-1"]
+
+[[epic]]
+id = 2
+slug = "epic-banco-e-documentacao"
+title = "Dicionário de Dados e Higiene da Documentação"
+description = "Schema MariaDB documentado em `DICIONARIO_DADOS.md` e documentação pesada reorganizada para leitura rápida de agentes."
+covers = ["CAP-2"]
+okrs = ["OKR-2"]
+
+[[epic]]
+id = 3
+slug = "epic-modularizacao-e-validacao"
+title = "Modularização de Serviços e Validação dos Módulos"
+description = "`ExtratoService.php` modularizado com fachada compatível e suítes de testes revisadas nos módulos mais alterados."
+covers = ["CAP-3"]
+okrs = ["OKR-3"]
+after = [{ epic = 1, needs = "portões de CI e validação de JS embutido ativos" }]
+
+[[epic]]
+id = 4
+slug = "epic-ui-e-pendencias-p3"
+title = "Alinhamento de UI e Pendências P3"
+description = "Telas alinhadas aos padrões de interface (tooltips, ordenação, paginação, switches) e funcionalidades P3 entregues."
+covers = ["CAP-4"]
+okrs = ["OKR-4"]
+after = [
+  { epic = 1, needs = "validação automática de JS embutido e PHP ativa" },
+  { epic = 2, needs = "VALIDACOES_FUNCIONALIDADES.md arquivado e DICIONARIO_DADOS.md estabelecido" }
+]

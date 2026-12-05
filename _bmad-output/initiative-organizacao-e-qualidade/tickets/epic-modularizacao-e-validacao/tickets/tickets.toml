@@ -1,0 +1,40 @@
+# Histórias do Épico 3 — Modularização de Serviços e Validação dos Módulos
+
+[[entry]]
+id = 1
+type = "story"
+title = "Modularização de ExtratoService.php com fachada compatível"
+description = "Divide `sistema/servicos/ExtratoService.php` em `ExtratoLeituraService.php`, `ExtratoConciliacaoService.php` e `ExtratoService.php` (<500 linhas cada), mantendo fachada `require_once` e 100% de compatibilidade com `testes_extrato.php`."
+verify = "Executar `docker run --rm -v \"$PWD:/app\" -w /app php:7.4-cli php tools/ci/testes_extrato.php` e `validar_php.sh` com 0 falhas e confirmar <500 linhas por arquivo."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = [
+  "sistema/servicos/ExtratoService.php",
+  "sistema/bootstrap.php",
+  "tools/ci/testes_extrato.php",
+  "sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md"
+]
+after = ["epic-ci-e-seguranca"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Auditoria e reforço de validação nas 14 suítes de módulos"
+description = "Executa e audita as 14 suítes `tools/ci/testes_*.php`, adiciona testes determinísticos para lacunas críticas nos módulos mais alterados e registra a validação consolidada em `VALIDACOES_FUNCIONALIDADES.md`."
+verify = "Executar todas as 14 suítes `tools/ci/testes_*.php` em Docker `php:7.4-cli` saindo com código 0 e conferir o registro atualizado em `VALIDACOES_FUNCIONALIDADES.md`."
+covers = ["E03-REQ-04", "E03-REQ-05", "E03-REQ-06"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = [
+  ".github/workflows/ci.yml",
+  "sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md",
+  "sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md"
+]
+after = [1]
+hitl = false
+risk = "low"
+refine = true

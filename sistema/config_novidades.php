@@ -11,6 +11,16 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.1', 'build' => '20261118.1', 'data' => '18/11/2026', 'hora' => '13:30',
+                'titulo' => 'Outras abas não travam mais durante a importação por IA',
+                'destaque' => 'Enquanto uma fatura ou extrato era lido pela IA (1 a 2 minutos), abrir outra aba ficava esperando. Agora o sistema segue funcionando normalmente nas outras abas.',
+                'categorias' => array(
+                    array('nome' => 'Correções', 'icone' => 'fa-bug', 'cor' => '#dc2626', 'itens' => array(
+                        array('titulo' => 'Abas travadas na importação', 'descricao' => 'A leitura de fatura e de extrato por IA, e o "Atualizar agora" do cenário, seguravam a sessão do usuário até terminar, e as outras abas aguardavam na fila. A sessão agora é liberada antes do trabalho demorado e retomada ao final, sem perder os avisos nem o resultado.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.0', 'build' => '20261103.12', 'data' => '03/11/2026', 'hora' => '15:54',
                 'titulo' => 'Cadastro de novos usuários na tela de entrada, com segurança',
                 'destaque' => 'A tela de entrada ganhou "Criar conta". Cada pessoa cadastrada tem dados próprios e isolados, e só o administrador do sistema aprova, administra e aciona o que gasta recursos do servidor.',
