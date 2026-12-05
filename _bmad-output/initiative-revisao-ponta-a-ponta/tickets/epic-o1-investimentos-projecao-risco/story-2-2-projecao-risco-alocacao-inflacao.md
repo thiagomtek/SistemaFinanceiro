@@ -2,7 +2,7 @@
 id: "2.2"
 epic: "epic-o1-investimentos-projecao-risco"
 title: "Projeção (aporte mensal), Risco (liquidez diária e carteira isenta), Alocação (reserva 6 meses, trava e VARCHAR 255) e Inflação pessoal"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---

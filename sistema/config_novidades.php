@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.10', 'build' => '20261205.9', 'data' => '05/12/2026', 'hora' => '15:56',
+                'titulo' => 'Correções de Risco, Alocação e Inflação pessoal (Story 2.2)',
+                'destaque' => 'Risco de liquidez agora considera apenas investimentos de liquidez diária; carteiras 100% isentas não sofrem IR fictício de 17,5%; reserva de 6 meses não sofre transbordo em dias 29–31; trava de reserva vale no teto da faixa e cesta/recorrentes de inflação consideram subcategorias e despesas fixas no cartão.',
+                'categorias' => array(
+                    array('nome' => 'Risco, Alocação e Inflação', 'icone' => 'fa-shield-alt', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Risco de liquidez diária e carteira isenta', 'descricao' => 'RiscoService usa apenas investimentos de liquidez diária ($i[\'liquido\']) para avaliar cobertura de saldo negativo e pondera alíquota fallback pela parcela tributável.'),
+                        array('titulo' => 'Alocação e inflação pessoal', 'descricao' => 'alocacao_reserva() usa add_meses sem transbordo em dias 29–31; trava de reserva cobre o teto da faixa; faixas arredondadas cabem em VARCHAR(255); cesta de inflação mapeia subcategorias via pai_id e recorrentes incluem cartão (DEC-007).'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.9', 'build' => '20261205.8', 'data' => '05/12/2026', 'hora' => '15:49',
                 'titulo' => 'Consistência contábil de Renda Fixa e Patrimônio (Story 2.1)',
                 'destaque' => 'Resgate pelo valor líquido agora garante bruto = líquido + IR + IOF ao centavo em todos os cenários; aplicações/resgates pendentes não duplicam nem somem no patrimônio; rendimentos negativos não geram saldo bruto negativo e posição inicial alcança a faixa de IR de 15%.',
