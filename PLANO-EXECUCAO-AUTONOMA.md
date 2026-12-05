@@ -30,22 +30,23 @@
 | **Onda 1** | Correções confirmadas (críticos, altos e médios de impacto direto) — Epics 1, 2, 3 e 4 | `concluida` |
 | **Onda 2** | Itens que dependiam de decisão (todos resolvidos na Onda 0: 4 bugs confirmados movidos para Onda 1, 2 regras confirmadas, 1 estacionado) | `dispensada` |
 | **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `concluida` |
-| **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `em_andamento` |
-| **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `pendente` |
+| **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `concluida` |
+| **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `em_andamento` |
 
 ---
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 4 (`Epic 6` — Validação Módulo a Módulo no ambiente dev isolado `fin_app_dev` + `fin_db_dev`)
-- **História atual:** Validação autenticada fim a fim (HTTP + MariaDB 10.5) cobrindo todas as telas, APIs, crons e perfis (`qa.revisao@teste.local` editor + `qa.leitor@teste.local` leitor) e atualização de `COBERTURA.md` para `testado`.
-- **Branch atual:** `feat/revisao-ponta-a-ponta` (`v1.18.15`).
+- **Onda atual:** Onda 5 (`Epic 7` — Revisão Total Final Independente, Estresse, UX Desktop/Mobile, Fluxos por Perfil e Backup/Restauração)
+- **História atual:** Rodada 1 da Revisão Total Final (revisores independentes que **NÃO** leem diagnósticos anteriores na 1ª passada + testes de estresse/concorrência/sessão expirada/valores limite + teste de backup/restauração em `fin_db_dev`).
+- **Branch atual:** `feat/revisao-ponta-a-ponta` (`v1.18.16`).
 - **Ondas concluídas:**
   - **Onda 0:** Diagnóstico 5 áreas, revalidação (`DEC-001`..`DEC-007`), `COBERTURA.md`, backlog BMAD.
   - **Onda 1 (9 histórias + 4 retros):** `1.1` (`v1.18.5`) · `4.1` (`v1.18.6`) · `1.2` (`v1.18.7`) · `1.3` (`v1.18.8`) · `2.1` (`v1.18.9`) · `2.2` (`v1.18.10`) · `3.1` (`v1.18.11`) · `3.2` (`v1.18.12`) · `4.2` (`v1.18.13`).
   - **Onda 2:** Dispensada (todas as pendências resolvidas/estacionadas na Onda 0).
   - **Onda 3 (2 histórias + Retro Epic 5):** `5.1` (`v1.18.14`) · `5.2` (`v1.18.15`).
-- **Próximo passo imediato:** Executar a bateria completa da Onda 4 contra `http://127.0.0.1:8098` (`fin_app_dev`) + `fin_db_dev`, atualizar `COBERTURA.md`, corrigir via história BMAD qualquer bug confirmado encontrado, fazer Retro Epic 6 e avançar para a Onda 5 (revisão total final independente).
+  - **Onda 4 (1 história + Retro Epic 6):** `6.1` (`v1.18.16`) + validação ao vivo 100% telas/APIs/perfis/cron em `fin_app_dev` + `fin_db_dev`.
+- **Próximo passo imediato:** Executar a Rodada 1 da Onda 5 (3 revisores independentes cegos: Segurança/Banco/Arquitetura, Domínio Financeiro/Investimentos, UX/Frontend Desktop+Mobile; mais bateria de estresse/concorrência/valores-limite e teste de backup/restauração no `fin_db_dev`). Repetir até uma rodada completa não trazer achado crítico, alto ou médio confirmado.
 
 ---
 
@@ -84,11 +85,25 @@
 
 ## Fila Detalhada — Onda 4 (Atual — `Epic 6`: Validação Módulo a Módulo)
 
-- [ ] Validar 100% das telas autenticadas e públicas em `fin_app_dev` (`http://127.0.0.1:8098`) com `qa.revisao@teste.local` (editor) e `qa.leitor@teste.local` (leitor) — status HTTP, ausência de PHP Notice/Warning/Fatal nos logs do container, e bloqueios RBAC.
-- [ ] Validar 100% dos endpoints `api_*.php` (GET/POST/PUT/DELETE, HTTP 405 + `Allow`, CSRF 403, 401 sem sessão, respostas JSON válidas).
-- [ ] Validar fluxos financeiros completos no MariaDB 10.5 (`fin_db_dev`) para `qa.revisao`: contas, lançamentos (receita/despesa/transferência/lote/reajuste/anexo), cartões/fatura (compra/pagamento/reabertura/bloqueio em fatura paga), investimentos RF (aplicação/prévia/resgate/painel), projeção, cenário/risco, perfil, logout POST+CSRF e isolamento total em relação ao perfil 1.
-- [ ] Validar `cron_notificacoes.php` (isolado, sem VAPID) e checar integridade de `COBERTURA.md` (`testado`).
-- [ ] `Retro Epic 6` — Portão de saída da Onda 4 e preparação da Onda 5.
+- [x] Validar 100% das telas autenticadas e públicas em `fin_app_dev` (`http://127.0.0.1:8098`) com `qa.revisao@teste.local` (editor) e `qa.leitor@teste.local` (leitor) — status HTTP, ausência de PHP Notice/Warning/Fatal nos logs do container, e bloqueios RBAC.
+- [x] Validar 100% dos endpoints `api_*.php` (GET/POST/PUT/DELETE, HTTP 405 + `Allow`, CSRF 419, 401 sem sessão, respostas JSON válidas).
+- [x] Validar fluxos financeiros completos no MariaDB 10.5 (`fin_db_dev`) para `qa.revisao`, logout POST+CSRF e isolamento total em relação ao perfil 1.
+- [x] `Story 6.1` (`alto`, `v1.18.16`) — Corrigir constante indefinida `SESSAO_COOKIE_MANTER` → `'FINMANTER'` em `logout.php` e adicionar `Allow: POST` em `api_cenario_perfil.php`.
+- [x] Validar `cron_notificacoes.php` (isolado, sem VAPID) e atualizar `COBERTURA.md`.
+- [x] `Retro Epic 6` — Retrospectiva BMAD (`epic-o4-validacao-modulo-a-modulo-retrospective.md`, ACEITO) e portão de saída da Onda 4.
+
+---
+
+## Fila Detalhada — Onda 5 (Atual — `Epic 7`: Revisão Total Final Independente)
+
+- [ ] **Rodada 1 — Revisores independentes cegos** (não leem diagnósticos anteriores):
+  - Segurança, Sessão, Permissões e Arquitetura (`research` cego)
+  - Domínio Financeiro, Faturas, Saldos, Investimentos e Projeção (`research` cego)
+  - UX Desktop/Mobile, JS/CSS e Resiliência de Formulários (`research` cego)
+- [ ] **Estresse, Concorrência, Valores Limite e Sessão Expirada** em `fin_app_dev` + `fin_db_dev` (duplo envio paralelo, concorrência no pagamento de fatura, valores extremos `0,01` / `999999999,99` / negativos, sessão expirada em API).
+- [ ] **Teste de Backup e Restauração** em banco descartável no `fin_db_dev` (`mysqldump --single-transaction` → restauração em `financeiro_restore_test` → conferência de integridade das 21 tabelas e contagens → `DROP DATABASE financeiro_restore_test`).
+- [ ] Corrigir via histórias BMAD quaisquer achados **críticos, altos ou médios confirmados** e repetir a rodada até **zero achados críticos/altos/médios confirmados**.
+- [ ] `Retro Epic 7` — Encerramento da missão, cancelamento do cron de retomada e relatório final ao responsável.
 
 ---
 
