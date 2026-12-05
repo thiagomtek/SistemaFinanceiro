@@ -187,5 +187,15 @@ alocacao_perfil_salvar('moderado', 6, [
 $jsonSalvo = (string) parametro_get('inv_perfil_' . perfil_id(), '');
 ok(strlen($jsonSalvo) <= 255, 'JSON de inv_perfil cabe em parametros.valor VARCHAR(255) (len=' . strlen($jsonSalvo) . ')');
 
+echo "== Story 7.2: alocacao_reserva soma liquido apos IR/IOF dos investimentos\n";
+$ctRes72 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Res 72', 'corrente', 0]);
+$invRes72 = investimento_salvar(['nome' => 'CDB Res 72', 'produto' => 'cdb', 'liquidez' => 'diaria', 'indexador' => 'cdi', 'percentual_cdi' => '250', 'tributacao' => 'ir_regressivo']);
+rf_aplicar($ctRes72, $invRes72, 10000.00, date('Y-m-d', strtotime('-200 day')), true);
+$res72 = alocacao_reserva();
+$espLiq72 = round(max(0.0, saldo_total_contas()) + array_sum(array_map(function ($i) {
+    return ((int) $i['ativo'] === 1 && $i['tipo'] === 'renda_fixa' && $i['liquidez'] === 'diaria' && $i['indexador'] !== 'pre') ? (float) $i['liquido'] : 0.0;
+}, investimentos_com_saldo())), 2);
+ok(abs($res72['liquido'] - $espLiq72) < 0.02, 'alocacao_reserva usa saldo liquido dos investimentos (esperado ' . $espLiq72 . ', obtido ' . $res72['liquido'] . ')');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

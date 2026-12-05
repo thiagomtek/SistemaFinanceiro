@@ -11,6 +11,21 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.18', 'build' => '20261205.17', 'data' => '05/12/2026', 'hora' => '16:51',
+                'titulo' => 'Endurecimento de Renda Fixa, Reserva Líquida, Importações/XML e Locks Transacionais (Story 7.2)',
+                'destaque' => 'RendaFixaService garante identidade bruto=líquido+IR+IOF em resgate bruto, usa impostos gravados em rf_simular, zera principal de lote zerado por reajuste negativo e bloqueia resgates que inviabilizem resgates futuros/posteriores; AlocacaoService usa saldo líquido na reserva; FaturaImportService apaga anexos após commit; XlsxReader desabilita entity loader e suporta inlineStr rich-text; flash em importar_extrato consolidado; transações e FOR UPDATE em rate limit, usuários e contas.',
+                'categorias' => array(
+                    array('nome' => 'Investimentos e Alocação', 'icone' => 'fa-line-chart', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Precisão e consistência em Renda Fixa', 'descricao' => 'rf_previa_resgate mantém identidade exata bruto = líquido + IR + IOF e impede resgate que comprometa resgate posterior/agendado; rf_simular considera IR/IOF gravados e zera principal de lotes zerados por reajuste negativo; rf_posicao_inicial e rf_excluir_mov são atômicos.'),
+                        array('titulo' => 'Reserva de emergência líquida', 'descricao' => 'alocacao_reserva() passa a somar o saldo líquido após IR/IOF dos investimentos de liquidez diária.'),
+                    )),
+                    array('nome' => 'Importações, XML e Transações', 'icone' => 'fa-shield', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'XML seguro, anexos pós-commit e avisos preservados', 'descricao' => 'XlsxReaderService desabilita entity loader em PHP 7.4 e lê inlineStr rich-text; FaturaImportService apaga anexos somente após commit; anexo_excluir remove do banco antes do disco; importar_extrato consolida falhas no flash.'),
+                        array('titulo' => 'Locks e atomicidade em usuários, contas e limites', 'descricao' => 'usuario_salvar, cadastro_publico_registrar e exclusão de contas usam transações; limite_consumir e login_registrar_falha usam SELECT ... FOR UPDATE no MariaDB.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.17', 'build' => '20261205.16', 'data' => '05/12/2026', 'hora' => '16:46',
                 'titulo' => 'Blindagem de fatura parcial, lançamentos de sistema, projeção de contas ativas e anexos pós-commit (Story 7.1)',
                 'destaque' => 'Pagamento parcial bloqueia se a fatura seguinte já estiver paga (dentro da transação); saldo restante e reajuste de saldo protegidos contra edição/exclusão/troca de conta indevida; reclassificação de ciclo de cartão preserva séries mensais sem colisão; projeção filtra contas ativas, ignora fatura negativa e alinha investimentos pendentes atrasados; remoção física de anexos movida para pós-commit em cartões e lançamentos.',

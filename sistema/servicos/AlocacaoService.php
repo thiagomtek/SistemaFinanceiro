@@ -120,7 +120,7 @@ function alocacao_reserva(?string $hoje = null): array
     $liquido = max(0.0, saldo_total_contas());
     foreach (investimentos_com_saldo() as $i) {
         if ((int) $i['ativo'] === 1 && $i['tipo'] === 'renda_fixa' && $i['liquidez'] === 'diaria' && $i['indexador'] !== 'pre') {
-            $liquido += (float) $i['saldo'];
+            $liquido += (float) $i['liquido'];
         }
     }
     return ['meses' => $media > 0 ? round($liquido / $media, 1) : null, 'liquido' => round($liquido, 2), 'media_despesas' => round($media, 2)];

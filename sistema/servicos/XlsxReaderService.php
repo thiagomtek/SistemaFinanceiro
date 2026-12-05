@@ -52,8 +52,15 @@ final class XlsxReader
     private static function xml(string $conteudo): SimpleXMLElement
     {
         $prev = libxml_use_internal_errors(true);
-        $x = simplexml_load_string($conteudo, SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
-        libxml_use_internal_errors($prev);
+        $prevLoader = PHP_VERSION_ID < 80000 ? @libxml_disable_entity_loader(true) : null;
+        try {
+            $x = simplexml_load_string($conteudo, SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
+        } finally {
+            if ($prevLoader !== null) {
+                @libxml_disable_entity_loader($prevLoader);
+            }
+            libxml_use_internal_errors($prev);
+        }
         if (!$x) {
             throw new RuntimeException('Conteúdo XML da planilha inválido.');
         }
@@ -125,7 +132,16 @@ final class XlsxReader
                 if ($tipo === 's') {
                     $v = $compartilhadas[(int) $c->v] ?? '';
                 } elseif ($tipo === 'inlineStr') {
-                    $v = (string) $c->is->t;
+                    if (isset($c->is->t)) {
+                        $v = (string) $c->is->t;
+                    } else {
+                        $v = '';
+                        if (isset($c->is->r)) {
+                            foreach ($c->is->r as $r) {
+                                $v .= (string) $r->t;
+                            }
+                        }
+                    }
                 } else {
                     $v = (string) $c->v;
                 }

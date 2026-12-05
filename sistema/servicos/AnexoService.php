@@ -98,8 +98,8 @@ function anexo_excluir(int $id): bool
     if (!$a) {
         return false;
     }
-    @unlink(anexos_dir() . '/' . $a['arquivo']);
     q('DELETE FROM anexos WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+    @unlink(anexos_dir() . '/' . $a['arquivo']);
     return true;
 }
 

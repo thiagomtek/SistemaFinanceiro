@@ -193,45 +193,64 @@ function usuario_salvar(array $d, int $id, int $donoId): int
     if (q_val('SELECT id FROM usuarios WHERE email = ? AND id <> ?', [$email, $id])) {
         throw new InvalidArgumentException('Já existe um usuário com esse e-mail.');
     }
-    if ($id) {
-        $atual = q_one('SELECT * FROM usuarios WHERE id = ? AND (dono_id = ? OR (dono_id IS NULL AND id = ?))', [$id, $donoId, $donoId]);
-        if (!$atual) {
-            throw new InvalidArgumentException('Usuário não encontrado.');
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        $novoHashAtual = null;
+        if ($id) {
+            $atual = q_one('SELECT * FROM usuarios WHERE id = ? AND (dono_id = ? OR (dono_id IS NULL AND id = ?))', [$id, $donoId, $donoId]);
+            if (!$atual) {
+                throw new InvalidArgumentException('Usuário não encontrado.');
+            }
+            if ((int) $atual['sistema_admin'] === 1 && ($papel !== 'admin' || !$ativo)) {
+                throw new InvalidArgumentException('O administrador do sistema não pode perder o papel nem ser inativado.');
+            }
+            // nao deixa o sistema sem administrador ativo
+            $viraraNaoAdmin = $atual['papel'] === 'admin' && (int) $atual['ativo'] === 1 && ($papel !== 'admin' || !$ativo);
+            if ($viraraNaoAdmin && admins_ativos($id, $donoId) < 1) {
+                throw new InvalidArgumentException('É preciso manter ao menos um administrador ativo.');
+            }
+            q('UPDATE usuarios SET nome = ?, email = ?, papel = ?, ativo = ? WHERE id = ?', [$nome, $email, $papel, $ativo, $id]);
+            if ($senha !== '') {
+                $novoHashAdmin = password_hash($senha, PASSWORD_DEFAULT);
+                q('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [$novoHashAdmin, $id]);
+                if ((int) usuario_id() === $id) {
+                    $novoHashAtual = $novoHashAdmin;
+                }
+            }
+        } else {
+            $id = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, ativo, dono_id) VALUES (?,?,?,?,?,?)',
+                [$nome, $email, password_hash($senha, PASSWORD_DEFAULT), $papel, $ativo, $donoId]);
         }
-        if ((int) $atual['sistema_admin'] === 1 && ($papel !== 'admin' || !$ativo)) {
-            throw new InvalidArgumentException('O administrador do sistema não pode perder o papel nem ser inativado.');
-        }
-        // nao deixa o sistema sem administrador ativo
-        $viraraNaoAdmin = $atual['papel'] === 'admin' && (int) $atual['ativo'] === 1 && ($papel !== 'admin' || !$ativo);
-        if ($viraraNaoAdmin && admins_ativos($id, $donoId) < 1) {
-            throw new InvalidArgumentException('É preciso manter ao menos um administrador ativo.');
-        }
-        q('UPDATE usuarios SET nome = ?, email = ?, papel = ?, ativo = ? WHERE id = ?', [$nome, $email, $papel, $ativo, $id]);
-        if ($senha !== '') {
-            $novoHashAdmin = password_hash($senha, PASSWORD_DEFAULT);
-            q('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [$novoHashAdmin, $id]);
-            if ((int) usuario_id() === $id) {
-                $_SESSION['senha_sig'] = sessao_assinatura_senha($novoHashAdmin);
-                if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
-                    session_regenerate_id(true);
+        q('DELETE FROM usuario_permissoes WHERE usuario_id = ?', [$id]);
+        if ($papel === 'personalizado') {
+            foreach (array_keys(MODULOS) as $mod) {
+                if ($mod === 'usuarios') {
+                    continue; // nunca concedido a outro usuario
+                }
+                $n = (string) ($d['permissoes'][$mod] ?? 'nenhum');
+                if (isset(NIVEIS[$n]) && $n !== 'nenhum') {
+                    q_insert('INSERT INTO usuario_permissoes (usuario_id, modulo, nivel) VALUES (?,?,?)', [$id, $mod, $n]);
                 }
             }
         }
-    } else {
-        $id = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, ativo, dono_id) VALUES (?,?,?,?,?,?)',
-            [$nome, $email, password_hash($senha, PASSWORD_DEFAULT), $papel, $ativo, $donoId]);
-    }
-    q('DELETE FROM usuario_permissoes WHERE usuario_id = ?', [$id]);
-    if ($papel === 'personalizado') {
-        foreach (array_keys(MODULOS) as $mod) {
-            if ($mod === 'usuarios') {
-                continue; // nunca concedido a outro usuario
-            }
-            $n = (string) ($d['permissoes'][$mod] ?? 'nenhum');
-            if (isset(NIVEIS[$n]) && $n !== 'nenhum') {
-                q_insert('INSERT INTO usuario_permissoes (usuario_id, modulo, nivel) VALUES (?,?,?)', [$id, $mod, $n]);
+        if ($iniciou) {
+            $pdo->commit();
+        }
+        if ($novoHashAtual !== null) {
+            $_SESSION['senha_sig'] = sessao_assinatura_senha($novoHashAtual);
+            if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+                session_regenerate_id(true);
             }
         }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
     return $id;
 }
@@ -328,17 +347,33 @@ function login_registrar_falha(string $email, ?int $agora = null): void
 {
     $agora = $agora ?? time();
     $chave = login_chave($email);
-    $v = parametro_get($chave);
-    $n = 1;
-    $ts = $agora;
-    if ($v !== null) {
-        [$ts0, $n0] = array_map('intval', explode('|', $v) + [0, 0]);
-        if ($agora - $ts0 < LOGIN_JANELA_S) {
-            $ts = $ts0; // a janela conta a partir da primeira falha
-            $n = $n0 + 1;
-        }
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
     }
-    parametro_set($chave, $ts . '|' . $n);
+    try {
+        $sqlForUpd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $v = q_val('SELECT valor FROM parametros WHERE chave = ?' . $sqlForUpd, [$chave]);
+        $n = 1;
+        $ts = $agora;
+        if ($v !== null) {
+            [$ts0, $n0] = array_map('intval', explode('|', $v) + [0, 0]);
+            if ($agora - $ts0 < LOGIN_JANELA_S) {
+                $ts = $ts0; // a janela conta a partir da primeira falha
+                $n = $n0 + 1;
+            }
+        }
+        parametro_set($chave, $ts . '|' . $n);
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
+    }
     // limpa registros fora da janela (conta em PHP: um CAST no SQL falharia no modo estrito do MariaDB com valores sem '|')
     foreach (q_all("SELECT chave, valor FROM parametros WHERE chave LIKE 'lf:%'") as $r) {
         if ($agora - (int) explode('|', (string) $r['valor'])[0] >= LOGIN_JANELA_S) {
