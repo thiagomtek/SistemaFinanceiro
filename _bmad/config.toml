@@ -9,3 +9,6 @@ design_system = "sistema/documentacao/PADROES_INTERFACE.md"
 
 [modules.method]
 repo_topology = "monorepo"
+
+[modules.founder]
+record_folder = "{project-root}/company"
