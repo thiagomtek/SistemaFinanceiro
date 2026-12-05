@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.6 — Anti-duplo clique global/ERP.confirm, `finFetchJson`, URL segura de notificações e SW dinâmico (Story 4.1) (build 20261205.5) — 05/12/2026 15:34
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/js/app.js`, `sistema/assets/js/erp_dialogs.js`, `sistema/assets/js/projecao.js`, `sistema/assets/js/cenario.js`, `sistema/assets/js/inv_painel.js`, `sistema/investimentos.php`, `sistema/sw.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 7 falhas antes da correção em `tools/ci/testes_seguranca.php` (seção Story 4.1).
+- Revisão independente apontou risco crítico de desabilitar `submitter` sincronamente omitindo `name=value` no `POST`: corrigido adiando o `disabled`/`ERP.btnLoading` para `setTimeout(..., 0)` com trava síncrona `dataset.enviando = '1'`, checagem de `e.defaultPrevented` antes de `data-confirmar`, flag única em 401/419 e preservação de erro em `btnTeste` de push.
+- `node --check` em todos os 5 JS alterados, `validar_js_embutido.sh`, `validar_repositorio.sh`, `validar_php.sh` e `testes_seguranca.php` passaram 100%.
+
 ## v1.18.5 — Imutabilidade de faturas pagas, preservação de créditos negativos e reabertura atômica (Story 1.1) (build 20261205.4) — 05/12/2026 15:26
 
 **Status: validada.**

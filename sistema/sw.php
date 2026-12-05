@@ -47,8 +47,8 @@ self.addEventListener('fetch', function (e) {
 
 // Web Push: o servidor envia {titulo, mensagem, url (relativa a /sistema/), tag}. Origem e escopo proprios (porta 8453): nao se mistura com o ERP.
 
-// A identidade inclui a porta. Payloads e janelas de outros servicos sao rejeitados.
-const PWA = {"id": "fin", "name": "Sistema Financeiro", "origin": "https://servidor.tail074692.ts.net:8453", "scope": "/sistema/", "home": "/sistema/index.php", "icon": "/sistema/assets/icons/icon-192.png", "badge": "/sistema/assets/icons/notification-badge.png", "titleKey": "titulo", "bodyKey": "mensagem"};
+// A identidade inclui a porta (dinamica pela propria origem do service worker). Payloads e janelas de outros servicos sao rejeitados.
+const PWA = {"id": "fin", "name": "Sistema Financeiro", "origin": self.location.origin, "scope": "/sistema/", "home": "/sistema/index.php", "icon": "/sistema/assets/icons/icon-192.png", "badge": "/sistema/assets/icons/notification-badge.png", "titleKey": "titulo", "bodyKey": "mensagem"};
 function pwaTarget(value) {
   try {
     const u = new URL(typeof value === 'string' && value ? value : PWA.home, PWA.origin + PWA.scope);

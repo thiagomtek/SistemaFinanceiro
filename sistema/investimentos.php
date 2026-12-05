@@ -354,8 +354,9 @@ endforeach; ?>
     if (!inv || !data || (modo === 'valor' && !fr.elements.valor.value)) { el('rs-msg').classList.remove('hidden'); el('rs-msg').textContent = 'Escolha o investimento, a data e o valor para ver o imposto.'; el('rs-detalhe').classList.add('hidden'); return; }
     var qs = 'inv=' + encodeURIComponent(inv) + '&data=' + encodeURIComponent(data) + (modo === 'valor' ? '&valor=' + encodeURIComponent(fr.elements.valor.value) : '');
     if (editado === true) { qs += '&ir=' + encodeURIComponent(el('rs-ir').value) + '&iof=' + encodeURIComponent(el('rs-iof').value); }
-    fetch('api_resgate_previa.php?' + qs, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.erro) { el('rs-msg').classList.remove('hidden'); el('rs-msg').innerHTML = '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro) + '</span>'; el('rs-detalhe').classList.add('hidden'); return; }
+    window.finFetchJson('api_resgate_previa.php?' + qs, { retornarStatus: true }).then(function (x) {
+      var d = x.data || {};
+      if (!x.ok || d.erro) { el('rs-msg').classList.remove('hidden'); el('rs-msg').innerHTML = '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro || ('HTTP ' + x.status)) + '</span>'; el('rs-detalhe').classList.add('hidden'); return; }
       el('rs-msg').classList.add('hidden'); el('rs-detalhe').classList.remove('hidden');
       el('rs-saldo').value = fmt(d.saldo_bruto); el('rs-liq').value = fmt(d.liquido); el('rs-bruto').value = fmt(d.bruto);
       if (editado !== true) { el('rs-ir').value = fmt(d.ir); el('rs-iof').value = fmt(d.iof); fr.elements.ir_manual.value = ''; fr.elements.iof_manual.value = ''; }

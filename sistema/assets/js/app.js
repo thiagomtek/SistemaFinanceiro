@@ -107,13 +107,67 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Confirmacao em acoes destrutivas (dialogo padrao do ERP): <form data-confirmar="texto">
+  // + protecao global anti-duplo clique em formularios POST
+  function travarFormularioPost(f, submitter) {
+    f.dataset.enviando = '1';
+    var btn = submitter || f.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+    if (btn) {
+      f._btnTravado = btn;
+      // Adia disabled/ERP.btnLoading para apos o navegador serializar name=value do submitter no POST
+      setTimeout(function () {
+        if (f.dataset.enviando !== '1') { return; }
+        var soIcone = btn.classList.contains('cli-btn-acao') || btn.classList.contains('btn-icone') || btn.textContent.trim() === '';
+        if (!soIcone && btn.tagName === 'BUTTON' && window.ERP && ERP.btnLoading) {
+          ERP.btnLoading(btn, true, 'Enviando...');
+        } else {
+          btn.disabled = true;
+        }
+      }, 0);
+    }
+  }
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-enviando="1"]').forEach(function (f) {
+      delete f.dataset.enviando;
+      delete f.dataset.confirmado;
+      if (f._btnTravado) {
+        if (f._btnTravado.tagName === 'BUTTON' && window.ERP && ERP.btnLoading && f._btnTravado.dataset.erpOriginalHtml) {
+          ERP.btnLoading(f._btnTravado, false);
+        } else {
+          f._btnTravado.disabled = false;
+        }
+        f._btnTravado = null;
+      }
+    });
+  });
   document.addEventListener('submit', function (e) {
     var f = e.target;
+    if (!f || f.tagName !== 'FORM' || e.defaultPrevented) { return; }
+    var metodo = String(f.getAttribute('method') || 'get').toLowerCase();
     var msg = f.getAttribute && f.getAttribute('data-confirmar');
-    if (!msg || f.dataset.confirmado === '1') { return; }
-    e.preventDefault();
-    var enviar = function () { f.dataset.confirmado = '1'; f.submit(); };
-    if (window.ERP && ERP.confirm) { ERP.confirm(msg, enviar, 'Confirmar ação'); } else if (window.confirm(msg)) { enviar(); }
+    if (msg && f.dataset.confirmado !== '1') {
+      e.preventDefault();
+      var submitter = e.submitter || null;
+      var enviar = function () {
+        if (f.dataset.enviando === '1') { return; }
+        f.dataset.confirmado = '1';
+        if (submitter && typeof f.requestSubmit === 'function') {
+          f.requestSubmit(submitter);
+          return;
+        }
+        if (submitter && submitter.name) {
+          var h = document.createElement('input');
+          h.type = 'hidden'; h.name = submitter.name; h.value = submitter.value || '';
+          f.appendChild(h);
+        }
+        if (metodo === 'post') { travarFormularioPost(f, submitter); }
+        f.submit();
+      };
+      if (window.ERP && ERP.confirm) { ERP.confirm(msg, enviar, 'Confirmar ação'); } else if (window.confirm(msg)) { enviar(); }
+      return;
+    }
+    if (metodo !== 'post') { return; }
+    if (f.dataset.enviando === '1') { e.preventDefault(); return; }
+    travarFormularioPost(f, e.submitter);
   });
 });
 
@@ -153,10 +207,52 @@ function escapeHtml(s) {
   });
 }
 
-// PWA: service worker restrito a esta pasta (nao interfere em outros servicos do mesmo servidor)
+// Wrapper centralizado de fetch para APIs JSON: trata sessao expirada (401 / redirect HTML) e CSRF expirado (419)
+window.finFetchJson = function (url, opts) {
+  var cfg = Object.assign({ credentials: 'same-origin' }, opts || {});
+  var retornarStatus = !!cfg.retornarStatus;
+  delete cfg.retornarStatus;
+  return fetch(url, cfg).then(function (r) {
+    if (r.status === 401) {
+      if (!window._finRedirecionandoSessao) {
+        window._finRedirecionandoSessao = true;
+        if (window.ERP && ERP.toast) { ERP.toast.show('Sua sessão expirou. Redirecionando para o login…', 'warning'); }
+        setTimeout(function () { window.location.href = 'login.php'; }, 800);
+      }
+      throw new Error('Sessão expirada.');
+    }
+    if (r.status === 419) {
+      if (!window._finRedirecionandoSessao) {
+        window._finRedirecionandoSessao = true;
+        if (window.ERP && ERP.toast) { ERP.toast.show('Sessão de segurança expirada. Recarregando a página…', 'warning'); }
+        setTimeout(function () { window.location.reload(); }, 1000);
+      }
+      throw new Error('Token de segurança expirado.');
+    }
+    var ct = String((r.headers && r.headers.get('content-type')) || '').toLowerCase();
+    if (ct.indexOf('application/json') === -1) {
+      if (r.redirected && r.url && r.url.indexOf('login.php') !== -1) {
+        if (!window._finRedirecionandoSessao) {
+          window._finRedirecionandoSessao = true;
+          window.location.href = 'login.php';
+        }
+        throw new Error('Sessão expirada.');
+      }
+      throw new Error('Resposta inválida do servidor (HTTP ' + r.status + ').');
+    }
+    return r.json().then(function (j) {
+      if (retornarStatus) { return { ok: r.ok, status: r.status, data: j }; }
+      if (!r.ok) { throw new Error((j && j.erro) ? j.erro : ('HTTP ' + r.status)); }
+      return j;
+    });
+  });
+};
+
+// PWA: service worker restrito a esta origem e pasta /sistema/ (nao interfere em outros servicos do mesmo servidor)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('https://servidor.tail074692.ts.net:8453/sistema/sw.php', { scope: 'https://servidor.tail074692.ts.net:8453/sistema/', updateViaCache: 'none' }).catch(function () {});
+    var baseSw = location.origin + '/sistema/';
+    navigator.serviceWorker.register(baseSw + 'sw.php', { scope: baseSw, updateViaCache: 'none' }).catch(function () {});
   });
 }
 
@@ -167,44 +263,57 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   var menu = document.getElementById('notif-menu'), lista = document.getElementById('notif-lista'), badge = document.getElementById('notif-badge');
   var vistas = [];
   try { vistas = JSON.parse(localStorage.getItem('finNotifVistas') || '[]'); } catch (e) {}
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function urlNotificacaoSegura(url) {
+    if (!url || url === '#') { return '#'; }
+    try {
+      var origem = location.origin;
+      var u = new URL(String(url), origem + '/sistema/');
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && u.origin === origem && u.pathname.indexOf('/sistema/') === 0 && !u.username && !u.password) {
+        return u.href;
+      }
+    } catch (_) {}
+    return '#';
+  }
   function marcar(id, depois) {
     var fd = new FormData(); fd.append('id', id); fd.append('csrf', window.CSRF);
-    fetch('api_notificacoes.php', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-      badge.textContent = d.nao_lidas; badge.classList.toggle('hidden', !d.nao_lidas);
+    window.finFetchJson('api_notificacoes.php', { method: 'POST', body: fd }).then(function (d) {
+      var qtd = Number(d.nao_lidas || 0);
+      badge.textContent = qtd; badge.classList.toggle('hidden', !qtd);
       if (depois) { depois(); }
     }).catch(function () { if (depois) { depois(); } });
   }
   function avisarNavegador(itens) {
     if (!('Notification' in window) || Notification.permission !== 'granted') { return; }
+    var origem = location.origin;
     itens.filter(function (n) { return !n.lida_em && vistas.indexOf(n.chave) < 0; }).slice(0, 3).forEach(function (n) {
       vistas.push(n.chave);
-      var origem = 'https://servidor.tail074692.ts.net:8453';
-      var destino;
-      try { destino = new URL(n.url || 'index.php', origem + '/sistema/'); } catch (_) { destino = new URL('/sistema/index.php', origem); }
-      if (destino.origin !== origem || destino.pathname.indexOf('/sistema/') !== 0 || destino.username || destino.password) destino = new URL('/sistema/index.php', origem);
+      var destinoHref = urlNotificacaoSegura(n.url || 'index.php');
+      if (destinoHref === '#') { destinoHref = origem + '/sistema/index.php'; }
       var titulo = 'Sistema Financeiro · ' + String(n.titulo || 'Novo aviso').replace(/^Financeiro\s*[·:-]\s*/i, '');
-      var opts = {body: n.mensagem, icon: origem + '/sistema/assets/icons/icon-192.png', badge: origem + '/sistema/assets/icons/notification-badge.png', tag: 'fin:' + n.chave, data: {url: destino.href, app: origem}};
+      var opts = {body: n.mensagem, icon: origem + '/sistema/assets/icons/icon-192.png', badge: origem + '/sistema/assets/icons/notification-badge.png', tag: 'fin:' + n.chave, data: {url: destinoHref, app: origem}};
       if (navigator.serviceWorker && navigator.serviceWorker.ready) { navigator.serviceWorker.getRegistration(origem + '/sistema/').then(function (reg) { if (reg && reg.scope === origem + '/sistema/') return reg.showNotification(titulo, opts); }).catch(function () {}); }
-      else { var aviso = new Notification(titulo, opts); aviso.onclick = function () { window.focus(); window.location.href = destino.href; }; }
+      else { var aviso = new Notification(titulo, opts); aviso.onclick = function () { window.focus(); window.location.href = destinoHref; }; }
     });
     try { localStorage.setItem('finNotifVistas', JSON.stringify(vistas.slice(-100))); } catch (e) {}
   }
   function carregar() {
-    fetch('api_notificacoes.php', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
-      badge.textContent = d.nao_lidas; badge.classList.toggle('hidden', !d.nao_lidas);
-      lista.innerHTML = d.itens.length ? d.itens.map(function (n) {
-        return '<a class="notif-item' + (n.lida_em ? '' : ' nova') + '" href="' + esc(n.url || '#') + '" data-id="' + n.id + '"><strong>' + esc(n.titulo) + '</strong><span>' + esc(n.mensagem) + '</span><small>' + esc(n.criada_em.slice(0, 16).replace('T', ' ')) + '</small></a>';
+    window.finFetchJson('api_notificacoes.php').then(function (d) {
+      var qtd = Number(d.nao_lidas || 0);
+      var itens = Array.isArray(d.itens) ? d.itens : [];
+      badge.textContent = qtd; badge.classList.toggle('hidden', !qtd);
+      lista.innerHTML = itens.length ? itens.map(function (n) {
+        var hrefSeguro = urlNotificacaoSegura(n.url || '#');
+        return '<a class="notif-item' + (n.lida_em ? '' : ' nova') + '" href="' + escapeHtml(hrefSeguro) + '" data-id="' + Number(n.id || 0) + '"><strong>' + escapeHtml(n.titulo || '') + '</strong><span>' + escapeHtml(n.mensagem || '') + '</span><small>' + escapeHtml(String(n.criada_em || '').slice(0, 16).replace('T', ' ')) + '</small></a>';
       }).join('') : '<div class="notif-vazio">Nenhum aviso por enquanto.</div>';
-      avisarNavegador(d.itens);
+      avisarNavegador(itens);
     }).catch(function () { lista.innerHTML = '<div class="notif-vazio">Não foi possível carregar.</div>'; });
   }
   sino.addEventListener('click', function (e) { e.preventDefault(); menu.classList.toggle('show'); });
   document.addEventListener('click', function (e) { if (!e.target.closest('#notif-menu') && !e.target.closest('#btn-notif-sino')) { menu.classList.remove('show'); } });
   lista.addEventListener('click', function (e) {
     var a = e.target.closest('.notif-item'); if (!a) { return; }
-    e.preventDefault(); var href = a.getAttribute('href');
-    marcar(a.dataset.id, function () { window.location.href = href; });
+    e.preventDefault(); var href = urlNotificacaoSegura(a.getAttribute('href'));
+    marcar(a.dataset.id, function () { if (href !== '#') { window.location.href = href; } });
   });
   document.getElementById('notif-ler-todas').addEventListener('click', function (e) { e.preventDefault(); marcar(0, carregar); });
   carregar();
@@ -216,16 +325,17 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     return o;
   }
   function apiPush(corpo) {
-    return fetch('api_push.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.CSRF }, body: JSON.stringify(corpo) }).then(function (r) { return r.json(); });
+    return window.finFetchJson('api_push.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.CSRF }, body: JSON.stringify(corpo) });
   }
   function pushSuportado() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function registroSw() { // sem service worker (ex.: HTTP) o "ready" nunca resolve: desiste em 3 s
     if (!pushSuportado()) { return Promise.resolve(null); }
-    return Promise.race([navigator.serviceWorker.getRegistration('https://servidor.tail074692.ts.net:8453/sistema/').then(function (reg) { return reg && reg.scope === 'https://servidor.tail074692.ts.net:8453/sistema/' ? reg : null; }), new Promise(function (ok) { setTimeout(function () { ok(null); }, 3000); })]);
+    var escopoSw = location.origin + '/sistema/';
+    return Promise.race([navigator.serviceWorker.getRegistration(escopoSw).then(function (reg) { return reg && reg.scope === escopoSw ? reg : null; }), new Promise(function (ok) { setTimeout(function () { ok(null); }, 3000); })]);
   }
   function assinarPush() {
     if (!pushSuportado() || Notification.permission !== 'granted') { return Promise.resolve(false); }
-    return fetch('api_push.php', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (cfg) {
+    return window.finFetchJson('api_push.php').then(function (cfg) {
       if (!cfg.disponivel || !cfg.chave) { return false; }
       return registroSw().then(function (reg) {
         if (!reg) { return false; }
@@ -276,7 +386,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       btnTeste.disabled = true;
       apiPush({ acao: 'teste' }).then(function (d) {
         est.textContent = d.erro ? d.erro : (d.ok ? 'Teste enviado: a notificação deve chegar em instantes.' : 'O servidor não conseguiu entregar o teste a este aparelho.');
-      }).catch(function () { est.textContent = 'Não foi possível enviar o teste.'; })
+      }).catch(function (e) { est.textContent = (e && e.message) ? e.message : 'Não foi possível enviar o teste.'; })
         .then(function () { setTimeout(function () { btnTeste.disabled = false; }, 15000); });
     });
     atualizar();

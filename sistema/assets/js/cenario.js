@@ -115,6 +115,8 @@
   $('pf-padrao').addEventListener('change', aplicarPadrao);
   document.addEventListener('click', function (e) { if (e.target.closest('[data-modal="modal-perfil"]')) { abrirPerfil(); } });
   $('pf-salvar').addEventListener('click', function () {
+    var btnSalvar = this;
+    if (btnSalvar.disabled) { return; }
     var faixas = {};
     if (!$('pf-padrao').checked) {
       $('pf-tab').querySelectorAll('input').forEach(function (i) {
@@ -125,15 +127,16 @@
     var fd = new FormData();
     fd.append('csrf', window.CSRF);
     fd.append('dados', JSON.stringify({ tolerancia: $('pf-tol').value, reserva_meses: Number($('pf-reserva').value), faixas: faixas }));
-    fetch('api_cenario_perfil.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btnSalvar, true, 'Salvando...'); } else { btnSalvar.disabled = true; }
+    window.finFetchJson('api_cenario_perfil.php', { method: 'POST', body: fd, retornarStatus: true })
       .then(function (x) {
-        if (!x.ok) { $('pf-erro').textContent = x.j.erro || 'Não foi possível salvar.'; return; }
+        if (!x.ok) { $('pf-erro').textContent = (x.data && x.data.erro) || 'Não foi possível salvar.'; return; }
         $('modal-perfil').classList.remove('show');
         ERP.toast.show('Perfil salvo.', 'success');
         carregar();
       })
-      .catch(function (e) { $('pf-erro').textContent = 'Falha ao salvar: ' + e.message; });
+      .catch(function (e) { $('pf-erro').textContent = 'Falha ao salvar: ' + e.message; })
+      .then(function () { if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btnSalvar, false); } else { btnSalvar.disabled = false; } });
   });
 
   function renderDia(dia) {
@@ -232,8 +235,7 @@
     $('c-carregando').classList.remove('hidden');
     $('c-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i>Calculando o risco…';
     $('c-conteudo').classList.add('hidden');
-    return fetch('api_cenario.php', { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    return window.finFetchJson('api_cenario.php')
       .then(function (d) {
         rotulos = d.rotulos;
         renderKpis(d); renderDimensoes(d.risco); renderDolar(d.risco, d.indicadores); renderAloc(d.alocacao); renderDia(d.dia); renderPercebida(d.percebida); renderHistorico(d);
@@ -250,12 +252,11 @@
     b.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Atualizando…';
     var fd = new FormData();
     fd.append('csrf', window.CSRF);
-    fetch('api_cenario_atualizar.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    window.finFetchJson('api_cenario_atualizar.php', { method: 'POST', body: fd, retornarStatus: true })
       .then(function (x) {
-        if (!x.ok) { ERP.toast.show(x.j.erro || 'Não foi possível atualizar.', 'warning'); return; }
-        var erros = (x.j.erros || []).length;
-        ERP.toast.show(erros ? 'Atualizado com ' + erros + ' aviso(s): ' + x.j.erros.join(' | ') : 'Cenário e risco atualizados.', erros ? 'warning' : 'success');
+        if (!x.ok) { ERP.toast.show((x.data && x.data.erro) || 'Não foi possível atualizar.', 'warning'); return; }
+        var erros = (x.data.erros || []).length;
+        ERP.toast.show(erros ? 'Atualizado com ' + erros + ' aviso(s): ' + x.data.erros.join(' | ') : 'Cenário e risco atualizados.', erros ? 'warning' : 'success');
         return carregar();
       })
       .catch(function (e) { ERP.toast.show('Falha ao atualizar: ' + e.message, 'error'); })
