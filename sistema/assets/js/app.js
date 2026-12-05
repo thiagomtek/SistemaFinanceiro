@@ -130,6 +130,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
   window.addEventListener('pageshow', function () {
+    document.querySelectorAll('[data-confirmar-click][data-confirmado="1"]').forEach(function (b) {
+      delete b.dataset.confirmado;
+    });
     document.querySelectorAll('form[data-enviando="1"]').forEach(function (f) {
       delete f.dataset.enviando;
       delete f.dataset.confirmado;

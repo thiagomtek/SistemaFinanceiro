@@ -178,7 +178,7 @@ endforeach; ?>
       <div id="pn-msg" class="text-muted" style="padding:24px 0;text-align:center"></div>
       <div id="pn-corpo" class="hidden">
         <div class="kpi-grid" id="pn-kpis"></div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 300px),1fr));gap:16px">
           <div class="painel" style="margin:0"><h4><i class="fa fa-line-chart text-warning"></i> Evolução do saldo</h4><div class="chart-box" style="height:260px"><canvas id="pn-ch-saldo"></canvas></div></div>
           <div class="painel" style="margin:0"><h4><i class="fa fa-bar-chart text-primary"></i> Rendimento por mês</h4><div class="chart-box" style="height:260px"><canvas id="pn-ch-rend"></canvas></div></div>
           <div class="painel" style="margin:0"><h4><i class="fa fa-pie-chart text-success"></i> De onde vem o saldo</h4>
@@ -346,28 +346,39 @@ endforeach; ?>
   // resgate pelo valor liquido: previa no servidor; IR e IOF editaveis (o bruto = liquido + IR + IOF)
   var fr = document.getElementById('form-resgate');
   var el = function (id) { return document.getElementById(id); };
-  var fmt = function (v) { return Number(v).toFixed(2).replace('.', ','); };
+  var fmt = function (v) { var n = Number(v); return isFinite(n) ? n.toFixed(2).replace('.', ',') : '0,00'; };
+  var seqPrevia = 0, timerPrevia = null;
   function previa(editado) {
+    clearTimeout(timerPrevia);
     var modo = fr.elements.modo.value;
     el('rs-valor').classList.toggle('hidden', modo === 'total');
     var inv = fr.elements.investimento_id.value, data = fr.elements.data.value;
-    if (!inv || !data || (modo === 'valor' && !fr.elements.valor.value)) { el('rs-msg').classList.remove('hidden'); el('rs-msg').textContent = 'Escolha o investimento, a data e o valor para ver o imposto.'; el('rs-detalhe').classList.add('hidden'); return; }
+    if (!inv || !data || (modo === 'valor' && !fr.elements.valor.value)) { seqPrevia++; el('rs-msg').classList.remove('hidden'); el('rs-msg').textContent = 'Escolha o investimento, a data e o valor para ver o imposto.'; el('rs-detalhe').classList.add('hidden'); return; }
     var qs = 'inv=' + encodeURIComponent(inv) + '&data=' + encodeURIComponent(data) + (modo === 'valor' ? '&valor=' + encodeURIComponent(fr.elements.valor.value) : '');
     if (editado === true) { qs += '&ir=' + encodeURIComponent(el('rs-ir').value) + '&iof=' + encodeURIComponent(el('rs-iof').value); }
+    var meuSeq = ++seqPrevia;
     window.finFetchJson('api_resgate_previa.php?' + qs, { retornarStatus: true }).then(function (x) {
+      if (meuSeq !== seqPrevia) { return; }
       var d = x.data || {};
       if (!x.ok || d.erro) { el('rs-msg').classList.remove('hidden'); el('rs-msg').innerHTML = '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro || ('HTTP ' + x.status)) + '</span>'; el('rs-detalhe').classList.add('hidden'); return; }
       el('rs-msg').classList.add('hidden'); el('rs-detalhe').classList.remove('hidden');
       el('rs-saldo').value = fmt(d.saldo_bruto); el('rs-liq').value = fmt(d.liquido); el('rs-bruto').value = fmt(d.bruto);
       if (editado !== true) { el('rs-ir').value = fmt(d.ir); el('rs-iof').value = fmt(d.iof); fr.elements.ir_manual.value = ''; fr.elements.iof_manual.value = ''; }
       el('rs-av').innerHTML = (d.avisos || []).map(function (a) { return '<div class="text-warning" style="font-size:12px">⚠ ' + escapeHtml(a) + '</div>'; }).join('');
-    }).catch(function () { el('rs-msg').classList.remove('hidden'); el('rs-msg').innerHTML = '<span class="text-danger">Não foi possível calcular a prévia.</span>'; });
+    }).catch(function () { if (meuSeq !== seqPrevia) { return; } el('rs-msg').classList.remove('hidden'); el('rs-msg').innerHTML = '<span class="text-danger">Não foi possível calcular a prévia.</span>'; });
   }
-  ['investimento_id', 'modo', 'valor', 'data'].forEach(function (n) { fr.elements[n].addEventListener('change', function () { previa(false); }); fr.elements[n].addEventListener('input', function () { previa(false); }); });
+  function previaDebounce(editado) {
+    clearTimeout(timerPrevia);
+    timerPrevia = setTimeout(function () { previa(editado); }, 200);
+  }
+  ['investimento_id', 'modo', 'valor', 'data'].forEach(function (n) { fr.elements[n].addEventListener('change', function () { previa(false); }); fr.elements[n].addEventListener('input', function () { previaDebounce(false); }); });
   ['rs-ir', 'rs-iof'].forEach(function (id) {
-    el(id).addEventListener('input', function () { fr.elements.ir_manual.value = el('rs-ir').value; fr.elements.iof_manual.value = el('rs-iof').value; previa(true); });
+    el(id).addEventListener('input', function () { fr.elements.ir_manual.value = el('rs-ir').value; fr.elements.iof_manual.value = el('rs-iof').value; previaDebounce(true); });
   });
-  new MutationObserver(function () { setTimeout(function () { previa(false); }, 60); }).observe(document.getElementById('modal-resgatar'), { attributes: true, attributeFilter: ['class'] });
+  var modalResg = document.getElementById('modal-resgatar');
+  new MutationObserver(function () {
+    if (modalResg.classList.contains('show')) { setTimeout(function () { previa(false); }, 60); }
+  }).observe(modalResg, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 <?php $PAGINA_SCRIPTS = ['assets/js/chart.umd.min.js', 'assets/js/inv_painel.js']; require __DIR__ . '/footer.php'; ?>

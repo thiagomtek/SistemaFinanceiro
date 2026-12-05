@@ -5,7 +5,7 @@
   var KPI_COR = { 1: 'verde', 2: 'verde', 3: 'laranja', 4: 'vermelho', 5: 'vermelho' };
   var rotulos = {};
 
-  function num(v, c) { return v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  function num(v, c) { var n = Number(v); return v === null || v === undefined || !isFinite(n) ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
   function pc(v, c) { return v === null || v === undefined ? '—' : num(v, c === undefined ? 2 : c) + '%'; }
   function sinal(v, c) { return v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + num(v, c === undefined ? 2 : c) + '%'; }
   function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
@@ -57,7 +57,7 @@
   function renderAloc(a) {
     aloc = a;
     var r = a.reserva;
-    var h = '<p style="font-size:13.5px;margin:0 0 10px">Perfil <strong>' + escapeHtml(TOL[a.perfil.tolerancia]) + '</strong>' + (a.perfil.personalizado ? '' : ' (padrão: revise em "Perfil e faixas")') + '. Total investido: <strong>' + brl(a.total_investido) + '</strong>. Cada classe é comparada com a faixa de referência que você definiu e com os fatores do momento.</p>';
+    var h = '<p style="font-size:13.5px;margin:0 0 10px">Perfil <strong>' + escapeHtml(TOL[a.perfil.tolerancia] || '—') + '</strong>' + (a.perfil.personalizado ? '' : ' (padrão: revise em "Perfil e faixas")') + '. Total investido: <strong>' + brl(a.total_investido) + '</strong>. Cada classe é comparada com a faixa de referência que você definiu e com os fatores do momento.</p>';
     h += '<div class="reserva-box ' + (r.baixa ? 'baixa' : 'ok') + '"><i class="fa ' + (r.baixa ? 'fa-exclamation-triangle' : 'fa-check-circle') + '"></i> <strong>Reserva de emergência:</strong> ' +
       (r.meses === null ? 'sem histórico de despesas para calcular' : num(r.meses, 1) + ' meses de despesas (' + brl(r.liquido) + ' em liquidez diária ÷ média de ' + brl(r.media_despesas) + ' por mês), alvo de ' + r.alvo + ' meses') +
       (r.baixa ? '. <strong>Enquanto estiver abaixo do alvo, a tela não sugere aumentar risco.</strong>' : '.') + '</div>';

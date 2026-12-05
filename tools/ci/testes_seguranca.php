@@ -755,5 +755,20 @@ ok(strpos($fonte('contas.php'), 'beginTransaction') !== false, 'contas.php usa t
 ok(strpos($fonte('servicos/LimiteService.php'), 'beginTransaction') !== false, 'LimiteService protege limite_consumir com transacao/lock');
 ok(strpos($fonte('importar_extrato.php'), 'foreach ($falhas as $f)') === false, 'importar_extrato.php nao sobrescreve flash() em loop de falhas');
 
+echo "== Story 7.3: debounce/sequencia fetch, lote requestSubmit, pageshow confirmar-click e mobile 360px\n";
+$invPhp73 = $fonte('investimentos.php');
+$projJs73 = $fonte('assets/js/projecao.js');
+$lancJs73 = $fonte('assets/js/lancamentos.js');
+$appJs73 = $fonte('assets/js/app.js');
+$impFat73 = $fonte('importar_fatura.php');
+$cenJs73 = $fonte('assets/js/cenario.js');
+ok(strpos($invPhp73, 'seqPrevia') !== false && strpos($invPhp73, 'min(100%, 300px)') !== false, 'investimentos.php controla sequencia da previa de resgate e usa grid responsivo 360px');
+ok(strpos($projJs73, 'seqProj') !== false && strpos($projJs73, 'isFinite') !== false, 'projecao.js controla sequencia de fetch e protege pct() com isFinite');
+ok(strpos($lancJs73, 'requestSubmit') !== false && strpos($lancJs73, 'anexo_excluir') !== false && strpos($lancJs73, 'confirmar') !== false, 'lancamentos.js usa requestSubmit no lote e confirma exclusao de anexo');
+ok(strpos($appJs73, '[data-confirmar-click]') !== false, 'app.js limpa dataset.confirmado de [data-confirmar-click] no pageshow');
+ok(strpos($finCss, 'min(100%, 280px)') !== false, 'financeiro.css protege .dim-grid contra overflow mobile <= 360px');
+ok(strpos($impFat73, '!c.disabled') !== false, 'importar_fatura.php ignora checkboxes disabled ao selecionar todos/novos');
+ok(strpos($cenJs73, 'isFinite') !== false && strpos($cenJs73, "TOL[a.perfil.tolerancia] || '—'") !== false, 'cenario.js protege num() com isFinite e fallback de tolerancia');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
