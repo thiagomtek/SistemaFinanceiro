@@ -287,13 +287,14 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     chks.forEach(function (c) { if (c.checked) { n++; soma += parseFloat(c.dataset.valor); } });
     document.getElementById('resumo-sel').textContent = n + ' item(ns) selecionado(s) · ' + brlTxt(soma);
     document.getElementById('n-sel').textContent = '(' + n + ')';
-    document.getElementById('sel-todos').checked = n > 0 && n === chks.length;
+    var habilitados = chks.filter(function (c) { return !c.disabled; }).length;
+    document.getElementById('sel-todos').checked = n > 0 && n === habilitados;
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-sel]');
     if (!a) { return; }
     e.preventDefault();
-    chks.forEach(function (c) { c.checked = a.dataset.sel === 'todos' || (a.dataset.sel === 'novos' && c.dataset.status === 'novo'); });
+    chks.forEach(function (c) { if (!c.disabled) { c.checked = a.dataset.sel === 'todos' || (a.dataset.sel === 'novos' && c.dataset.status === 'novo'); } });
     atualizar();
   });
   document.addEventListener('click', function (e) {
@@ -302,7 +303,7 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     e.preventDefault();
     document.querySelectorAll('.chk-rest').forEach(function (c) { c.checked = r.dataset.rest === '1'; });
   });
-  document.getElementById('sel-todos').addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { c.checked = v; }); atualizar(); });
+  document.getElementById('sel-todos').addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { if (!c.disabled) { c.checked = v; } }); atualizar(); });
   chks.forEach(function (c) { c.addEventListener('change', atualizar); });
   var bt = document.querySelector('[data-confirmar-click]');
   if (bt) {

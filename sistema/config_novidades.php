@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.19', 'build' => '20261205.18', 'data' => '05/12/2026', 'hora' => '19:11',
+                'titulo' => 'Resiliência de fetch (debounce/sequência), lote, confirmações e responsividade 360px (Story 7.3)',
+                'destaque' => 'Prévia de resgate e projeção usam controle de sequência e debounce evitando respostas fora de ordem; ação em lote e confirmações de exclusão (anexo e extrato) funcionam com bfcache (pageshow); corrigidos overflows horizontais em viewports <= 360px; checkboxes desabilitados ignorados na importação de fatura e formatação numérica protegida contra NaN.',
+                'categorias' => array(
+                    array('nome' => 'Interface, JS e Mobile', 'icone' => 'fa-mobile', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Controle de concorrência em fetch e proteção de formulários', 'descricao' => 'investimentos.php aplica debounce (200 ms) e seqPrevia na prévia de resgate; projecao.js usa seqProj/seqRisco; lancamentos.js usa requestSubmit() no lote e confirma exclusão de anexo; importar_extrato.php delega data-confirmar-click ao remover arquivo; app.js limpa dataset.confirmado em pageshow.'),
+                        array('titulo' => 'Responsividade <= 360px e formatação segura', 'descricao' => 'Grids de investimentos e cenário usam min(100%, ...); filtros de projeção e fatura quebram linha em telas estreitas; importar_fatura.php ignora checkboxes disabled; projecao.js e cenario.js protegem pct()/num() com isFinite.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.18', 'build' => '20261205.17', 'data' => '05/12/2026', 'hora' => '16:51',
                 'titulo' => 'Endurecimento de Renda Fixa, Reserva Líquida, Importações/XML e Locks Transacionais (Story 7.2)',
                 'destaque' => 'RendaFixaService garante identidade bruto=líquido+IR+IOF em resgate bruto, usa impostos gravados em rf_simular, zera principal de lote zerado por reajuste negativo e bloqueia resgates que inviabilizem resgates futuros/posteriores; AlocacaoService usa saldo líquido na reserva; FaturaImportService apaga anexos após commit; XlsxReader desabilita entity loader e suporta inlineStr rich-text; flash em importar_extrato consolidado; transações e FOR UPDATE em rate limit, usuários e contas.',

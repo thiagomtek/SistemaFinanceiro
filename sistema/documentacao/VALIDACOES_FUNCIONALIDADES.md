@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.19 — Debounce/sequência em `fetch`, lote/confirmações, bfcache e responsividade `<= 360px` (Story 7.3) (build 20261205.18) — 05/12/2026 19:11
+
+**Status: validada.**
+
+Arquivos: `sistema/investimentos.php`, `sistema/assets/js/projecao.js`, `sistema/assets/js/lancamentos.js`, `sistema/assets/js/app.js`, `sistema/assets/css/financeiro.css`, `sistema/fatura.php`, `sistema/importar_fatura.php`, `sistema/importar_extrato.php`, `sistema/assets/js/cenario.js`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 6 falhas antes da correção em `tools/ci/testes_seguranca.php` (seção Story 7.3).
+- Revisão independente apontou 1 achado crítico (`requestSubmit(aplicar)` em `button[type=button]` em `lancamentos.js`), 1 alto (`querySelector` simples para `[data-confirmar-click]` em `importar_extrato.php`), 2 médios (`.catch()` de `carregarRisco` e `clearTimeout(timerPrevia)` em `previa()`) e 2 baixos (`#sel-todos` com `disabled` em `importar_fatura.php` e guarda `if (!f)`), todos corrigidos antes da integração.
+- `node --check` em todos `sistema/assets/js/*.js`, `validar_js_embutido.sh`, `validar_repositorio.sh`, `validar_php.sh` e 15/15 suítes PHP 7.4 (com `testes_seguranca.php` sob `E_ALL`) verdes.
+
+---
+
 ## v1.18.18 — Renda Fixa, Reserva Líquida, Importações/XML e Locks Transacionais (Story 7.2) (build 20261205.17) — 05/12/2026 16:51
 
 **Status: validada.**

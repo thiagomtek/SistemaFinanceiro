@@ -81,7 +81,7 @@ require __DIR__ . '/header.php';
       <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $prox) ?>"><i class="fa fa-chevron-right"></i></a>
     </div></div>
   <div class="campo"><label>&nbsp;</label>
-    <span class="d-flex gap-2">
+    <span class="d-flex gap-2 flex-wrap">
       <?php if (!$pagamento): ?>
         <a href="#" class="btn btn-primary btn-sm" style="height:36px;display:inline-flex;align-items:center" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $cartao['id'], 'mes' => $mes, 'valor_atual' => number_format($total, 2, ',', '.'), 'cartao_nome' => $cartao['nome'], 'vencimento_txt' => data_br($venc)])) ?>"><i class="fa fa-sliders"></i>&nbsp;Ajustar fatura</a>
       <?php endif; ?>

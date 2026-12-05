@@ -259,7 +259,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .info-media-corpo li { margin-bottom: 6px; }
 
 /* cenario e risco */
-.dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+@media (max-width: 640px) {
+  .filtros .opcao-caixa { white-space: normal; height: auto; min-height: 38px; padding: 6px 12px; }
+}
+.dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .dim-card { border: 1px solid #e2e8f0; border-left: 4px solid #94a3b8; border-radius: 8px; padding: 10px 12px; font-size: 13px; background: #fff; }
 .dim-card.nv-1, .dim-card.nv-2 { border-left-color: #16a34a; }
 .dim-card.nv-3 { border-left-color: #f59e0b; }
