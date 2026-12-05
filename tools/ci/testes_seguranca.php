@@ -723,5 +723,25 @@ ok(strpos($lancJs, 'window.alert(') === false, 'lancamentos.js nao usa window.al
 ok(strpos($dashJs, 'innerWidth < 640') !== false, 'dashboard.js adapta legenda do grafico de rosca no mobile');
 ok(strpos($fonte('assets/js/app.js'), 'isFinite(') !== false, 'brl() em app.js protege contra NaN/undefined');
 
+echo "== Story 5.2: HTTP 405 em APIs, escrita PUT/PATCH/DELETE, logout POST+CSRF e Apache certs/pem\n";
+foreach (['api_cenario.php', 'api_projecao.php', 'api_projecao_risco.php', 'api_investimento_painel.php', 'api_resgate_previa.php'] as $apiGet) {
+    $srcApi = $fonte($apiGet);
+    ok(strpos($srcApi, '405') !== false && strpos($srcApi, "'GET'") !== false && strpos($srcApi, 'Allow: GET') !== false, "$apiGet exige metodo GET e retorna 405 com Allow: GET");
+}
+foreach (['api_notificacoes.php', 'api_push.php'] as $apiGp) {
+    $srcApi = $fonte($apiGp);
+    ok(strpos($srcApi, '405') !== false && strpos($srcApi, 'Allow: GET, POST') !== false, "$apiGp valida metodo HTTP e retorna 405 com Allow: GET, POST");
+}
+ok(strpos($fonte('api_notificacoes.php'), 'limite_consumir') !== false, 'api_notificacoes.php aplica rate limit em ?forcar=1');
+ok(strpos($fonte('api_push.php'), "limite_exigir_api('push_assinar'") !== false, 'api_push.php aplica rate limit 429 na acao assinar');
+ok(strpos($fonte('servicos/PermissaoService.php'), "'DELETE'") !== false && strpos($fonte('servicos/PermissaoService.php'), "'PUT'") !== false, 'permissao_exigir_pagina() trata PUT/PATCH/DELETE como escrita');
+$logoutSrc = $fonte('logout.php');
+ok(strpos($logoutSrc, 'csrf_exigir') !== false && strpos($logoutSrc, "'POST'") !== false && strpos($logoutSrc, 'session_name()') !== false && strpos($logoutSrc, 'PHP_SESSION_ACTIVE') !== false, 'logout.php exige POST+CSRF quando autenticado, checa PHP_SESSION_ACTIVE e expira cookies');
+ok(strpos($layPhp, 'action="logout.php"') !== false && strpos($layPhp, 'method="post"') !== false, 'LayoutService renderiza Sair como formulario POST com CSRF');
+$apacheConf = (string) file_get_contents(__DIR__ . '/../../docker/apache-financeiro.conf');
+ok(strpos($apacheConf, 'certs') !== false && strpos($apacheConf, 'pem') !== false, 'apache-financeiro.conf bloqueia sistema/certs/ e arquivos .pem');
+ok(strpos($fonte('servicos/NotificacaoService.php'), '23000') !== false, 'NotificacaoService trata colisao concorrente SQLSTATE 23000');
+ok(strpos($fonte('servicos/PushService.php'), 'try {') !== false && strpos($fonte('servicos/PushService.php'), 'finally') !== false, 'push_notificar_pendentes() isola falha por usuario e restaura sessao em finally');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

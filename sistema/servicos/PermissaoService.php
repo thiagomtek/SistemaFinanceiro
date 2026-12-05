@@ -128,7 +128,7 @@ function permissao_exigir_pagina(bool $api): void
         return;
     }
     $nivel = permissao_nivel($mod);
-    $escrita = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    $escrita = in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true);
     if ($nivel === 'nenhum') {
         if ($api) {
             json_out(['erro' => 'Sem permissão para este recurso.'], 403);

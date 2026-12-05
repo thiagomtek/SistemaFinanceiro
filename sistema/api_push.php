@@ -3,8 +3,13 @@ $API_JSON = true;
 require_once __DIR__ . '/auth_check.php';
 
 // Aparelhos do usuario para notificacao push. GET = estado e chave publica; POST (CSRF) = assinar | cancelar | teste.
+$metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!in_array($metodo, ['GET', 'POST'], true)) {
+    header('Allow: GET, POST');
+    json_out(['erro' => 'Método não permitido.'], 405);
+}
 $uid = (int) usuario_id();
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if ($metodo === 'GET') {
     json_out(['disponivel' => push_disponivel(), 'chave' => push_chave_publica(), 'dispositivos' => push_dispositivos($uid)]);
 }
 csrf_exigir();
@@ -16,6 +21,7 @@ try {
         throw new InvalidArgumentException('As notificações push não estão configuradas no servidor.');
     }
     if ($acao === 'assinar') {
+        limite_exigir_api('push_assinar', 20, 3600);
         push_registrar($uid, is_array($corpo['assinatura'] ?? null) ? $corpo['assinatura'] : [], (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
     } elseif ($acao === 'cancelar') {
         push_cancelar($uid, (string) ($corpo['endpoint'] ?? ''));

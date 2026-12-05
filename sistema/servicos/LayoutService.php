@@ -75,7 +75,7 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
           <div class="user-header"><i class="fa fa-user-circle fa-3x mb-2"></i><div style="font-weight:700;font-size:16px;"><?= e($_SESSION['usuario_nome'] ?? '') ?></div></div>
           <div class="user-footer" style="display:flex;justify-content:space-between;gap:8px;">
             <a href="perfil.php" class="btn btn-sm btn-primary"><i class="fa fa-user"></i> Meu perfil</a>
-            <a href="logout.php" class="btn btn-sm btn-danger"><i class="fa fa-power-off"></i> Sair</a>
+            <form method="post" action="logout.php" style="margin:0;display:inline;"><?= csrf_field() ?><button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-power-off"></i> Sair</button></form>
           </div>
         </div>
       </li>

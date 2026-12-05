@@ -2,7 +2,7 @@
 id: "5.2"
 epic: "epic-o3-demais-achados-endurecimento"
 title: "Resiliência de notificações/cron/push, HTTP 405 em APIs GET, logout seguro e endurecimento Apache"
-status: "ready"
+status: "done"
 severity: "médio"
 wave: "Onda 3"
 ---
