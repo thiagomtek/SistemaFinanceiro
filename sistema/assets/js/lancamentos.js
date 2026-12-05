@@ -130,7 +130,7 @@
     aplicar.addEventListener('click', function () {
       var sel = document.getElementById('lote-valor');
       var v = sel.value;
-      if (!v) { window.alert('Escolha uma categoria ou uma conta.'); return; }
+      if (!v) { if (window.ERP && ERP.toast) { ERP.toast.show('Escolha uma categoria ou uma conta.', 'warning'); } return; }
       var f = document.getElementById('form-lote');
       var partes = v.split(':');
       sel.removeAttribute('name');

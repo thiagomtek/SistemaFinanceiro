@@ -4,7 +4,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var eixoY = { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: '#f1f5f9' } };
 
-  function dataBR(iso) { var p = String(iso).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir(nome) { if (charts[nome]) { charts[nome].destroy(); } }
 
   function renderizar(d) {

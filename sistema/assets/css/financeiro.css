@@ -199,9 +199,10 @@ body.login-page { background: #0f172a; display: flex; align-items: center; justi
   .table th, .table td { padding: 8px 6px !important; }
   .linha-saldo-dia td { text-align: left !important; }
   .saldo-dia { white-space: normal; text-align: left; }
-  .modal-dialog { margin: 8px !important; max-width: calc(100vw - 16px) !important; }
+  .modal-dialog, .modal.erp-modal .modal-dialog, .modal.fin-modal .modal-dialog { margin: 8px !important; max-width: calc(100vw - 16px) !important; width: calc(100vw - 16px) !important; }
   .form-grid { grid-template-columns: 1fr !important; }
-  .main-header .navbar-nav .nav-link span:not(.badge) { display: none; }
+  .main-header .navbar-nav .nav-link span:not(.badge):not(.notif-badge) { display: none; }
+  .notif-menu { position: fixed !important; left: 10px !important; right: 10px !important; width: auto !important; max-width: none !important; top: 52px !important; }
   .grid-cards { grid-template-columns: 1fr; }
 }
 @media (hover: none) {

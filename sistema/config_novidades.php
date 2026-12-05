@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.13', 'build' => '20261205.12', 'data' => '05/12/2026', 'hora' => '16:14',
+                'titulo' => 'Correções de UX Desktop/Mobile, z-index entre modais e formatação segura (Story 4.2)',
+                'destaque' => 'Badge e dropdown de notificações corrigidos no mobile; ERP.confirm/ERP.alert ficam acima de .fin-modal com focus trap e Escape seguros; ordem CSS ajustada com responsividade mobile de modais; tabela de categorias responsiva com estado vazio; brl() e dataBR() protegidos contra nulos/NaN e window.alert substituído por ERP.toast.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Mobile', 'icone' => 'fa-mobile', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Notificações, modais e responsividade mobile', 'descricao' => 'Badge do sino visível em <= 640px; dropdown de notificações encaixado na viewport 360px; .modal.erp-modal elevado para z-index 2700 com Escape/Tab respeitando o diálogo de topo; erp_design_system.css carregado antes de financeiro.css e tabela de categorias com .table-responsive e .erp-empty-state.'),
+                        array('titulo' => 'Resiliência JS e gráficos mobile', 'descricao' => 'brl() protege contra NaN/undefined; dataBR() valida ISO retornando — quando ausente; rosca #ch-cat usa legenda inferior em telas < 640px; lancamentos.js usa ERP.toast em vez de window.alert.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.12', 'build' => '20261205.11', 'data' => '05/12/2026', 'hora' => '16:08',
                 'titulo' => 'Importações atômicas, correção de IDOR, anti-Zip Bomb, senha PDF e anexos seguros (Story 3.2)',
                 'destaque' => 'Importação de extratos agora grava hash_unico dentro da transação (sem duplicados órfãos), bloqueia IDOR em investimento_movs e debita o valor real do extrato ao pagar fatura; XlsxReader bloqueia Zip Bomb em workbook.xml/orçamento global; arquivo de senha PDF é apagado imediatamente após qpdf; anexos validam MIME real e enviam Cache-Control: no-store e CSP.',

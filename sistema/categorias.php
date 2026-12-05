@@ -78,9 +78,14 @@ require __DIR__ . '/header.php';
     <div class="card-header"><h3 class="card-title"><i class="fa fa-<?= $tipo === 'receita' ? 'arrow-circle-up' : 'arrow-circle-down' ?> text-<?= $cls ?>"></i> <?= $rotulo ?></h3>
       <a href="#" class="btn btn-primary btn-sm" data-modal="modal-cat" data-novo><i class="fa fa-plus"></i> Nova categoria</a></div>
     <div class="card-body p-0">
+    <?php $listaTipo = array_values(array_filter($todas, function ($c) use ($tipo) { return $c['tipo'] === $tipo; })); ?>
+    <?php if (!$listaTipo): ?>
+      <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-tags"></i></div><p class="erp-empty-state-desc">Nenhuma categoria de <?= e($tipo) ?> cadastrada.</p></div>
+    <?php else: ?>
+    <div class="table-responsive">
     <table class="table table-striped table-hover m-0">
       <tbody>
-      <?php foreach ($todas as $c): if ($c['tipo'] !== $tipo) { continue; } ?>
+      <?php foreach ($listaTipo as $c): ?>
         <tr>
           <td style="<?= $c['pai_id'] ? 'padding-left:34px' : '' ?>">
             <span class="cor-bolinha" style="background:<?= e($c['cor']) ?>"></span>
@@ -96,6 +101,8 @@ require __DIR__ . '/header.php';
       <?php endforeach; ?>
       </tbody>
     </table>
+    </div>
+    <?php endif; ?>
     </div>
   </div>
 <?php endforeach; ?>

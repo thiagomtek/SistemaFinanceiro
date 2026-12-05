@@ -27,9 +27,9 @@
 | Onda | Objetivo | Status |
 |---|---|---|
 | **Onda 0** | Entender sistema, montar dev isolado, diagnóstico 5 áreas, revalidação, `COBERTURA.md`, `DECISOES-AGENTES.md` e backlog BMAD | `concluida` |
-| **Onda 1** | Correções confirmadas (críticos, altos e médios de impacto direto) — Epics 1, 2, 3 e 4 | `em_andamento` |
+| **Onda 1** | Correções confirmadas (críticos, altos e médios de impacto direto) — Epics 1, 2, 3 e 4 | `concluida` |
 | **Onda 2** | Itens que dependiam de decisão (todos resolvidos na Onda 0: 4 bugs confirmados movidos para Onda 1, 2 regras confirmadas, 1 estacionado) | `dispensada` |
-| **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `pendente` |
+| **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `em_andamento` |
 | **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `pendente` |
 | **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `pendente` |
 
@@ -37,12 +37,12 @@
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 1 (Epic 4 — última história da Onda 1!)
-- **História atual:** `Story 4.2` (`alto`) — UX Desktop/Mobile (`z-index`/focus trap `.fin-modal` vs `ERP.confirm`, badge do sino no mobile, dropdown notificações em `360px`, ordem CSS `erp_design_system.css`/`financeiro.css`, `categorias.php` responsiva, `brl`/`dataBR` seguros, gráfico rosca mobile e `window.alert` → `ERP.toast`).
-- **Branch da história:** `fix/o1-4-2-ux-mobile-zindex-tabelas` (criada a partir de `feat/revisao-ponta-a-ponta`).
-- **Concluídas até aqui (Epics 1, 2 e 3 fechados com retrospectivas!):**
-  - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2` · `Story 3.1` (`v1.18.11`) · `Story 3.2` (`v1.18.12`) · `Retro Epic 3`.
-- **Próximo passo imediato:** Executar `Story 4.2`, rodar `Retro Epic 4` e fechar a **Onda 1**, avançando para a **Onda 3** (`Epic 5`).
+- **Onda atual:** Onda 3 (`Epic 5` — Demais Achados, Endurecimento, Testes e Documentação)
+- **História atual:** `Story 5.1` (`médio`) — Domínio/Lote/Consultas/Datas/Docs (`LoteService` transação + travas investimento/ajuste, agrupamento cartão em `lancamentos.php` com `sql_sem_restante`, consistência `index.php` vs `cartoes.php` em cartões inativos, `contas.php` filtrando contas ativas no modal de transferência, `perfil_id` em queries auxiliares, `FormatoService` `DateTimeImmutable`/`mes_label`, e alinhamento de `DICIONARIO_DADOS.md`/`DOCUMENTACAO_TECNICA.md` com `DEC-002`).
+- **Branch da história:** `fix/o3-5-1-lote-agrupamento-auxiliares-docs` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **Onda 1 100% concluída (9 histórias + 4 retrospectivas + 15/15 suítes verdes + reconferência no `fin_app_dev`):**
+  - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2` · `Story 3.1` (`v1.18.11`) · `Story 3.2` (`v1.18.12`) · `Retro Epic 3` · `Story 4.2` (`v1.18.13`) · `Retro Epic 4`.
+- **Próximo passo imediato:** Executar `Story 5.1` e `Story 5.2` + `Retro Epic 5` para encerrar a Onda 3 e avançar para a Onda 4 (validação módulo a módulo no `fin_app_dev`) e Onda 5 (revisão total final independente).
 
 ---
 
@@ -56,8 +56,8 @@
 
 ### Epic 4 — Anti-Duplo Clique, Sessão em Fetch e UX Desktop/Mobile *(priorizado logo após Epic 1 por conter bug crítico)*
 - [x] `Story 4.1` (`crítico`, `v1.18.6`) — Proteção anti-duplo clique global em formulários POST financeiros e `ERP.confirm` (`ERP.btnLoading`), wrapper `fetch` tratando `401`/`419`/login HTML, validação `http(s)` em `n.url` das notificações e remoção da URL hardcoded Tailscale (`location.origin` em `app.js`/`sw.php`).
-- [ ] `Story 4.2` (`alto`) — `z-index` e focus trap entre `.fin-modal` e `ERP.confirm`, badge do sino visível no mobile (`<= 640px`), dropdown de notificações dentro de `360px`, ordem CSS `erp_design_system.css`/`financeiro.css`, `categorias.php` com `.table-responsive` e estado vazio, `dataBR`/`brl` seguros, gráfico rosca mobile e `window.alert` → `ERP.toast`.
-- [ ] `Retro Epic 4` — Retrospectiva BMAD do Epic 4.
+- [x] `Story 4.2` (`alto`, `v1.18.13`) — `z-index` e focus trap entre `.fin-modal` e `ERP.confirm`, badge do sino visível no mobile (`<= 640px`), dropdown de notificações dentro de `360px`, ordem CSS `erp_design_system.css`/`financeiro.css`, `categorias.php` com `.table-responsive` e estado vazio, `dataBR`/`brl` seguros, gráfico rosca mobile e `window.alert` → `ERP.toast`.
+- [x] `Retro Epic 4` — Retrospectiva BMAD (`epic-o1-frontend-duplo-clique-ux-retrospective.md`, ACEITO).
 
 ### Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação
 - [x] `Story 2.1` (`alto`, `v1.18.9`) — `rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias (faixa 15%).
@@ -71,9 +71,11 @@
 
 ---
 
-## Fila — Onda 3 (Próxima — a detalhar no fechamento da Onda 1)
+## Fila Detalhada — Onda 3 (Atual — `Epic 5`)
 
-- [ ] `Epic 5` — Demais achados médios/baixos (lote atômico/travas, agrupamento cartão em `lancamentos.php`, divergência `index.php` vs `cartoes.php` em cartões inativos, `perfil_id` em queries auxiliares, `notificacoes_sincronizar_itens` com `INSERT IGNORE` + `try/catch` por usuário no cron + limite de assinaturas push, TOCTOU em `LimiteService`, `logout.php` POST+CSRF, HTTP 405 em APIs GET, `apache-financeiro.conf` bloqueando `certs/*.pem`, `FormatoService` `DateTimeImmutable`, `DICIONARIO_DADOS.md` e `DOCUMENTACAO_TECNICA.md`).
+- [ ] `Story 5.1` (`médio`) — Lote atômico + travas investimento/ajuste (`LoteService`), agrupamento cartão em `lancamentos.php` (`sql_sem_restante`), consistência `index.php` vs `cartoes.php` (cartões inativos) e `contas.php` (transferência só contas ativas), `perfil_id` em queries auxiliares (`contas.php`, `cartoes.php`, `CartaoService`, `lancamentos.php`), `FormatoService` (`DateTimeImmutable` em `add_dias`/`add_periodo` + validação `mes_label`), e atualização documental (`DICIONARIO_DADOS.md`, `DOCUMENTACAO_TECNICA.md` para `DEC-002`).
+- [ ] `Story 5.2` (`médio`) — Resiliência de notificações/cron (`INSERT IGNORE` ou tratamento de colisão em `notificacoes_sincronizar_itens()`, `try/catch` por usuário em `push_notificar_pendentes()`, limite de assinaturas push por usuário em `PushService`/`api_push.php`), validação HTTP 405 em endpoints `api_*.php` GET e `permissao_exigir_pagina()` para `PUT`/`PATCH`/`DELETE`, `logout.php` expirando `FINSESSID` + proteção CSRF via `POST`, `docker/apache-financeiro.conf` bloqueando `sistema/certs/` e `*.pem`, e endurecimento de `PUSH_HOSTS_PERMITIDOS`.
+- [ ] `Retro Epic 5` — Retrospectiva BMAD do Epic 5 e portão de saída da Onda 3.
 
 ---
 

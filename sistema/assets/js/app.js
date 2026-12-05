@@ -59,11 +59,15 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
-      document.querySelectorAll('.modal.show').forEach(function (m) { m.classList.remove('show'); });
+      // Se um dialogo ERP.confirm/ERP.alert estiver aberto acima, nao fecha o .fin-modal de fundo
+      if (document.querySelector('.modal.erp-modal.in, .modal.erp-modal.show')) { return; }
+      var abertosEsc = document.querySelectorAll('.modal.show');
+      if (abertosEsc.length) { abertosEsc[abertosEsc.length - 1].classList.remove('show'); }
     }
-    // Tab fica preso no modal aberto mais recente (os dialogos do motor ERP ficam no fim do body)
+    // Tab fica preso no modal aberto mais recente (inclui dialogos ERP .in ou .show)
     if (e.key === 'Tab') {
-      var abertos = document.querySelectorAll('.modal.show');
+      var abertos = document.querySelectorAll('.modal.erp-modal.in, .modal.erp-modal.show');
+      if (!abertos.length) { abertos = document.querySelectorAll('.modal.show'); }
       var m = abertos[abertos.length - 1];
       if (!m) { return; }
       var foco = Array.prototype.filter.call(
@@ -198,7 +202,9 @@ function limparModal(modal) {
 }
 
 function brl(v) {
-  return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  var n = Number(v);
+  if (!isFinite(n)) { n = 0; }
+  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 function escapeHtml(s) {
