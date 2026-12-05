@@ -2,7 +2,7 @@
 id: "3.1"
 epic: "epic-o1-seguranca-importacoes-sessao"
 title: "Segurança de sessão, política de senhas, cota IA anti-DoS, aprovação estrita e XSS em flash()"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---

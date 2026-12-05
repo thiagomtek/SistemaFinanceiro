@@ -17,10 +17,24 @@ if (empty($PAGINA_PUBLICA)) {
     }
 }
 
-// permissoes por tela (usuario inativo perde o acesso na hora)
+// permissoes por tela (usuario inativo, nao aprovado ou com senha alterada perde o acesso na hora)
 if (empty($PAGINA_PUBLICA)) {
-    if (!(int) q_val('SELECT ativo FROM usuarios WHERE id = ?', [(int) usuario_id()])) {
-        unset($_SESSION['usuario_id'], $_SESSION['perfil_id']);
+    $uAuth = q_one('SELECT ativo, aprovacao, senha_hash FROM usuarios WHERE id = ?', [(int) usuario_id()]);
+    $sigAtual = $uAuth ? sessao_assinatura_senha((string) $uAuth['senha_hash']) : '';
+    $sigSess = (string) ($_SESSION['senha_sig'] ?? '');
+    $sessaoValida = $uAuth
+        && (int) $uAuth['ativo'] === 1
+        && (string) ($uAuth['aprovacao'] ?? 'aprovado') === 'aprovado'
+        && $sigSess !== ''
+        && hash_equals($sigAtual, $sigSess);
+    if (!$sessaoValida) {
+        $_SESSION = [];
+        if (PHP_SAPI !== 'cli') {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                @session_destroy();
+            }
+            setcookie('FINMANTER', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => requisicao_https(), 'httponly' => true, 'samesite' => 'Lax']);
+        }
         if (!empty($API_JSON)) {
             json_out(['erro' => 'Sessão expirada.'], 401);
         }

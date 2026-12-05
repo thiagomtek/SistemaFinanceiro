@@ -95,10 +95,11 @@ function ia_cota_consumir(?bool $web = null): void
     }
     $dia = date('Y-m-d');
     $uid = (int) usuario_id();
-    if (!limite_consumir('ia:global:' . $dia, IA_COTA_GLOBAL_DIA, 86400)) {
-        throw new RuntimeException('O limite diário de leituras por IA do sistema foi atingido. Tente amanhã.');
-    }
+    // Checa cota individual ANTES da global para que um usuario comum bloqueado nao esgote a cota de todo o sistema
     if (!usuario_admin_sistema($uid) && !limite_consumir('ia:u:' . $uid . ':' . $dia, IA_COTA_USUARIO_DIA, 86400)) {
         throw new RuntimeException('Você atingiu o limite diário de ' . IA_COTA_USUARIO_DIA . ' leituras por IA. Tente amanhã.');
+    }
+    if (!limite_consumir('ia:global:' . $dia, IA_COTA_GLOBAL_DIA, 86400)) {
+        throw new RuntimeException('O limite diário de leituras por IA do sistema foi atingido. Tente amanhã.');
     }
 }

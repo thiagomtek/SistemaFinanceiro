@@ -15,10 +15,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($nome === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($senha) < 8) {
             $erro = 'Informe nome, e-mail válido e senha com ao menos 8 caracteres.';
         } else {
-            $uid = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, sistema_admin) VALUES (?,?,?,?,?)', [$nome, $email, password_hash($senha, PASSWORD_DEFAULT), 'admin', 1]); // o primeiro usuario e o administrador do sistema
+            $hashPrimeiro = password_hash($senha, PASSWORD_DEFAULT);
+            $uid = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, sistema_admin) VALUES (?,?,?,?,?)', [$nome, $email, $hashPrimeiro, 'admin', 1]); // o primeiro usuario e o administrador do sistema
             sessao_reiniciar($manter);
             $_SESSION['usuario_id'] = $uid;
             $_SESSION['usuario_nome'] = $nome;
+            $_SESSION['senha_sig'] = sessao_assinatura_senha($hashPrimeiro);
             garantir_perfil();
             redirect('index.php');
         }
@@ -30,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             sessao_reiniciar($manter);
             $_SESSION['usuario_id'] = (int) $u['id'];
             $_SESSION['usuario_nome'] = $u['nome'];
+            $_SESSION['senha_sig'] = sessao_assinatura_senha((string) $u['senha_hash']);
             garantir_perfil();
             redirect('index.php');
         } elseif ($r['motivo'] === 'bloqueado') {
