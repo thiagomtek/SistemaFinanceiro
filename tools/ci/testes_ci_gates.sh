@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Testes automatizados (positivos e negativos) dos portoes de CI:
+# - tools/ci/validar_repositorio.sh
+# - tools/ci/validar_js_embutido.sh + tools/ci/extrair_js_embutido.php
+# Uso: bash tools/ci/testes_ci_gates.sh
+set -euo pipefail
+
+REPO_ROOT="$(pwd)"
+TMP_BASE="$(mktemp -d)"
+trap 'rm -rf "$TMP_BASE"' EXIT
+
+falhas=0
+ok() {
+  local cond="$1"
+  local msg="$2"
+  if [ "$cond" -eq 1 ]; then
+    echo "  [ok] $msg"
+  else
+    echo "  [FALHA] $msg"
+    falhas=$((falhas + 1))
+  fi
+}
+
+echo "== validar_repositorio.sh (positivos e negativos)"
+
+# 1. Repo limpo com .env.example (deve passar) e .env nao rastreado (ignorado)
+r_limpo="$TMP_BASE/repo_limpo"
+mkdir -p "$r_limpo"
+(
+  cd "$r_limpo"
+  git init -q
+  printf 'DB_PASS=\nGEMINI_API_KEY=\n' > .env.example
+  printf 'DB_PASS=segredo_local_nao_rastreado\n' > .env
+  git add .env.example
+)
+if (cd "$r_limpo" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" >/dev/null 2>&1); then
+  ok 1 "repo limpo com .env.example rastreado e .env local ignorado passa"
+else
+  ok 0 "repo limpo com .env.example rastreado e .env local ignorado passa"
+fi
+
+# 2. Arquivo .env rastreado deve falhar citando o caminho
+r_env="$TMP_BASE/repo_env"
+mkdir -p "$r_env"
+(cd "$r_env" && git init -q && echo "X=1" > .env && git add -f .env)
+saida="$(cd "$r_env" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" 2>&1 || true)"
+rc=0
+(cd "$r_env" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" >/dev/null 2>&1) || rc=$?
+ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *".env"* ]] && echo 1 || echo 0)" ".env rastreado falha citando .env"
+
+# 3. Diretorio vendor/ e chave privada em maiusculas (.KEY) devem falhar
+r_caminhos="$TMP_BASE/repo_caminhos"
+mkdir -p "$r_caminhos/vendor"
+(cd "$r_caminhos" && git init -q && echo "ok" > vendor/a.php && echo "ok" > CERT.KEY && git add -f vendor/a.php CERT.KEY)
+saida="$(cd "$r_caminhos" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" 2>&1 || true)"
+rc=0
+(cd "$r_caminhos" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" >/dev/null 2>&1) || rc=$?
+ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"vendor/a.php"* ]] && [[ "$saida" == *"CERT.KEY"* ]] && echo 1 || echo 0)" "vendor/ e extensao .KEY maiuscula falham citando os caminhos"
+
+# 4. Segredos em conteudo (PEM, token, DB_PASS preenchido) devem falhar
+r_seg="$TMP_BASE/repo_segredos"
+mkdir -p "$r_seg"
+(
+  cd "$r_seg"
+  git init -q
+  printf '%s%s\n' '-----BEGIN ' 'PRIVATE KEY-----' > a.txt
+  printf '%s%s\n' 'AIza' '0123456789abcdefghij012345' > b.txt
+  printf '%s%s\n' 'DB_PASS=' 'SenhaSecreta12345' > c.conf
+  git add a.txt b.txt c.conf
+)
+saida="$(cd "$r_seg" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" 2>&1 || true)"
+rc=0
+(cd "$r_seg" && bash "$REPO_ROOT/tools/ci/validar_repositorio.sh" >/dev/null 2>&1) || rc=$?
+ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"a.txt"* ]] && [[ "$saida" == *"b.txt"* ]] && [[ "$saida" == *"c.conf"* ]] && echo 1 || echo 0)" "chave PEM, token API e DB_PASS preenchido falham citando os arquivos"
+
+echo "== validar_js_embutido.sh (positivos e negativos)"
+
+# 5. Fixture PHP valida com <?= ?>, <script src>, <script type="application/json"> e <script data-src>
+php_ok="$TMP_BASE/tela_valida.php"
+cat > "$php_ok" <<'PHP'
+<script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
+<script type="application/json">{ invalido js mas nao-js }</script>
+<script data-src="ignorar-nao">
+const dados = <?= json_encode(['ok' => true]) ?>;
+<?php if (true): ?>
+console.log(dados);
+<?php endif; ?>
+</script>
+PHP
+saida="$(bash "$REPO_ROOT/tools/ci/validar_js_embutido.sh" "$php_ok" 2>&1 || true)"
+rc=0
+bash "$REPO_ROOT/tools/ci/validar_js_embutido.sh" "$php_ok" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -eq 0 ] && [[ "$saida" == *"1 bloco(s)"* ]] && echo 1 || echo 0)" "fixture PHP valida (com data-src, tags PHP e script src/json ignorados) valida exatamente 1 bloco"
+
+# 6. Fixture PHP com erro de sintaxe JS deve falhar citando o arquivo
+php_err="$TMP_BASE/tela_invalida.php"
+cat > "$php_err" <<'PHP'
+<script>
+const quebrado = ;
+</script>
+PHP
+saida="$(bash "$REPO_ROOT/tools/ci/validar_js_embutido.sh" "$php_err" 2>&1 || true)"
+rc=0
+bash "$REPO_ROOT/tools/ci/validar_js_embutido.sh" "$php_err" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"tela_invalida.php"* ]] && echo 1 || echo 0)" "fixture PHP com JS invalido falha citando o arquivo"
+
+echo ""
+if [ "$falhas" -gt 0 ]; then
+  echo "$falhas FALHA(S)"
+  exit 1
+fi
+echo "TODOS OS TESTES PASSARAM"
+exit 0

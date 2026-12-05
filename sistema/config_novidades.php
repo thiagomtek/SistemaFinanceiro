@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.4', 'build' => '20261205.3', 'data' => '05/12/2026', 'hora' => '11:39',
+                'titulo' => 'Endurecimento completo dos portões de CI, CSRF em APIs e conexão PDO',
+                'destaque' => 'Fechamento de todos os achados da retrospectiva do épico de CI e segurança: respostas 419 de CSRF em JSON com no-store, limpeza de buffer no HTTP 503 de banco, validação recursiva de JS embutido (incluindo LayoutService), testes negativos automatizados e smoke test real de bd.php no MariaDB 10.5.',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Qualidade (CI)', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'CSRF 419 em JSON e HTTP 503 protegido', 'descricao' => 'csrf_exigir() agora emite Cache-Control: no-store e responde JSON {"erro":"..."} com HTTP 419 quando $API_JSON está ativo; bd.php limpa buffers ativos antes do HTTP 503, valida DB_PORT numérico e trata falhas de SQLite no mesmo bloco seguro.'),
+                        array('titulo' => 'Cobertura real de CI e MariaDB 10.5', 'descricao' => 'extrair_js_embutido.php agora varre sistema/ recursivamente (13 blocos em 9 arquivos), validar_repositorio.sh amplia detecção de credenciais e extensões case-insensitive, testes_ci_gates.sh garante regressão negativa no CI e o job mariadb-10-5 testa a conexão real de sistema/bd.php.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.3', 'build' => '20261205.2', 'data' => '05/12/2026', 'hora' => '11:10',
                 'titulo' => 'Conexão ao banco endurecida e validação MariaDB 10.5 no CI',
                 'destaque' => 'A conexão com o MariaDB agora aplica tempo limite curto, fuso horário de Brasília (-03:00) e respostas HTTP 503 padronizadas sem expor detalhes internos; o CI passou a validar o schema e a idempotência das migrações em MariaDB 10.5 real.',

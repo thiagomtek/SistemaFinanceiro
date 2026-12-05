@@ -25,9 +25,16 @@ if (!is_dir($dirSaida)) {
 if ($argc > 2) {
     $arquivos = array_slice($argv, 2);
 } else {
-    $arquivos = glob('sistema/*.php');
-    if ($arquivos === false) {
-        $arquivos = [];
+    $arquivos = [];
+    if (is_dir('sistema')) {
+        $it = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator('sistema', FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($it as $info) {
+            if ($info->isFile() && strtolower($info->getExtension()) === 'php') {
+                $arquivos[] = str_replace('\\', '/', $info->getPathname());
+            }
+        }
     }
     sort($arquivos, SORT_STRING);
 }
@@ -64,14 +71,14 @@ foreach ($arquivos as $arquivo) {
         $corpo = $m[2][0];
         $offsetCorpo = (int) $m[2][1];
 
-        // Ignora scripts externos (<script src=...>)
-        if (preg_match('/\bsrc\s*=/i', $attrs)) {
+        // Ignora scripts externos (<script src=...>), sem confundir com data-src=
+        if (preg_match('/(?:^|\s)src\s*=/i', $attrs)) {
             continue;
         }
 
         // Ignora tipos nao-JavaScript (ex.: application/json, application/ld+json)
         $tipo = '';
-        if (preg_match('/\btype\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $attrs, $tm)) {
+        if (preg_match('/(?:^|\s)type\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', $attrs, $tm)) {
             $tipoBruto = '';
             if (isset($tm[1]) && $tm[1] !== '') {
                 $tipoBruto = $tm[1];
@@ -93,10 +100,18 @@ foreach ($arquivos as $arquivo) {
         $js = preg_replace_callback('/<\?=.*?\?>/s', function ($tag) {
             return 'null' . str_repeat("\n", substr_count($tag[0], "\n"));
         }, $corpo);
+        if ($js === null) {
+            fwrite(STDERR, "ERRO PCRE ao neutralizar tags <?= em {$arquivo}\n");
+            exit(1);
+        }
 
         $js = preg_replace_callback('/<\?php\b.*?\?>/is', function ($tag) {
             return '/*php*/' . str_repeat("\n", substr_count($tag[0], "\n"));
         }, $js);
+        if ($js === null) {
+            fwrite(STDERR, "ERRO PCRE ao neutralizar tags <?php em {$arquivo}\n");
+            exit(1);
+        }
 
         $linhaInicio = substr_count(substr($conteudo, 0, $offsetCorpo), "\n") + 1;
         $paddingLinhas = $linhaInicio > 1 ? str_repeat("\n", $linhaInicio - 1) : '';

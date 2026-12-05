@@ -23,12 +23,12 @@ Todo endpoint JSON deve seguir esta ordem de resposta e validações:
 1. **Helper unificado (`json_out()`)**:
    - Mutações (`POST`/`PUT`/`PATCH`/`DELETE`) retornam `json_out(['ok' => true, ...], 200)` em sucesso ou `json_out(['erro' => '...'], $http)` em falha (`400`, `403`, `404`, `405`, `409`, `422`).
    - Consultas `GET` somente leitura retornam o payload diretamente via `json_out($dados)` (ou `['erro' => '...']` em falha), sem exigir token CSRF.
-   - *(Padrão-alvo em `epic-ci-e-seguranca`: incluir `Cache-Control: no-store` diretamente em `json_out()`.)*
+   - `json_out()` emite `Content-Type: application/json; charset=utf-8` e `Cache-Control: no-store`.
 2. **Ordem de validação**:
    1. **Autenticação** (`401` via `auth_check.php` com `$API_JSON = true`).
    2. **Autorização / Permissão** (`403` quando o usuário não tem permissão para o recurso). Nunca confiar apenas em botão/menu oculto no frontend.
    3. **Método HTTP** (`405` se diferente do esperado).
-   4. **Token CSRF** (`403` via `csrf_exigir()` com `hash_equals()` em toda mutação `POST`/`PUT`/`PATCH`/`DELETE`, sempre antes de qualquer escrita).
+   4. **Token CSRF** (`419` via `csrf_exigir()` com `hash_equals()` e `Cache-Control: no-store` em toda mutação `POST`/`PUT`/`PATCH`/`DELETE`, sempre antes de qualquer escrita; retorna JSON `{"erro":"..."}` quando `$API_JSON = true`).
    5. **Validação de entrada e execução via `*Service`**, retornando `400`, `404`, `409` ou `422` conforme o caso.
 
 ---
@@ -73,4 +73,4 @@ Todo endpoint JSON deve seguir esta ordem de resposta e validações:
 - **Execução local/CI sem `php` no host**: usar `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli ...`:
   - Sintaxe PHP: `bash tools/ci/validar_php.sh`
   - Suítes de domínio e regressão (SQLite em memória): `php tools/ci/testes_dominio.php` e demais `tools/ci/testes_*.php` afetados.
-- **Evoluções planejadas de CI**: rastreadas em `_bmad-output/initiative-organizacao-e-qualidade/tickets/epic-ci-e-seguranca/epic-ci-e-seguranca.md`.
+- **Portões ativos no CI (`.github/workflows/ci.yml`)**: `validar_repositorio.sh`, `validar_js_embutido.sh`, `testes_ci_gates.sh`, `validar_php.sh`, todas as 15 suítes `tools/ci/testes_*.php`, `composer validate` e job `mariadb-10-5` (aplicando `sql/schema.sql`, `sql/alteracoes/*.sql` 2x e validando conexão real de `sistema/bd.php`).

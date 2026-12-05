@@ -26,12 +26,13 @@ eh_caminho_proibido() {
     return 0
   fi
 
-  # Chaves privadas por extensao ou nome padrao SSH
-  if [[ "$f" =~ \.(key|p12|pfx)$ ]]; then
+  # Chaves privadas por extensao ou nome padrao SSH (case-insensitive)
+  local f_lower="${f,,}"
+  if [[ "$f_lower" =~ \.(key|p12|pfx)$ ]]; then
     echo "arquivo de chave privada versionado"
     return 0
   fi
-  if [[ "$f" =~ (^|/)(id_rsa|id_ed25519|id_ecdsa|id_dsa)([^/]*)?$ ]] && [[ ! "$f" =~ \.pub$ ]]; then
+  if [[ "$f_lower" =~ (^|/)(id_rsa|id_ed25519|id_ecdsa|id_dsa)([^/]*)?$ ]] && [[ ! "$f_lower" =~ \.pub$ ]]; then
     echo "chave privada SSH versionada"
     return 0
   fi
@@ -49,7 +50,7 @@ deve_pular_conteudo() {
     tools/ci/validar_repositorio.sh)
       return 0
       ;;
-    tools/ci/testes_*.php|tools/ci/mocks_*.php)
+    tools/ci/mocks_*.php)
       return 0
       ;;
   esac
@@ -60,7 +61,7 @@ deve_pular_conteudo() {
 # Padroes de segredos (ERE)
 readonly PADRAO_CHAVE_PRIVADA='-----BEGIN ([A-Z0-9 ]+ )?PRIVATE KEY-----'
 readonly PADRAO_TOKENS='(AIza[0-9A-Za-z_-]{20,}|ghp_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}|sk-(proj-)?[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16})'
-readonly PADRAO_ENV_SEGREDO='^[[:space:]]*(export[[:space:]]+)?(GEMINI_API_KEY|PUSH_VAPID_PRIVATE)[[:space:]]*=[[:space:]]*["'\'']?[A-Za-z0-9_./+=-]{8,}["'\'']?[[:space:]]*(#.*)?$'
+readonly PADRAO_ENV_SEGREDO='^[[:space:]]*(export[[:space:]]+)?(GEMINI_API_KEY|PUSH_VAPID_PRIVATE|DB_PASS|ERP_DB_PASS|MYSQL_ROOT_PASSWORD|MYSQL_PASSWORD)[[:space:]]*=[[:space:]]*["'\'']?[A-Za-z0-9_./+=-]{8,}["'\'']?[[:space:]]*(#.*)?$'
 
 while IFS= read -r -d '' f; do
   inspecionados=$((inspecionados + 1))

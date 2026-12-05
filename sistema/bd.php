@@ -16,11 +16,12 @@ function db_mysql_dsn(): string
 {
     $host = getenv('DB_HOST') ?: 'db';
     $porta = getenv('DB_PORT');
+    $portaLimpa = $porta !== false ? trim($porta) : '';
     $banco = getenv('DB_NAME') ?: 'financeiro';
     return sprintf(
         'mysql:host=%s;%sdbname=%s;charset=utf8mb4',
         $host,
-        ($porta !== false && $porta !== '') ? 'port=' . $porta . ';' : '',
+        ($portaLimpa !== '' && ctype_digit($portaLimpa)) ? 'port=' . $portaLimpa . ';' : '',
         $banco
     );
 }
@@ -28,22 +29,23 @@ function db_mysql_dsn(): string
 function db_responder_indisponivel(): void
 {
     if (!headers_sent()) {
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
         http_response_code(503);
         header('Cache-Control: no-store');
+    } else {
+        exit;
     }
     if (!empty($GLOBALS['API_JSON'])) {
-        if (!headers_sent()) {
-            header('Content-Type: application/json; charset=utf-8');
-        }
+        header('Content-Type: application/json; charset=utf-8');
         echo json_encode(
             ['erro' => 'Serviço temporariamente indisponível.'],
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
         exit;
     }
-    if (!headers_sent()) {
-        header('Content-Type: text/html; charset=utf-8');
-    }
+    header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>Serviço temporariamente indisponível</title>'
         . '<style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px}'
@@ -61,15 +63,15 @@ function db(): PDO
         return $pdo;
     }
     $driver = getenv('DB_DRIVER') ?: 'mysql';
-    if ($driver === 'sqlite') {
-        $pdo = new PDO('sqlite:' . (getenv('DB_SQLITE') ?: APP_ROOT . '/financeiro.sqlite'));
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-        return $pdo;
-    }
-
     try {
+        if ($driver === 'sqlite') {
+            $pdo = new PDO('sqlite:' . (getenv('DB_SQLITE') ?: APP_ROOT . '/financeiro.sqlite'));
+            $pdo->exec('PRAGMA foreign_keys = ON');
+            $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+            return $pdo;
+        }
+
         $pdo = new PDO(
             db_mysql_dsn(),
             getenv('DB_USER') ?: 'financeiro',

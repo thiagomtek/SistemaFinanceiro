@@ -64,6 +64,19 @@ function csrf_exigir(): void
     $enviado = $_POST['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!is_string($enviado) || !hash_equals(csrf_token(), $enviado)) {
         http_response_code(419);
+        if (!headers_sent()) {
+            header('Cache-Control: no-store');
+        }
+        if (!empty($GLOBALS['API_JSON'])) {
+            if (!headers_sent()) {
+                header('Content-Type: application/json; charset=utf-8');
+            }
+            echo json_encode(
+                ['erro' => 'Sessão expirada ou requisição inválida. Recarregue a página.'],
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+            exit;
+        }
         exit('Sessão expirada ou requisição inválida. Recarregue a página.');
     }
 }

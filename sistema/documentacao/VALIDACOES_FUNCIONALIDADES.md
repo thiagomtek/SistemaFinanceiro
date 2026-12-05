@@ -753,3 +753,17 @@ Pendências / ressalvas:
 - Achado pré-existente fora do escopo em `tools/ci/testes_risco.php` (linha 90): `total investido (bruto de hoje, com o rendimento do pós-fixado)` falhou por margem temporal (`esperado 170000 ± 3000`, `obtido 173011.56` na data de 05/12/2026). Não foi alterado por estar fora do escopo desta story.
 - Ainda não publicado na VM de produção nem executado diretamente no GitHub Actions (job `mariadb-10-5` validado localmente em contêiner descartável `mariadb:10.5`).
 
+
+## v1.18.4 — Endurecimento completo de CI, CSRF em APIs e conexão PDO (build 20261205.3) — 05/12/2026 11:39
+
+**Status: validada.**
+
+Arquivos: `sistema/bd.php`, `sistema/servicos/FormatoService.php`, `tools/ci/extrair_js_embutido.php`, `tools/ci/validar_js_embutido.sh`, `tools/ci/validar_repositorio.sh`, `tools/ci/testes_ci_gates.sh`, `tools/ci/testes_seguranca.php`, `tools/ci/testes_bd.php`, `.github/workflows/ci.yml`, `sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `bash tools/ci/validar_repositorio.sh`: `Repositorio OK (719 arquivo(s) rastreado(s) verificado(s)).` (extensões case-insensitive, `DB_PASS`/`ERP_DB_PASS`/`MYSQL_*_PASSWORD` monitorados, isenção ampla de `testes_*.php` removida).
+- `bash tools/ci/validar_js_embutido.sh`: `JS embutido OK (13 bloco(s) em 9 arquivo(s)).` (varredura recursiva incluindo os 3 blocos de `sistema/servicos/LayoutService.php`, regex `src=`/`type=` protegida contra `data-src=`, checagem PCRE e falha explícita quando `blocos=0`).
+- `bash tools/ci/testes_ci_gates.sh`: `TODOS OS TESTES PASSARAM` (6 cenários positivos e negativos para `validar_repositorio.sh` e `validar_js_embutido.sh`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh`: `Sintaxe PHP OK.` (0 erros).
+- Todas as 15 suítes `tools/ci/testes_*.php` em `php:7.4-cli`: **15/15 `TODOS OS TESTES PASSARAM`** (incluindo `testes_risco.php`, testes HTTP reais via `php -S` para `json_out()` e `csrf_exigir()` em `testes_seguranca.php`, e validação de `DB_PORT` não numérico + `try/finally` em `testes_bd.php`).
+- Contêiner descartável `mariadb:10.5` + `php:7.4-cli` com `pdo_mysql`: `sql/schema.sql` + 2 passadas em `sql/alteracoes/*.sql` sem erros e smoke test real de `sistema/bd.php` confirmando `driver=mysql`, `@@session.time_zone='-03:00'`, `ERRMODE_EXCEPTION`, `FETCH_ASSOC` e 21 tabelas.

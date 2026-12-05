@@ -422,6 +422,10 @@ function validar_estrutura_api(string $caminho, string $codigo): array
             array_pop($pilhaCsrf);
             continue;
         }
+        if (($id === T_CASE || $id === T_DEFAULT) && count($pilhaCsrf) > 1) {
+            $pilhaCsrf[count($pilhaCsrf) - 1] = $pilhaCsrf[count($pilhaCsrf) - 2];
+            continue;
+        }
 
         $csrfAtivo = $pilhaCsrf[count($pilhaCsrf) - 1];
 
@@ -447,9 +451,9 @@ function validar_estrutura_api(string $caminho, string $codigo): array
         if ($id === T_VARIABLE && $texto === '$_POST') {
             $ehMutante = true;
         }
-        if ($id === T_CONSTANT_ENCAPSED_STRING) {
+        if ($id === T_CONSTANT_ENCAPSED_STRING || $id === T_ENCAPSED_AND_WHITESPACE) {
             $valorStr = trim($texto, "'\"");
-            if (in_array(strtoupper($valorStr), ['POST', 'PUT', 'PATCH', 'DELETE'], true) || $valorStr === 'php://input') {
+            if ($id === T_CONSTANT_ENCAPSED_STRING && (in_array(strtoupper($valorStr), ['POST', 'PUT', 'PATCH', 'DELETE'], true) || $valorStr === 'php://input')) {
                 $ehMutante = true;
             }
             if (preg_match('/\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i', $valorStr) === 1) {
@@ -460,13 +464,13 @@ function validar_estrutura_api(string $caminho, string $codigo): array
             }
         }
 
-        // chamadas de funcao
-        if ($id === T_STRING && isset($tokens[$i + 1]) && $tokens[$i + 1][1] === '(') {
+        // chamadas de funcao (ignora declaracoes `function nome(...)`)
+        if ($id === T_STRING && ($tokens[$i - 1][0] ?? 0) !== T_FUNCTION && isset($tokens[$i + 1]) && $tokens[$i + 1][1] === '(') {
             $fn = strtolower($texto);
             if ($fn === 'csrf_exigir') {
                 $temCsrf = true;
                 $pilhaCsrf[count($pilhaCsrf) - 1] = true;
-            } elseif (in_array($fn, ['q', 'q_insert', 'parametro_set'], true)
+            } elseif (in_array($fn, ['q', 'q_insert', 'parametro_set', 'exec'], true)
                 || preg_match('/(^|_)(salvar|criar|atualizar|excluir|remover|deletar|inserir|registrar|cancelar|pagar|reabrir|reajustar|ajustar|aplicar|resgatar|anexar|importar|marcar_lida|alternar|aprovar|recusar|definir|inativar|enviar_usuario|gravar)($|_)/', $fn) === 1) {
                 $ehMutante = true;
                 if (!$csrfAtivo) {
@@ -505,7 +509,7 @@ $posEcho = strpos($corpoJsonOut, 'echo json_encode(');
 ok($posCt !== false && $posCc !== false && $posEcho !== false && $posCt < $posEcho && $posCc < $posEcho, 'json_out() emite Content-Type JSON e Cache-Control: no-store antes de enviar o corpo (E01-REQ-05)');
 ok(strpos(corpo_funcao_php('csrf_exigir'), 'http_response_code(419)') !== false, 'csrf_exigir() preserva HTTP 419');
 
-$apis = glob(__DIR__ . '/../../sistema/api_*.php');
+$apis = glob(__DIR__ . '/../../sistema/api_*.php') ?: [];
 sort($apis);
 ok(count($apis) >= 9, 'encontrados todos os arquivos sistema/api_*.php (' . count($apis) . ')');
 $apisMutantes = 0;
@@ -535,6 +539,93 @@ ok(count($negEscritaAntesCsrf) > 0 && strpos(implode(' ', $negEscritaAntesCsrf),
 
 $negRamoSemCsrf = validar_estrutura_api('sistema/api_fake_ramo_sem_csrf.php', "<?php\n\$API_JSON = true;\nrequire_once __DIR__ . '/auth_check.php';\nif (\$_SERVER['REQUEST_METHOD'] === 'POST') { csrf_exigir(); parametro_set('k', 'v'); } elseif (\$_SERVER['REQUEST_METHOD'] === 'DELETE') { excluir_lancamento(1); }\n");
 ok(count($negRamoSemCsrf) > 0 && strpos(implode(' ', $negRamoSemCsrf), 'sistema/api_fake_ramo_sem_csrf.php') !== false, 'fixture com escrita em ramo condicional sem csrf_exigir() falha citando o arquivo');
+
+$negSwitchSemCsrf = validar_estrutura_api('sistema/api_fake_switch.php', "<?php\n\$API_JSON = true;\nrequire_once __DIR__ . '/auth_check.php';\nswitch (\$acao) { case 'a': csrf_exigir(); salvar_item(); break; case 'b': excluir_item(1); break; }\n");
+ok(count($negSwitchSemCsrf) > 0 && strpos(implode(' ', $negSwitchSemCsrf), 'sistema/api_fake_switch.php') !== false, 'fixture com escrita em case sem csrf_exigir() falha citando o arquivo');
+
+$negExecSemCsrf = validar_estrutura_api('sistema/api_fake_exec.php', "<?php\n\$API_JSON = true;\nrequire_once __DIR__ . '/auth_check.php';\ndb()->exec(\"UPDATE contas SET saldo = \$v\");\n");
+ok(count($negExecSemCsrf) > 0 && strpos(implode(' ', $negExecSemCsrf), 'sistema/api_fake_exec.php') !== false, 'fixture com db()->exec() e SQL interpolado sem csrf_exigir() falha citando o arquivo');
+
+// Teste HTTP real (via php -S) de json_out() e csrf_exigir() em modo $API_JSON
+echo "== teste HTTP real de json_out() e csrf_exigir() (Cache-Control: no-store e HTTP 419 JSON)\n";
+$tmpHttp = sys_get_temp_dir() . '/fin_testes_seg_' . getmypid() . '_' . mt_rand(1000, 9999);
+mkdir($tmpHttp, 0700, true);
+$routerSeg = $tmpHttp . '/router_seg.php';
+$fmtPath = realpath(__DIR__ . '/../../sistema/servicos/FormatoService.php');
+$procSeg = null;
+$pipesSeg = [];
+try {
+    file_put_contents($routerSeg, <<<PHP
+<?php
+declare(strict_types=1);
+session_start();
+require '{$fmtPath}';
+\$uri = \$_SERVER['REQUEST_URI'] ?? '/';
+if (\$uri === '/json') {
+    json_out(['ok' => true, 'valor' => 10.0], 200);
+}
+if (\$uri === '/csrf-api') {
+    \$GLOBALS['API_JSON'] = true;
+    csrf_exigir();
+}
+PHP
+    );
+    $sockSeg = @stream_socket_server('tcp://127.0.0.1:0', $en, $es);
+    $portaSeg = 0;
+    if ($sockSeg) {
+        $partes = explode(':', (string) stream_socket_get_name($sockSeg, false));
+        $portaSeg = (int) end($partes);
+        fclose($sockSeg);
+    }
+    ok($portaSeg > 0, 'porta local alocada para teste HTTP de json_out/csrf_exigir');
+    if ($portaSeg > 0) {
+        $cmdSeg = sprintf('%s -d display_errors=Off -S 127.0.0.1:%d %s', escapeshellarg(PHP_BINARY), $portaSeg, escapeshellarg($routerSeg));
+        $procSeg = proc_open($cmdSeg, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipesSeg);
+        if (is_resource($procSeg)) {
+            fclose($pipesSeg[0]);
+            $prontoSeg = false;
+            for ($i = 0; $i < 30; $i++) {
+                $s = @fsockopen('127.0.0.1', $portaSeg, $e1, $e2, 0.1);
+                if ($s) {
+                    fclose($s);
+                    $prontoSeg = true;
+                    break;
+                }
+                usleep(100000);
+            }
+            ok($prontoSeg, 'servidor php -S pronto para validar cabecalhos HTTP reais');
+            if ($prontoSeg) {
+                $ctx = stream_context_create(['http' => ['method' => 'GET', 'ignore_errors' => true, 'timeout' => 5]]);
+                $corpoJson = (string) @file_get_contents("http://127.0.0.1:{$portaSeg}/json", false, $ctx);
+                $hdrJson = isset($http_response_header) && is_array($http_response_header) ? implode("\n", $http_response_header) : '';
+                $decJson = json_decode($corpoJson, true);
+                ok(strpos($hdrJson, ' 200 ') !== false, 'json_out() responde HTTP 200 real');
+                ok(stripos($hdrJson, 'Content-Type: application/json; charset=utf-8') !== false, 'json_out() envia Content-Type JSON real');
+                ok(stripos($hdrJson, 'Cache-Control: no-store') !== false, 'json_out() envia Cache-Control: no-store real (E01-REQ-05)');
+                ok(is_array($decJson) && ($decJson['ok'] ?? false) === true, 'json_out() envia payload JSON valido');
+
+                $corpoCsrf = (string) @file_get_contents("http://127.0.0.1:{$portaSeg}/csrf-api", false, $ctx);
+                $hdrCsrf = isset($http_response_header) && is_array($http_response_header) ? implode("\n", $http_response_header) : '';
+                $decCsrf = json_decode($corpoCsrf, true);
+                ok(strpos($hdrCsrf, ' 419 ') !== false, 'csrf_exigir() em $API_JSON responde HTTP 419 real');
+                ok(stripos($hdrCsrf, 'Cache-Control: no-store') !== false, 'csrf_exigir() em $API_JSON envia Cache-Control: no-store');
+                ok(stripos($hdrCsrf, 'Content-Type: application/json') !== false && is_array($decCsrf) && !empty($decCsrf['erro']), 'csrf_exigir() em $API_JSON retorna JSON {"erro":"..."}');
+            }
+        }
+    }
+} finally {
+    if (is_resource($procSeg)) {
+        proc_terminate($procSeg);
+        foreach ([1, 2] as $idx) {
+            if (isset($pipesSeg[$idx]) && is_resource($pipesSeg[$idx])) {
+                fclose($pipesSeg[$idx]);
+            }
+        }
+        proc_close($procSeg);
+    }
+    @unlink($routerSeg);
+    @rmdir($tmpHttp);
+}
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

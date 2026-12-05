@@ -71,4 +71,9 @@ if [ "$falhas" -gt 0 ]; then
   exit 1
 fi
 
+if [ "$#" -eq 0 ] && [ "$blocos" -eq 0 ]; then
+  echo "ERRO: nenhum bloco <script> inline foi extraido." >&2
+  exit 1
+fi
+
 echo "JS embutido OK ($blocos bloco(s) em ${#arquivos_vistos[@]} arquivo(s))."

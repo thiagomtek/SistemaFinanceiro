@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash tools/ci/validar_repositorio.sh
       - run: bash tools/ci/validar_js_embutido.sh
+      - run: bash tools/ci/testes_ci_gates.sh
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh
       # Regras de negocio e importacao contra SQLite em memoria (planilha opcional: o teste pula se nao existir)
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php
@@ -59,11 +60,45 @@ jobs:
       - name: Aplicar schema.sql e validar idempotencia de sql/alteracoes/*.sql (2x)
         run: |
           set -euo pipefail
-          mysql -h 127.0.0.1 --protocol=tcp -P 3306 -u root -pci_root_pass financeiro_ci < sql/schema.sql
+          shopt -s nullglob
+          export LC_ALL=C
+          export MYSQL_PWD=ci_root_pass
+          mysql -h 127.0.0.1 --protocol=tcp -P 3306 -u root financeiro_ci < sql/schema.sql
+          arquivos=(sql/alteracoes/*.sql)
+          if [ "${#arquivos[@]}" -eq 0 ]; then
+            echo "ERRO: nenhum script encontrado em sql/alteracoes/*.sql" >&2
+            exit 1
+          fi
           for passagem in 1 2; do
             echo "=== Passagem $passagem ==="
-            for f in $(LC_ALL=C ls sql/alteracoes/*.sql); do
+            for f in "${arquivos[@]}"; do
               echo "  aplicando $f"
-              mysql -h 127.0.0.1 --protocol=tcp -P 3306 -u root -pci_root_pass financeiro_ci < "$f"
+              mysql -h 127.0.0.1 --protocol=tcp -P 3306 -u root financeiro_ci < "$f"
             done
           done
+      - name: Validar conexao real de sistema/bd.php (AD-3) contra MariaDB 10.5
+        run: |
+          docker run --rm --network host -v "$PWD:/app" -w /app \
+            -e DB_DRIVER=mysql \
+            -e DB_HOST=127.0.0.1 \
+            -e DB_PORT=3306 \
+            -e DB_NAME=financeiro_ci \
+            -e DB_USER=root \
+            -e DB_PASS=ci_root_pass \
+            php:7.4-cli bash -c '
+              set -euo pipefail
+              docker-php-ext-install pdo_mysql >/dev/null
+              php -r "
+                define(\"APP_ROOT\", \"/app\");
+                require \"/app/sistema/bd.php\";
+                \$pdo = db();
+                assert(db_driver() === \"mysql\", \"driver mysql esperado\");
+                \$tz = q_val(\"SELECT @@session.time_zone\");
+                if (\$tz !== \"-03:00\") { fwrite(STDERR, \"time_zone inesperado: \$tz\\n\"); exit(1); }
+                if (\$pdo->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION) { fwrite(STDERR, \"ERRMODE inesperado\\n\"); exit(1); }
+                if (\$pdo->getAttribute(PDO::ATTR_DEFAULT_FETCH_MODE) !== PDO::FETCH_ASSOC) { fwrite(STDERR, \"FETCH_MODE inesperado\\n\"); exit(1); }
+                \$tabelas = (int) q_val(\"SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = ?\", [\"financeiro_ci\"]);
+                if (\$tabelas < 21) { fwrite(STDERR, \"tabelas insuficientes: \$tabelas\\n\"); exit(1); }
+                echo \"MariaDB 10.5 + bd.php OK (time_zone=\$tz, tabelas=\$tabelas)\\n\";
+              "
+            '

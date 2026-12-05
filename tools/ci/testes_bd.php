@@ -92,6 +92,8 @@ putenv('DB_PORT=');
 ok(db_mysql_dsn() === 'mysql:host=db-teste;dbname=fin_teste;charset=utf8mb4', 'DSN MySQL padrao sem DB_PORT');
 putenv('DB_PORT=3307');
 ok(db_mysql_dsn() === 'mysql:host=db-teste;port=3307;dbname=fin_teste;charset=utf8mb4', 'DSN MySQL inclui port quando DB_PORT esta definido');
+putenv('DB_PORT=invalida');
+ok(db_mysql_dsn() === 'mysql:host=db-teste;dbname=fin_teste;charset=utf8mb4', 'DSN MySQL ignora DB_PORT nao numerico');
 putenv('DB_PORT=');
 
 $codigoBd = (string) file_get_contents(__DIR__ . '/../../sistema/bd.php');
@@ -105,12 +107,18 @@ $tmpDir = sys_get_temp_dir() . '/fin_testes_bd_' . getmypid() . '_' . mt_rand(10
 mkdir($tmpDir, 0700, true);
 $logCli = $tmpDir . '/cli_error.log';
 $scriptCli = $tmpDir . '/cli_falha.php';
+$logWeb = $tmpDir . '/web_error.log';
+$routerWeb = $tmpDir . '/router_web.php';
 $bdPath = realpath(__DIR__ . '/../../sistema/bd.php');
+$appRootPath = realpath(__DIR__ . '/../..');
+$proc = null;
+$pipes = [];
 
+try {
 file_put_contents($scriptCli, <<<PHP
 <?php
 declare(strict_types=1);
-define('APP_ROOT', dirname(__DIR__));
+define('APP_ROOT', '{$appRootPath}');
 putenv('DB_DRIVER=mysql');
 putenv('DB_HOST=127.0.0.1');
 putenv('DB_PORT=1');
@@ -145,13 +153,11 @@ ok($codigoCli === 0 && $stdoutCli === 'PDO_EXCEPTION_CAPTURADA', 'CLI relanca PD
 ok(strpos($conteudoLogCli, '[bd] Falha ao conectar ao banco de dados:') !== false, 'CLI registra detalhe tecnico em error_log');
 
 echo "== Falha de conexao em SAPI web (API JSON e pagina HTML) (E01-REQ-09)\n";
-$logWeb = $tmpDir . '/web_error.log';
-$routerWeb = $tmpDir . '/router_web.php';
 
 file_put_contents($routerWeb, <<<PHP
 <?php
 declare(strict_types=1);
-define('APP_ROOT', dirname(__DIR__));
+define('APP_ROOT', '{$appRootPath}');
 putenv('DB_DRIVER=mysql');
 putenv('DB_HOST=127.0.0.1');
 putenv('DB_PORT=1');
@@ -186,7 +192,6 @@ $desc = [
     2 => ['pipe', 'w'],
 ];
 $proc = proc_open($cmdWeb, $desc, $pipes);
-try {
     ok(is_resource($proc), 'servidor embutido php -S iniciado para testar SAPI web');
     if (is_resource($proc)) {
         fclose($pipes[0]);
@@ -276,10 +281,5 @@ try {
     @rmdir($tmpDir);
 }
 
-echo "\n";
-if ($falhas > 0) {
-    echo "FALHOU ({$falhas} falha(s)).\n";
-    exit(1);
-}
-echo "TODOS OS TESTES PASSARAM.\n";
-exit(0);
+echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
+exit($falhas ? 1 : 0);
