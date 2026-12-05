@@ -1,0 +1,60 @@
+# Épicos da iniciativa Revisão Ponta a Ponta e Endurecimento
+
+[[epic]]
+id = 1
+slug = "epic-o1-integridade-faturas-lancamentos"
+title = "Onda 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos"
+description = "Corrige bugs críticos e altos de integridade financeira: imutabilidade de fatura paga, reabertura atômica, parcelamento/recorrência em virada de mês e cartão inativo, fatura negativa, edição de cartão, saldo previsto e arredondamento."
+covers = ["Onda 1"]
+okrs = ["OKR-R1"]
+
+[[epic]]
+id = 2
+slug = "epic-o1-investimentos-projecao-risco"
+title = "Onda 1 — Investimentos, Projeção, Risco, Inflação e Alocação"
+description = "Corrige bugs altos e médios de cálculos financeiros em RendaFixaService, InvestimentoService, ProjecaoService, RiscoService, InflacaoService e AlocacaoService."
+covers = ["Onda 1"]
+okrs = ["OKR-R1"]
+
+[[epic]]
+id = 3
+slug = "epic-o1-seguranca-importacoes-sessao"
+title = "Onda 1 — Segurança, Sessão, Limites, Importações e Anexos"
+description = "Corrige bugs altos de segurança, sessão, cota de IA, IDOR e atomicidade em importações, Zip Bomb em XLSX, vazamento de senha de PDF em /tmp e MIME/CSP em anexos."
+covers = ["Onda 1"]
+okrs = ["OKR-R1"]
+
+[[epic]]
+id = 4
+slug = "epic-o1-frontend-duplo-clique-ux"
+title = "Onda 1 — Anti-Duplo Clique, Sessão em Fetch e UX Desktop/Mobile"
+description = "Corrige bug crítico de ausência de proteção anti-duplo clique em formulários financeiros e ERP.confirm, tratamento de sessão expirada em fetch, XSS de URL em notificações, Service Worker dinâmico e bugs mobile/z-index."
+covers = ["Onda 1"]
+okrs = ["OKR-R1"]
+
+[[epic]]
+id = 5
+slug = "epic-o3-demais-achados-endurecimento"
+title = "Onda 3 — Demais Achados, Endurecimento, Testes e Documentação"
+description = "Corrige achados médios e baixos remanescentes em lotes, agrupamento de lançamentos, cartões inativos, cron de notificações, rate limit atômico, APIs 405, logout CSRF, Apache e documentação."
+covers = ["Onda 3"]
+okrs = ["OKR-R2"]
+after = [{ epic = 1 }, { epic = 2 }, { epic = 3 }, { epic = 4 }]
+
+[[epic]]
+id = 6
+slug = "epic-o4-validacao-modulo-a-modulo"
+title = "Onda 4 — Validação Módulo a Módulo no Ambiente Dev Isolado"
+description = "Exercita no fin_app_dev + fin_db_dev (MariaDB 10.5) todos os módulos, telas, APIs e rotinas que não foram testados ponta a ponta."
+covers = ["Onda 4"]
+okrs = ["OKR-R3"]
+after = [{ epic = 5 }]
+
+[[epic]]
+id = 7
+slug = "epic-o5-revisao-total-final"
+title = "Onda 5 — Revisão Total Final Independente e Estresse"
+description = "Revisão limpa sem histórico anterior: segurança, arquitetura, UX desktop/mobile, estresse, fluxos por perfil e backup/restauração até rodada sem crítico/alto/médio."
+covers = ["Onda 5"]
+okrs = ["OKR-R4"]
+after = [{ epic = 6 }]

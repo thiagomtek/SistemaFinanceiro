@@ -4,28 +4,21 @@
 **Branch de integração:** `feat/revisao-ponta-a-ponta` (criada a partir de `develop` @ `5847305`)  
 **Branches base:** `develop` (desenvolvimento) · `main` (produção — nunca fazer merge/push sem autorização)  
 **Stash preservado:** `wip: epic-banco-e-documentacao-retrospective.md` (em `git stash list`)  
-**Iniciativa BMAD:** `initiative-revisao-ponta-a-ponta` (a criar na Onda 0 via `bmad-agent-po`)  
-**Retomada automática:** Tarefa agendada `schedule` (`IsDaemon: true`, cron `*/30 * * * *`, task `270aa00d-eed6-4261-8641-62e501e1835e/task-22`). Funciona automaticamente a cada 30 minutos enquanto o cliente Antigravity permanecer aberto e com cota disponível; se a sessão encerrar ou outra IA assumir, basta ler este arquivo e continuar do **Ponto de Parada Atual**.
+**Iniciativa BMAD:** `_bmad-output/initiative-revisao-ponta-a-ponta/initiative-revisao-ponta-a-ponta.md`  
+**Ambiente Dev Isolado:** `fin_db_dev` (MariaDB 10.5, cópia somente leitura de `fin_db`) + `fin_app_dev` (`http://127.0.0.1:8098`, rede `fin_dev_net`, sem `GEMINI_API_KEY` e sem `PUSH_VAPID_*`). Usuários QA isolados: `qa.revisao@teste.local` (id=3) e `qa.leitor@teste.local` (id=4).  
+**Retomada automática:** Tarefa agendada `schedule` (`IsDaemon: true`, cron `*/30 * * * *`, task `270aa00d-eed6-4261-8641-62e501e1835e/task-22`). Funciona automaticamente a cada 30 minutos enquanto o Antigravity permanecer aberto e com cota disponível; se outra sessão/IA assumir, basta ler este arquivo e continuar do **Ponto de Parada Atual**.
 
 ---
 
 ## Regras Invioláveis
 
 1. **Produção (`fin_app`, `fin_db`, Caddy) é estritamente somente leitura.** Zero escrita, zero restart, zero alteração estrutural.
-2. **Testes e gravações somente no ambiente dev isolado e temporário** (`fin_db_dev` + `fin_app_dev` em `127.0.0.1:8098`), populado a partir de dump somente leitura de `fin_db`, sem `GEMINI_API_KEY`, sem chaves `PUSH_VAPID_*`, sem disparo de notificações/integrações reais.
+2. **Testes e gravações somente no ambiente dev isolado e temporário** (`fin_db_dev` + `fin_app_dev`).
 3. **Zero exposição de segredos ou dados pessoais** em código, logs, commits ou relatórios.
 4. **Fluxo Git:** todo trabalho em branches separadas saindo de `feat/revisao-ponta-a-ponta` e voltando para `feat/revisao-ponta-a-ponta`. Sem `git push`, sem publicação e sem merge em `develop`/`main` sem autorização explícita.
-5. **Fluxo BMAD sem atalhos:**
-   - Épicos/histórias: `bmad-agent-po`
-   - Arquitetura/técnica: `bmad-agent-architect`
-   - Produto/regras: `bmad-agent-pm`
-   - UI/UX: `bmad-agent-ux-designer`
-   - Implementação: `bmad-build`, UMA história por vez, com plano antes do código e teste que falha antes da correção.
-   - Revisão independente (subagente sem contexto) em toda história: `bmad-code-review` / revisão do build.
-   - Fim de épico: `bmad-retrospective`.
-   - **Nunca editar código fora de uma história.**
-6. **Bug x regra de negócio:** procurar intenção (documentação `sistema/documentacao/`, comentários, `git log`, dados reais somente leitura); classificar como `bug confirmado`, `provável regra de negócio` ou `inconclusivo`. Só `bug confirmado` vai direto para correção. Registrar toda decisão em `DECISOES-AGENTES.md`. Persistindo dúvida, estacionar na seção **"Para o responsável no final"**.
-7. **Políticas do repositório (`AGENTS.md`):** compatibilidade PHP 7.4+ e MariaDB 10.5; ao alterar `sistema/`, `sql/` ou `docker/`, incrementar `sistema/config_versao.php`, registrar em `sistema/config_novidades.php` (hora de Brasília) e `sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md`.
+5. **Fluxo BMAD sem atalhos:** UMA história por vez (`bmad-build`), plano antes do código, teste que falha antes da correção, revisão independente sem contexto em toda história, retrospectiva no fim de cada épico. **Nunca editar código fora de uma história.**
+6. **Bug x regra de negócio:** toda decisão registrada em `DECISOES-AGENTES.md`. Persistindo dúvida, estacionar na seção **"Para o responsável no final"**.
+7. **Políticas `AGENTS.md`:** PHP 7.4+ e MariaDB 10.5; ao alterar `sistema/`, `sql/` ou `docker/`, incrementar `sistema/config_versao.php`, registrar em `sistema/config_novidades.php` (hora de Brasília) e `sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md`.
 
 ---
 
@@ -33,40 +26,68 @@
 
 | Onda | Objetivo | Status |
 |---|---|---|
-| **Onda 0** | Entender sistema, montar ambiente dev isolado, diagnóstico por área com evidência, consolidar por severidade, revalidar achados, preencher `COBERTURA.md` e criar backlog BMAD | `em_andamento` |
-| **Onda 1** | Correções confirmadas que não dependem de regra de negócio | `pendente` |
-| **Onda 2** | Itens que dependiam de decisão, críticos primeiro | `pendente` |
-| **Onda 3** | Demais achados, desempenho, usabilidade, testes automatizados e documentação | `pendente` |
-| **Onda 4** | Validar módulo a módulo tudo que o diagnóstico não cobriu | `pendente` |
-| **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada): segurança, arquitetura, UX desktop/celular, estresse, fluxos completos por perfil, backup/restauração. Repetir até rodada limpa (zero crítico/alto/médio confirmado) | `pendente` |
+| **Onda 0** | Entender sistema, montar dev isolado, diagnóstico 5 áreas, revalidação, `COBERTURA.md`, `DECISOES-AGENTES.md` e backlog BMAD | `concluida` |
+| **Onda 1** | Correções confirmadas (críticos, altos e médios de impacto direto) — Epics 1, 2, 3 e 4 | `em_andamento` |
+| **Onda 2** | Itens que dependiam de decisão (todos resolvidos na Onda 0: 4 bugs confirmados movidos para Onda 1, 2 regras confirmadas, 1 estacionado) | `dispensada` |
+| **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `pendente` |
+| **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `pendente` |
+| **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `pendente` |
 
 ---
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 0
-- **Passo atual:** `0.2` — Montar ambiente dev isolado (`fin_db_dev` + `fin_app_dev` em `127.0.0.1:8098`) com dump somente leitura de `fin_db`, criar usuário de teste no `fin_db_dev` e executar a bateria completa de CI/testes atual como linha de base.
-- **Próximo passo imediato:** Após validar o ambiente dev e a linha de base de testes, disparar diagnóstico paralelo por área (Financeiro/Cálculos, Segurança/Isolamento, Banco/Integridade/Importações, Investimentos/Projeção/Cenário, UI/UX/JS) e atualizar `COBERTURA.md`.
+- **Onda atual:** Onda 1 (Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos)
+- **História atual:** `Story 1.1` (`crítico`) — Imutabilidade de fatura já paga, preservação de sinal em créditos negativos e reabertura atômica.
+- **Branch da história:** `fix/o1-1-1-fatura-paga-reabertura` (a criar a partir de `feat/revisao-ponta-a-ponta`).
+- **Próximo passo imediato:** Executar `Story 1.1` seguindo `bmad-build`: (1) plano, (2) teste que falha antes da correção, (3) implementação mínima e segura, (4) CI completo verde, (5) revisão independente (subagente sem contexto), (6) merge local em `feat/revisao-ponta-a-ponta` e atualização deste plano.
 
 ---
 
-## Fila Detalhada — Onda 0 (Atual)
+## Fila Detalhada — Onda 1 (Atual)
 
-- [x] `0.1` Preparar branch de integração `feat/revisao-ponta-a-ponta`, preservar stash, criar `PLANO-EXECUCAO-AUTONOMA.md`, `DECISOES-AGENTES.md`, `COBERTURA.md` e agendar retomada automática.
-- [ ] `0.2` Montar ambiente dev isolado (`fin_db_dev` + `fin_app_dev` em `127.0.0.1:8098`) via dump somente leitura de `fin_db` (sem `GEMINI_API_KEY` e sem `PUSH_VAPID_*`), criar usuário de teste no dev e rodar linha de base do CI (`validar_php.sh`, `validar_repositorio.sh`, `validar_js_embutido.sh`, todas as suítes `tools/ci/testes_*.php`).
-- [ ] `0.3` Diagnóstico por área com evidência reproduzida (foco financeiro, segurança, banco/migrações, importações, investimentos/projeção/cenário, UX/mobile) + leitura/verificação dos dados reais em `fin_db_dev` (sem expor dados pessoais).
-- [ ] `0.4` Consolidar achados por severidade (crítico, alto, médio, baixo), revalidar de forma independente (`bug confirmado` vs. `provável regra de negócio` vs. `inconclusivo`) e registrar decisões em `DECISOES-AGENTES.md`.
-- [ ] `0.5` Criar iniciativa BMAD `initiative-revisao-ponta-a-ponta`, épicos e histórias via `bmad-agent-po` (com apoio de `bmad-agent-architect`/`bmad-agent-pm`/`bmad-agent-ux-designer` conforme necessário).
-- [ ] `0.6` Portão de saída da Onda 0: `COBERTURA.md` atualizado, backlog pronto e priorizado, Onda 1 detalhada abaixo, commit local.
+### Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos
+- [ ] `Story 1.1` (`crítico`) — Imutabilidade de fatura já paga (CRUD + lote), preservação de sinal em créditos negativos e `reabrir_fatura()` atômico com bloqueio se fatura seguinte estiver paga.
+- [ ] `Story 1.2` (`alto`) — Parcelamento/recorrência em cartão sem duplicar/pular fatura (28–31), fatura manual respeitando periodicidade, encerramento de séries fixas ao inativar cartão/conta, edição segura de cartão (`cartoes.php`) e bloqueio de parcela R\$ 0,00.
+- [ ] `Story 1.3` (`alto`) — Fatura negativa sem somar saldo fictício nem travar vencida, consistência de saldo previsto com efetivados futuros (`CadastroService` vs `LoteService`), arredondamento `round(2)` (fim `-R$ 0,00`), `AjusteService` atômico e `pagar_fatura()` robusto.
+- [ ] `Retro Epic 1` — Retrospectiva BMAD (`bmad-retrospective`) do Epic 1.
+
+### Epic 4 — Anti-Duplo Clique, Sessão em Fetch e UX Desktop/Mobile *(priorizado logo após Epic 1 por conter bug crítico)*
+- [ ] `Story 4.1` (`crítico`) — Proteção anti-duplo clique global em formulários POST financeiros e `ERP.confirm` (`ERP.btnLoading`), wrapper `fetch` tratando `401`/`419`/login HTML, validação `http(s)` em `n.url` das notificações e remoção da URL hardcoded Tailscale (`location.origin` em `app.js`/`sw.php`).
+- [ ] `Story 4.2` (`alto`) — `z-index` e focus trap entre `.fin-modal` e `ERP.confirm`, badge do sino visível no mobile (`<= 640px`), dropdown de notificações dentro de `360px`, ordem CSS `erp_design_system.css`/`financeiro.css`, `categorias.php` com `.table-responsive` e estado vazio, `dataBR`/`brl` seguros, gráfico rosca mobile e `window.alert` → `ERP.toast`.
+- [ ] `Retro Epic 4` — Retrospectiva BMAD do Epic 4.
+
+### Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação
+- [ ] `Story 2.1` (`alto`) — `rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias (faixa 15%).
+- [ ] `Story 2.2` (`alto`) — `aporte_mensal` na projeção respeitando saldo positivo, `RiscoService` liquidez usando apenas liquidez diária e inflação sem IR 17,5% em carteira 100% isenta, `alocacao_reserva` sem transbordo `strtotime('-6 month')`, trava da reserva no teto da faixa, proteção `VARCHAR(255)` em `alocacao_perfil_salvar`, `inflacao_pessoal_cesta` com subcategorias/`sql_sem_restante`/efetivados e `inflacao_pessoal_recorrentes` incluindo cartão.
+- [ ] `Retro Epic 2` — Retrospectiva BMAD do Epic 2.
+
+### Epic 3 — Segurança, Sessão, Limites, Importações e Anexos
+- [ ] `Story 3.1` (`alto`) — `ia_cota_consumir` checando cota individual antes da global (anti-DoS), invalidação de sessões ativas ao trocar/redefinir senha + `cadastro_senha_valida()` em `perfil_trocar_senha()`, `sessao_configurar(false)` restaurando `session_save_path`, `X-Forwarded-Proto` normalizado, `auth_check`/push validando `aprovacao = 'aprovado'`, rate limit em `perfil_salvar_dados` e `json_encode` com `JSON_HEX_TAG` em `flash()`.
+- [ ] `Story 3.2` (`alto`) — `ExtratoService` com `hash_unico` dentro da transação + correção de IDOR em `extrato_candidatos()` + validação de `dest[]` + valor do extrato em `pagar_fatura()`, `XlsxReader` contra Zip Bomb em `workbook.xml`/`.rels` e orçamento global, `FaturaPdfService` apagando arquivo de senha imediatamente após `qpdf`, validação de `categorias.tipo` (RN-29) em importações + `ajustar_fatura` na transação, `AnexoService`/`anexo.php` validando MIME via `finfo`, `Cache-Control: no-store` e CSP em PDF.
+- [ ] `Retro Epic 3` — Retrospectiva BMAD do Epic 3.
 
 ---
 
-## Fila — Onda 1 (Próxima — a detalhar ao final da Onda 0)
+## Fila — Onda 3 (Próxima — a detalhar no fechamento da Onda 1)
 
-- [ ] A preencher com as histórias de bugs confirmados (sem dependência de regra de negócio) geradas ao fim da Onda 0, ordenadas por severidade (crítico → alto → médio → baixo).
+- [ ] `Epic 5` — Demais achados médios/baixos (lote atômico/travas, agrupamento cartão em `lancamentos.php`, divergência `index.php` vs `cartoes.php` em cartões inativos, `perfil_id` em queries auxiliares, `notificacoes_sincronizar_itens` com `INSERT IGNORE` + `try/catch` por usuário no cron + limite de assinaturas push, TOCTOU em `LimiteService`, `logout.php` POST+CSRF, HTTP 405 em APIs GET, `apache-financeiro.conf` bloqueando `certs/*.pem`, `FormatoService` `DateTimeImmutable`, `DICIONARIO_DADOS.md` e `DOCUMENTACAO_TECNICA.md`).
 
 ---
 
 ## Para o Responsável no Final (Itens Estacionados / Ações Exclusivas do Usuário)
 
-*(Vazio por enquanto — itens com dúvida de regra de negócio, decisões pendentes, merge em `develop`/`main` e limpeza/publicação em produção serão acumulados aqui.)*
+### 1. [ESTACIONADO — DEC-003] Divergência entre `DashboardService::resumo_mes()` e `RN-16` (Despesas do mês: data da compra vs. vencimento da fatura)
+- **O que acontece hoje:** O KPI "Despesas do mês" no Dashboard (`DashboardService::resumo_mes()`) soma as compras de cartão pela **data da compra** (`lancamentos.data`) e exclui o pagamento da fatura (`fatura_id IS NULL`), conforme explica o tooltip em `sistema/index.php:72` e a `RN-26` (v1.12.0). Porém, a regra original `RN-16` (`01_nucleo_mobills_e_requisitos.md:49`) descreve a soma pelas linhas de fatura na **data de vencimento**.
+- **Exemplo com valores:** Compra de R\$ 1.000,00 feita em `25/10/2026` no cartão que fecha dia 20 e vence dia `05/12/2026`. Hoje ela entra em "Despesas do mês" de **Outubro** (R\$ 1.000,00 em Out, R\$ 0,00 em Dez) e entra no card "Cartão de crédito" de **Dezembro** (R\$ 1.000,00).
+- **Opções:**
+  - **Opção A (Recomendada):** Manter o cálculo atual pela **data da compra** (competência) e atualizar a redação da `RN-16` para refletir o comportamento atual (já alinhado ao tooltip de `index.php:72`, à `RN-26` e aos testes de revisão).
+  - **Opção B:** Alterar `DashboardService::resumo_mes()` para somar compras de cartão pelo mês de vencimento (`fatura_mes`), mudando os números históricos de meses anteriores no Dashboard.
+- **Consequências:** Opção A preserva todos os números históricos e mantém a separação clara entre competência ("Despesas do mês") e caixa ("Cartão de crédito"). Opção B alinha o KPI de despesas ao fluxo de caixa da fatura, mas altera todo o histórico exibido.
+- **Status:** Comportamento **não alterado** aguardando sua decisão ao final.
+
+### 2. [PENDENTE PARA O FINAL] Ações exclusivas do responsável
+- Decidir sobre o merge de `feat/revisao-ponta-a-ponta` em `develop` (e futura promoção para `main`).
+- Destino do arquivo preservado em `git stash` (`epic-banco-e-documentacao-retrospective.md`).
+- Confirmar no `Caddyfile` de produção que `trusted_proxies` não está aberto (verificação preventiva da DEC-006 / RN-51a).
+- Quando liberar para produção, reconstruir apenas `fin_app` (`docker compose build fin_app && docker compose up -d --no-deps fin_app`) e, caso alguma migração SQL seja criada, aprovar e fazer backup do `fin_db` antes.
