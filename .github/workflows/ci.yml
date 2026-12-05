@@ -36,4 +36,34 @@ jobs:
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_usuarios.php
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_revisao.php
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_push.php
+      - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_bd.php
       - run: docker run --rm -v "$PWD:/app" -w /app composer:2.2 validate --no-check-publish
+
+  mariadb-10-5:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.5
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_pass
+          MYSQL_DATABASE: financeiro_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_root_pass"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aplicar schema.sql e validar idempotencia de sql/alteracoes/*.sql (2x)
+        run: |
+          set -euo pipefail
+          mysql -h 127.0.0.1 --protocol=tcp -P 3306 -u root -pci_root_pass financeiro_ci < sql/schema.sql
+          for passagem in 1 2; do
+            echo "=== Passagem $passagem ==="
+            for f in $(LC_ALL=C ls sql/alteracoes/*.sql); do
+              echo "  aplicando $f"
+              mysql -h 127.0.0.1 --protocol=tcp -P 3306 -u root -pci_root_pass financeiro_ci < "$f"
+            done
+          done

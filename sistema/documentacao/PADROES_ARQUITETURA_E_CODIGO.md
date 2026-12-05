@@ -46,9 +46,9 @@ Todo endpoint JSON deve seguir esta ordem de resposta e validações:
 
 ## 4. Banco de Dados e Migrações (MariaDB 10.5)
 
-- **Conexão (`sistema/bd.php` — padrão-alvo `AD-3`, pendente em `epic-ci-e-seguranca`)**:
+- **Conexão (`sistema/bd.php` — `AD-3`)**:
   - Configurar `PDO::ATTR_TIMEOUT => 2` e executar `SET time_zone = '-03:00'` **apenas para driver `mysql`** (nunca em SQLite).
-  - Quando o banco estiver indisponível, sem fallback silencioso: lançar exceção em CLI, retornar JSON `503` quando `$API_JSON` estiver ativo e HTML `503` na interface web.
+  - Quando o banco estiver indisponível, sem fallback silencioso: registrar em `error_log()`, relançar `PDOException` em CLI, retornar JSON `503` (com `Cache-Control: no-store`) quando `$API_JSON` estiver ativo e HTML `503` na interface web.
 - **Proibido migrar schema em request web**: alterações estruturais nunca rodam automaticamente durante requisições HTTP.
 - **Fluxo obrigatório de alteração estrutural**:
   1. Fazer backup do banco antes de aplicar em produção.

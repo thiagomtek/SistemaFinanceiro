@@ -735,3 +735,21 @@ Verificado:
 Pendências / ressalvas:
 - Ainda não publicado na VM de produção; alteração pronta na branch `feat/1-2-seguranca-apis-cache-control`.
 
+## v1.18.3 — endurecimento de bd.php (AD-3) e validação MariaDB 10.5 no CI (build 20261205.2) — 05/12/2026 11:10
+
+**Status: validada com ressalvas.**
+
+Arquivos: `sistema/bd.php`, `tools/ci/testes_bd.php`, `.github/workflows/ci.yml`, `sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `bash tools/ci/validar_repositorio.sh`: `Repositorio OK (664 arquivo(s) rastreado(s) verificado(s)).`
+- `bash tools/ci/validar_js_embutido.sh`: `JS embutido OK (10 bloco(s) em 8 arquivo(s)).`
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh`: `Sintaxe PHP OK.` (0 erros).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_bd.php`: `TODOS OS TESTES PASSARAM.` — validou SQLite em memória (`PRAGMA foreign_keys = ON`, sem `SET time_zone`, `ERRMODE_EXCEPTION`, `FETCH_ASSOC`), opções MySQL (`PDO::ATTR_TIMEOUT => 2`, `DB_PORT` opcional no DSN, `SET time_zone = '-03:00'` restrito ao ramo `mysql`), relançamento de `PDOException` + `error_log` em CLI sem saída HTML/JSON, e respostas HTTP `503` (JSON com `Cache-Control: no-store` quando `$API_JSON = true` e HTML amigável PT-BR na web) via `php -S` sem vazar DSN, credenciais ou stack trace.
+- Contêiner descartável `mariadb:10.5` isolado (removido ao término): `mysqladmin ping` saudável, `sql/schema.sql` aplicado com 0 erros, todos os 9 arquivos `sql/alteracoes/*.sql` executados 2x em ordem lexicográfica com 0 erros SQL, e `SET time_zone = '-03:00'; SELECT @@session.time_zone;` retornou `-03:00`.
+- Suítes existentes em `php:7.4-cli`: 13 de 14 suítes (`testes_alocacao`, `testes_cenario`, `testes_dominio`, `testes_extrato`, `testes_fatura_import`, `testes_investimentos`, `testes_p2`, `testes_projecao`, `testes_push`, `testes_reajustes_mobills`, `testes_revisao`, `testes_seguranca`, `testes_usuarios`) passaram com 0 falhas.
+
+Pendências / ressalvas:
+- Achado pré-existente fora do escopo em `tools/ci/testes_risco.php` (linha 90): `total investido (bruto de hoje, com o rendimento do pós-fixado)` falhou por margem temporal (`esperado 170000 ± 3000`, `obtido 173011.56` na data de 05/12/2026). Não foi alterado por estar fora do escopo desta story.
+- Ainda não publicado na VM de produção nem executado diretamente no GitHub Actions (job `mariadb-10-5` validado localmente em contêiner descartável `mariadb:10.5`).
+

@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.3', 'build' => '20261205.2', 'data' => '05/12/2026', 'hora' => '11:10',
+                'titulo' => 'Conexão ao banco endurecida e validação MariaDB 10.5 no CI',
+                'destaque' => 'A conexão com o MariaDB agora aplica tempo limite curto, fuso horário de Brasília (-03:00) e respostas HTTP 503 padronizadas sem expor detalhes internos; o CI passou a validar o schema e a idempotência das migrações em MariaDB 10.5 real.',
+                'categorias' => array(
+                    array('nome' => 'Estabilidade e Segurança', 'icone' => 'fa-shield-alt', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Conexão PDO endurecida (AD-3)', 'descricao' => 'sistema/bd.php agora configura PDO::ATTR_TIMEOUT de 2 segundos, executa SET time_zone = \'-03:00\' no MariaDB e trata falhas de conexão com HTTP 503 em JSON (com Cache-Control: no-store) para APIs, HTML amigável na web e relançamento de exceção em CLI, sem vazar credenciais ou DSN.'),
+                        array('titulo' => 'Validação de schema e migrações no MariaDB 10.5', 'descricao' => 'O workflow de CI ganhou o job mariadb-10-5, que sobe um MariaDB 10.5 com healthcheck, aplica sql/schema.sql e executa todos os scripts de sql/alteracoes/*.sql duas vezes para garantir idempotência.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.2', 'build' => '20261205.1', 'data' => '05/12/2026', 'hora' => '10:58',
                 'titulo' => 'Respostas de API sem cache e validação estrutural de segurança',
                 'destaque' => 'Todas as respostas JSON agora instruem o navegador e proxies a não armazenar dados financeiros em cache, e os testes de segurança passaram a verificar automaticamente o contrato de cada API.',
