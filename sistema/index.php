@@ -29,15 +29,17 @@ $faturasAbertas = 0.0;
 $proximos = [];
 foreach (cartoes_do_perfil() as $c) {
     foreach (faturas_do_cartao($c) as $f) {
-        if (!$f['paga']) {
+        if (!$f['paga'] && $f['total'] > 0.004) {
             $faturasAbertas += $f['total'];
             $proximos[] = ['data' => $f['vencimento'], 'descricao' => 'Fatura ' . $c['nome'] . ' ' . mes_label($f['mes']), 'valor' => $f['total'], 'tipo' => 'despesa', 'fatura' => true];
         }
     }
 }
 foreach (q_all(
-    "SELECT data, descricao, valor, tipo FROM lancamentos WHERE perfil_id = ? AND efetivado = 0 AND cartao_id IS NULL AND tipo IN ('receita','despesa')
-     ORDER BY data LIMIT 40",
+    "SELECT l.data, l.descricao, l.valor, l.tipo FROM lancamentos l
+      JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+     WHERE l.perfil_id = ? AND l.efetivado = 0 AND l.cartao_id IS NULL AND l.tipo IN ('receita','despesa')
+     ORDER BY l.data LIMIT 40",
     [perfil_id()]
 ) as $l) {
     $proximos[] = $l + ['fatura' => false];

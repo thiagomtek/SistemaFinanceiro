@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Cartão cadastrado.');
             }
         } elseif ($acao === 'alternar' && pertence_ao_perfil('cartoes', $id)) {
-            if (q_val('SELECT ativo FROM cartoes WHERE id = ?', [$id])) {
+            if (q_val('SELECT ativo FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()])) {
                 $n = cartao_inativar($id);
                 flash('Cartão inativado.' . ($n ? ' ' . $n . ' item(ns) de faturas ainda a vencer foram excluídos.' : ''));
             } else {

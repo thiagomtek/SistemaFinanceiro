@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.14', 'build' => '20261205.13', 'data' => '05/12/2026', 'hora' => '16:20',
+                'titulo' => 'Travas e atomicidade em lote, agrupamento de cartão, escopo perfil_id e FormatoService (Story 5.1)',
+                'destaque' => 'Ações em lote agora protegem transferências de investimento e categorias de ajuste, com exclusão atômica reentrante e remoção de anexos apenas após commit; agrupamento de cartão em Lançamentos alinha total ao KPI com sql_sem_restante; escopo perfil_id reforçado em subqueries/auxiliares; mes_label e add_dias endurecidos; documentação alinhada à regra de créditos/ajustes negativos de fatura.',
+                'categorias' => array(
+                    array('nome' => 'Integridade e Domínio', 'icone' => 'fa-shield', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Lote atômico e travas de integridade', 'descricao' => 'lote_aplicar() bloqueia troca de conta em transferências de investimento e alteração de categoria em lançamentos de ajuste; exclusão em lote usa transação reentrante e remove arquivos de anexos somente após commit bem-sucedido.'),
+                        array('titulo' => 'Agrupamento de cartão e escopo por perfil', 'descricao' => 'Linha agrupada por cartão em Lançamentos aplica sql_sem_restante() para bater com o KPI; modal de transferência em Contas lista apenas contas ativas; reforçado filtro perfil_id em subqueries de categorias, contas e cartões.'),
+                        array('titulo' => 'FormatoService e documentação', 'descricao' => 'mes_label() valida formato YYYY-MM com modificador /D sem gerar warning; add_dias() usa DateTimeImmutable preservando horário de verão; DICIONARIO_DADOS.md e DOCUMENTACAO_TECNICA.md atualizados para créditos/estornos e ajustes negativos de fatura.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.13', 'build' => '20261205.12', 'data' => '05/12/2026', 'hora' => '16:14',
                 'titulo' => 'Correções de UX Desktop/Mobile, z-index entre modais e formatação segura (Story 4.2)',
                 'destaque' => 'Badge e dropdown de notificações corrigidos no mobile; ERP.confirm/ERP.alert ficam acima de .fin-modal com focus trap e Escape seguros; ordem CSS ajustada com responsividade mobile de modais; tabela de categorias responsiva com estado vazio; brl() e dataBR() protegidos contra nulos/NaN e window.alert substituído por ERP.toast.',

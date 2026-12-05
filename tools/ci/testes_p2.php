@@ -178,5 +178,31 @@ ok(strpos($pdfSvc, 'finally') !== false && strpos($pdfSvc, '@unlink($arqSenha)')
 $xlsxSvc = (string) file_get_contents(__DIR__ . '/../../sistema/servicos/XlsxReaderService.php');
 ok(strpos($xlsxSvc, "conferirTamanho(\$zip, 'xl/workbook.xml',") !== false && strpos($xlsxSvc, 'MAX_BYTES_TOTAL') !== false, 'XlsxReader valida tamanho de workbook.xml e orcamento global anti-Zip Bomb');
 
+echo "== Story 5.1: lote protege investimento/ajuste, mes_label seguro e add_dias DateTimeImmutable\n";
+$cA51 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta A51', 'corrente', 1000]);
+$cB51 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta B51', 'corrente', 1000]);
+$inv51 = investimento_salvar(['nome' => 'CDB 51', 'produto' => 'cdb']);
+$lidInv51 = rf_aplicar($cA51, $inv51, 200, date('Y-m-d'), true);
+ok(lote_aplicar([$lidInv51], 'conta', $cB51) === 0, 'lote conta nao altera transferencia de aplicacao/resgate de investimento');
+reajustar_saldo($cA51, 1500, 'transacao', 'Reajuste 51');
+$lidAj51 = (int) q_val("SELECT id FROM lancamentos WHERE perfil_id = ? AND ajuste = 'saldo' ORDER BY id DESC LIMIT 1", [perfil_id()]);
+$catOut51 = q_insert('INSERT INTO categorias (perfil_id, nome, tipo) VALUES (?,?,?)', [perfil_id(), 'Cat Teste 51', 'receita']);
+ok(lote_aplicar([$lidAj51], 'categoria', '') === 0, 'lote categoria nao remove categoria de sistema de lancamento de ajuste');
+ok(lote_aplicar([$lidAj51], 'categoria', (string) $catOut51) === 0, 'lote categoria nao sobrescreve categoria de sistema de lancamento de ajuste');
+ok(mes_label('') === '' && mes_label('invalido') === 'invalido' && mes_label("2026-05\n") === "2026-05\n", 'mes_label nao gera warning em formato invalido e rejeita newline final');
+ok(add_dias('2018-02-17', 2) === '2018-02-19', 'add_dias atravessa transicao de horario de verao sem deslocamento');
+$lidTx51 = criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Tx externa 51', 'valor' => '15', 'data' => date('Y-m-d'), 'efetivado' => 1, 'conta_id' => $cA51])[0];
+db()->beginTransaction();
+$exclTx51 = lote_aplicar([$lidTx51], 'excluir');
+$emTx51 = db()->inTransaction();
+db()->commit();
+ok($exclTx51 === 1 && $emTx51 === true, 'lote_aplicar excluir e reentrante dentro de transacao externa ativa');
+$uOutro51 = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES ('Outro 51', 'outro51@t.local', 'x', 'editor', 1)");
+$perfilOutro51 = q_insert("INSERT INTO perfis (usuario_id, nome, tipo) VALUES (?, 'Outro 51', 'pessoal')", [$uOutro51]);
+$contaOutro51 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [$perfilOutro51, 'Conta Outro 51', 'corrente', 100]);
+$cartaoOutro51 = q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?)', [$perfilOutro51, 'Card Outro 51', 1000, 10, 20]);
+q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartaoOutro51, '2026-06', 100, '2026-06-20', $contaOutro51]);
+ok(cartao_tem_historico($cartaoOutro51) === false, 'cartao_tem_historico ignora cartao e faturas de outro perfil');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

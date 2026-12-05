@@ -38,11 +38,12 @@
 ## Ponto de Parada Atual
 
 - **Onda atual:** Onda 3 (`Epic 5` — Demais Achados, Endurecimento, Testes e Documentação)
-- **História atual:** `Story 5.1` (`médio`) — Domínio/Lote/Consultas/Datas/Docs (`LoteService` transação + travas investimento/ajuste, agrupamento cartão em `lancamentos.php` com `sql_sem_restante`, consistência `index.php` vs `cartoes.php` em cartões inativos, `contas.php` filtrando contas ativas no modal de transferência, `perfil_id` em queries auxiliares, `FormatoService` `DateTimeImmutable`/`mes_label`, e alinhamento de `DICIONARIO_DADOS.md`/`DOCUMENTACAO_TECNICA.md` com `DEC-002`).
-- **Branch da história:** `fix/o3-5-1-lote-agrupamento-auxiliares-docs` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **História atual:** `Story 5.2` (`médio`) — Resiliência de notificações/cron/push (`NotificacaoService`, `PushService`, `api_push.php`), validação HTTP 405 em `api_*.php` GET e `permissao_exigir_pagina()` para `PUT`/`PATCH`/`DELETE`, `logout.php` via POST+CSRF expirando `FINSESSID`, e endurecimento do `docker/apache-financeiro.conf`.
+- **Branch da história:** `fix/o3-5-2-cron-push-http405-logout-apache` (a criar a partir de `feat/revisao-ponta-a-ponta`).
 - **Onda 1 100% concluída (9 histórias + 4 retrospectivas + 15/15 suítes verdes + reconferência no `fin_app_dev`):**
   - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2` · `Story 3.1` (`v1.18.11`) · `Story 3.2` (`v1.18.12`) · `Retro Epic 3` · `Story 4.2` (`v1.18.13`) · `Retro Epic 4`.
-- **Próximo passo imediato:** Executar `Story 5.1` e `Story 5.2` + `Retro Epic 5` para encerrar a Onda 3 e avançar para a Onda 4 (validação módulo a módulo no `fin_app_dev`) e Onda 5 (revisão total final independente).
+- **Onda 3 em andamento:** `Story 5.1` (`v1.18.14`) concluída e integrada.
+- **Próximo passo imediato:** Executar `Story 5.2` + `Retro Epic 5` para encerrar a Onda 3 e avançar para a Onda 4 (validação módulo a módulo no `fin_app_dev`) e Onda 5 (revisão total final independente).
 
 ---
 
@@ -73,7 +74,7 @@
 
 ## Fila Detalhada — Onda 3 (Atual — `Epic 5`)
 
-- [ ] `Story 5.1` (`médio`) — Lote atômico + travas investimento/ajuste (`LoteService`), agrupamento cartão em `lancamentos.php` (`sql_sem_restante`), consistência `index.php` vs `cartoes.php` (cartões inativos) e `contas.php` (transferência só contas ativas), `perfil_id` em queries auxiliares (`contas.php`, `cartoes.php`, `CartaoService`, `lancamentos.php`), `FormatoService` (`DateTimeImmutable` em `add_dias`/`add_periodo` + validação `mes_label`), e atualização documental (`DICIONARIO_DADOS.md`, `DOCUMENTACAO_TECNICA.md` para `DEC-002`).
+- [x] `Story 5.1` (`médio`, `v1.18.14`) — Lote atômico + travas investimento/ajuste (`LoteService` + `AnexoService` pós-commit), agrupamento cartão em `lancamentos.php` (`sql_sem_restante`), `contas.php` (transferência só contas ativas), `perfil_id` em queries auxiliares (`contas.php`, `cartoes.php`, `CartaoService`, `lancamentos.php`), `FormatoService` (`DateTimeImmutable` em `add_dias`/`add_periodo` + validação `mes_label` `/D`), e atualização documental (`DICIONARIO_DADOS.md`, `DOCUMENTACAO_TECNICA.md` para `DEC-002`).
 - [ ] `Story 5.2` (`médio`) — Resiliência de notificações/cron (`INSERT IGNORE` ou tratamento de colisão em `notificacoes_sincronizar_itens()`, `try/catch` por usuário em `push_notificar_pendentes()`, limite de assinaturas push por usuário em `PushService`/`api_push.php`), validação HTTP 405 em endpoints `api_*.php` GET e `permissao_exigir_pagina()` para `PUT`/`PATCH`/`DELETE`, `logout.php` expirando `FINSESSID` + proteção CSRF via `POST`, `docker/apache-financeiro.conf` bloqueando `sistema/certs/` e `*.pem`, e endurecimento de `PUSH_HOSTS_PERMITIDOS`.
 - [ ] `Retro Epic 5` — Retrospectiva BMAD do Epic 5 e portão de saída da Onda 3.
 

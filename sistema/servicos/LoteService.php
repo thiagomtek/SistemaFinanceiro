@@ -31,8 +31,8 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             if ($cat && !$tipoCat) {
                 throw new InvalidArgumentException('Categoria inválida.');
             }
-            // categoria de receita so vai para receitas e a de despesa so para despesas (como no cadastro do lancamento); itens de fatura paga sao imutaveis
-            $n = q("UPDATE lancamentos SET categoria_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND tipo <> 'transferencia' AND fatura_id IS NULL AND $naoFaturaPaga"
+            // categoria de receita so vai para receitas e a de despesa so para despesas (como no cadastro do lancamento); itens de fatura paga e ajustes de sistema sao imutaveis
+            $n = q("UPDATE lancamentos SET categoria_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND tipo <> 'transferencia' AND fatura_id IS NULL AND ajuste IS NULL AND $naoFaturaPaga"
                 . ($tipoCat ? ' AND tipo = ?' : ''), array_merge([$cat], $base, $ids, $tipoCat ? [$tipoCat] : []))->rowCount();
             break;
         case 'conta':
@@ -40,15 +40,32 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             if (!pertence_ao_perfil('contas', $conta)) {
                 throw new InvalidArgumentException('Conta inválida.');
             }
-            // transferencias: so quando a nova conta difere do destino
-            $n = q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta], $base, $ids, [$conta]))->rowCount();
+            // transferencias: so quando a nova conta difere do destino e nao e aplicacao/resgate de investimento
+            $n = q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND investimento_id IS NULL AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta], $base, $ids, [$conta]))->rowCount();
             break;
         case 'excluir':
-            $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids)), 'id');
-            anexos_remover_arquivos($alvo);
-            $fimSeries = series_fixas_fim($alvo);
-            $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids))->rowCount() : 0;
-            series_fixas_encerrar_se_cortadas($fimSeries); // sem isso as ocorrencias do fim da serie voltariam sozinhas
+            $pdo = db();
+            $iniciou = !$pdo->inTransaction();
+            if ($iniciou) {
+                $pdo->beginTransaction();
+            }
+            $arquivosAnexos = [];
+            try {
+                $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids)), 'id');
+                $arquivosAnexos = anexos_arquivos_de_lancamentos($alvo);
+                $fimSeries = series_fixas_fim($alvo);
+                $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids))->rowCount() : 0;
+                series_fixas_encerrar_se_cortadas($fimSeries); // sem isso as ocorrencias do fim da serie voltariam sozinhas
+                if ($iniciou) {
+                    $pdo->commit();
+                }
+            } catch (Throwable $t) {
+                if ($iniciou && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $t;
+            }
+            anexos_apagar_arquivos_lista($arquivosAnexos);
             break;
         default:
             throw new InvalidArgumentException('Ação em lote inválida.');

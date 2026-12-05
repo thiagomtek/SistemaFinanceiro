@@ -2,7 +2,7 @@
 id: "5.1"
 epic: "epic-o3-demais-achados-endurecimento"
 title: "Lote atômico/travas, agrupamento cartão, consistência inativos, escopo perfil_id, FormatoService e documentação DEC-002"
-status: "ready"
+status: "done"
 severity: "médio"
 wave: "Onda 3"
 ---

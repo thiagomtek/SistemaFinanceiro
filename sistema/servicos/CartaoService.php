@@ -257,8 +257,9 @@ function fatura_status_visual(string $status): array
 /** Cartao com historico: ja tem compra com data ate hoje ou fatura paga. Nao pode ser excluido, so inativado. */
 function cartao_tem_historico(int $cartaoId): bool
 {
-    return (bool) q_val('SELECT COUNT(*) FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND data <= ?', [$cartaoId, perfil_id(), date('Y-m-d')])
-        || (bool) q_val('SELECT COUNT(*) FROM faturas WHERE cartao_id = ?', [$cartaoId]);
+    $pid = perfil_id();
+    return (bool) q_val('SELECT COUNT(*) FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND data <= ?', [$cartaoId, $pid, date('Y-m-d')])
+        || (bool) q_val('SELECT COUNT(*) FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND c.perfil_id = ?', [$cartaoId, $pid]);
 }
 
 /** Itens de fatura ainda a vencer (fatura nao paga com vencimento depois de hoje). @return array{ids: int[], total: float} */

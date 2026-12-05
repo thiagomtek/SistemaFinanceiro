@@ -103,15 +103,32 @@ function anexo_excluir(int $id): bool
     return true;
 }
 
+/** Lista os nomes de arquivo em disco dos anexos de lancamentos (util antes de DELETE com cascata). */
+function anexos_arquivos_de_lancamentos(array $lancamentoIds): array
+{
+    $ids = array_values(array_filter(array_map('intval', $lancamentoIds)));
+    if (!$ids) {
+        return [];
+    }
+    $marcas = implode(',', array_fill(0, count($ids), '?'));
+    return array_column(
+        q_all("SELECT arquivo FROM anexos WHERE perfil_id = ? AND lancamento_id IN ($marcas)", array_merge([perfil_id()], $ids)),
+        'arquivo'
+    );
+}
+
+/** Remove fisicamente arquivos de anexo ja coletados (chamar apos commit da transacao). */
+function anexos_apagar_arquivos_lista(array $arquivos): void
+{
+    foreach ($arquivos as $arq) {
+        if ($arq !== '') {
+            @unlink(anexos_dir() . '/' . $arq);
+        }
+    }
+}
+
 /** Apaga os arquivos dos anexos de lancamentos que serao excluidos (as linhas somem por cascata). */
 function anexos_remover_arquivos(array $lancamentoIds): void
 {
-    foreach (anexos_de_lancamentos($lancamentoIds) as $lista) {
-        foreach ($lista as $a) {
-            $r = anexo_dados((int) $a['id']);
-            if ($r) {
-                @unlink(anexos_dir() . '/' . $r['arquivo']);
-            }
-        }
-    }
+    anexos_apagar_arquivos_lista(anexos_arquivos_de_lancamentos($lancamentoIds));
 }
