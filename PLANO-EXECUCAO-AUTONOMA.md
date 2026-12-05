@@ -29,21 +29,23 @@
 | **Onda 0** | Entender sistema, montar dev isolado, diagnóstico 5 áreas, revalidação, `COBERTURA.md`, `DECISOES-AGENTES.md` e backlog BMAD | `concluida` |
 | **Onda 1** | Correções confirmadas (críticos, altos e médios de impacto direto) — Epics 1, 2, 3 e 4 | `concluida` |
 | **Onda 2** | Itens que dependiam de decisão (todos resolvidos na Onda 0: 4 bugs confirmados movidos para Onda 1, 2 regras confirmadas, 1 estacionado) | `dispensada` |
-| **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `em_andamento` |
-| **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `pendente` |
+| **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `concluida` |
+| **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `em_andamento` |
 | **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `pendente` |
 
 ---
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 3 (`Epic 5` — Demais Achados, Endurecimento, Testes e Documentação)
-- **História atual:** `Story 5.2` (`médio`) — Resiliência de notificações/cron/push (`NotificacaoService`, `PushService`, `api_push.php`), validação HTTP 405 em `api_*.php` GET e `permissao_exigir_pagina()` para `PUT`/`PATCH`/`DELETE`, `logout.php` via POST+CSRF expirando `FINSESSID`, e endurecimento do `docker/apache-financeiro.conf`.
-- **Branch da história:** `fix/o3-5-2-cron-push-http405-logout-apache` (a criar a partir de `feat/revisao-ponta-a-ponta`).
-- **Onda 1 100% concluída (9 histórias + 4 retrospectivas + 15/15 suítes verdes + reconferência no `fin_app_dev`):**
-  - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2` · `Story 3.1` (`v1.18.11`) · `Story 3.2` (`v1.18.12`) · `Retro Epic 3` · `Story 4.2` (`v1.18.13`) · `Retro Epic 4`.
-- **Onda 3 em andamento:** `Story 5.1` (`v1.18.14`) concluída e integrada.
-- **Próximo passo imediato:** Executar `Story 5.2` + `Retro Epic 5` para encerrar a Onda 3 e avançar para a Onda 4 (validação módulo a módulo no `fin_app_dev`) e Onda 5 (revisão total final independente).
+- **Onda atual:** Onda 4 (`Epic 6` — Validação Módulo a Módulo no ambiente dev isolado `fin_app_dev` + `fin_db_dev`)
+- **História atual:** Validação autenticada fim a fim (HTTP + MariaDB 10.5) cobrindo todas as telas, APIs, crons e perfis (`qa.revisao@teste.local` editor + `qa.leitor@teste.local` leitor) e atualização de `COBERTURA.md` para `testado`.
+- **Branch atual:** `feat/revisao-ponta-a-ponta` (`v1.18.15`).
+- **Ondas concluídas:**
+  - **Onda 0:** Diagnóstico 5 áreas, revalidação (`DEC-001`..`DEC-007`), `COBERTURA.md`, backlog BMAD.
+  - **Onda 1 (9 histórias + 4 retros):** `1.1` (`v1.18.5`) · `4.1` (`v1.18.6`) · `1.2` (`v1.18.7`) · `1.3` (`v1.18.8`) · `2.1` (`v1.18.9`) · `2.2` (`v1.18.10`) · `3.1` (`v1.18.11`) · `3.2` (`v1.18.12`) · `4.2` (`v1.18.13`).
+  - **Onda 2:** Dispensada (todas as pendências resolvidas/estacionadas na Onda 0).
+  - **Onda 3 (2 histórias + Retro Epic 5):** `5.1` (`v1.18.14`) · `5.2` (`v1.18.15`).
+- **Próximo passo imediato:** Executar a bateria completa da Onda 4 contra `http://127.0.0.1:8098` (`fin_app_dev`) + `fin_db_dev`, atualizar `COBERTURA.md`, corrigir via história BMAD qualquer bug confirmado encontrado, fazer Retro Epic 6 e avançar para a Onda 5 (revisão total final independente).
 
 ---
 
@@ -75,8 +77,18 @@
 ## Fila Detalhada — Onda 3 (Atual — `Epic 5`)
 
 - [x] `Story 5.1` (`médio`, `v1.18.14`) — Lote atômico + travas investimento/ajuste (`LoteService` + `AnexoService` pós-commit), agrupamento cartão em `lancamentos.php` (`sql_sem_restante`), `contas.php` (transferência só contas ativas), `perfil_id` em queries auxiliares (`contas.php`, `cartoes.php`, `CartaoService`, `lancamentos.php`), `FormatoService` (`DateTimeImmutable` em `add_dias`/`add_periodo` + validação `mes_label` `/D`), e atualização documental (`DICIONARIO_DADOS.md`, `DOCUMENTACAO_TECNICA.md` para `DEC-002`).
-- [ ] `Story 5.2` (`médio`) — Resiliência de notificações/cron (`INSERT IGNORE` ou tratamento de colisão em `notificacoes_sincronizar_itens()`, `try/catch` por usuário em `push_notificar_pendentes()`, limite de assinaturas push por usuário em `PushService`/`api_push.php`), validação HTTP 405 em endpoints `api_*.php` GET e `permissao_exigir_pagina()` para `PUT`/`PATCH`/`DELETE`, `logout.php` expirando `FINSESSID` + proteção CSRF via `POST`, `docker/apache-financeiro.conf` bloqueando `sistema/certs/` e `*.pem`, e endurecimento de `PUSH_HOSTS_PERMITIDOS`.
-- [ ] `Retro Epic 5` — Retrospectiva BMAD do Epic 5 e portão de saída da Onda 3.
+- [x] `Story 5.2` (`médio`, `v1.18.15`) — Resiliência de notificações/cron/push (`NotificacaoService`, `PushService`, `api_push.php`), validação HTTP 405 + `Allow:` em 7 endpoints `api_*.php`, `permissao_exigir_pagina()` para `PUT`/`PATCH`/`DELETE`, `logout.php` POST+CSRF expirando cookies sem 419 em sessão expirada, e `docker/apache-financeiro.conf` bloqueando `sistema/certs/` e chaves/certificados.
+- [x] `Retro Epic 5` — Retrospectiva BMAD (`epic-o3-demais-achados-endurecimento-retrospective.md`, ACEITO) e portão de saída da Onda 3.
+
+---
+
+## Fila Detalhada — Onda 4 (Atual — `Epic 6`: Validação Módulo a Módulo)
+
+- [ ] Validar 100% das telas autenticadas e públicas em `fin_app_dev` (`http://127.0.0.1:8098`) com `qa.revisao@teste.local` (editor) e `qa.leitor@teste.local` (leitor) — status HTTP, ausência de PHP Notice/Warning/Fatal nos logs do container, e bloqueios RBAC.
+- [ ] Validar 100% dos endpoints `api_*.php` (GET/POST/PUT/DELETE, HTTP 405 + `Allow`, CSRF 403, 401 sem sessão, respostas JSON válidas).
+- [ ] Validar fluxos financeiros completos no MariaDB 10.5 (`fin_db_dev`) para `qa.revisao`: contas, lançamentos (receita/despesa/transferência/lote/reajuste/anexo), cartões/fatura (compra/pagamento/reabertura/bloqueio em fatura paga), investimentos RF (aplicação/prévia/resgate/painel), projeção, cenário/risco, perfil, logout POST+CSRF e isolamento total em relação ao perfil 1.
+- [ ] Validar `cron_notificacoes.php` (isolado, sem VAPID) e checar integridade de `COBERTURA.md` (`testado`).
+- [ ] `Retro Epic 6` — Portão de saída da Onda 4 e preparação da Onda 5.
 
 ---
 
