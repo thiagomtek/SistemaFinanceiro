@@ -41,13 +41,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('UPDATE contas SET ativa = 1 - ativa WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
             flash('Situação da conta alterada.');
         } elseif ($acao === 'excluir' && pertence_ao_perfil('contas', $id)) {
-            $usos = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE conta_id = ? OR conta_destino_id = ?', [$id, $id])
-                + (int) q_val('SELECT COUNT(*) FROM faturas WHERE conta_id = ?', [$id]);
+            $pid = perfil_id();
+            $usos = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ? AND (conta_id = ? OR conta_destino_id = ?)', [$pid, $id, $id])
+                + (int) q_val('SELECT COUNT(*) FROM faturas f JOIN contas c ON c.id = f.conta_id WHERE f.conta_id = ? AND c.perfil_id = ?', [$id, $pid]);
             if ($usos > 0) {
                 throw new InvalidArgumentException("Esta conta possui $usos lançamento(s) e não pode ser excluída. Inative-a para ocultá-la.");
             }
-            q('UPDATE cartoes SET conta_pagamento_id = NULL WHERE conta_pagamento_id = ?', [$id]);
-            q('DELETE FROM contas WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+            q('UPDATE cartoes SET conta_pagamento_id = NULL WHERE conta_pagamento_id = ? AND perfil_id = ?', [$id, $pid]);
+            q('DELETE FROM contas WHERE id = ? AND perfil_id = ?', [$id, $pid]);
             flash('Conta excluída.');
         }
     } catch (InvalidArgumentException $e) {
@@ -131,8 +132,8 @@ endforeach; ?>
     <?= csrf_field() ?><input type="hidden" name="acao" value="transferir">
     <div class="modal-header"><h4 class="modal-title"><i class="fa fa-exchange"></i> Transferência entre contas</h4><button type="button" class="close" data-fechar>&times;</button></div>
     <div class="modal-body"><div class="form-grid">
-      <div class="form-group"><label>Conta de origem</label><select class="form-control" name="conta_origem" required><option value="">Selecione…</option><?= opcoes($contas) ?></select></div>
-      <div class="form-group"><label>Conta de destino</label><select class="form-control" name="conta_destino" required><option value="">Selecione…</option><?= opcoes($contas) ?></select></div>
+      <div class="form-group"><label>Conta de origem</label><select class="form-control" name="conta_origem" required><option value="">Selecione…</option><?= opcoes($contasAtivos) ?></select></div>
+      <div class="form-group"><label>Conta de destino</label><select class="form-control" name="conta_destino" required><option value="">Selecione…</option><?= opcoes($contasAtivos) ?></select></div>
       <div class="form-group"><label>Valor</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="valor" inputmode="decimal" required placeholder="0,00"></div></div>
       <div class="form-group"><label>Data</label><input class="form-control" type="date" name="data" required></div>
       <div class="form-group span-2"><label>Descrição (opcional)</label><input class="form-control" name="descricao" maxlength="160" placeholder="Transferência entre contas"></div>

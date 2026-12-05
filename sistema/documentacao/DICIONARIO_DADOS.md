@@ -263,7 +263,7 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 
 ### 3.3 `lancamentos`
 
-- **Papel de escopo:** Escopo direto por `perfil_id`. Tabela central de receitas, despesas e transferências; `valor` é sempre positivo (o sentido vem de `tipo`). Compras no cartão usam `cartao_id` e mantêm `conta_id` nulo.
+- **Papel de escopo:** Escopo direto por `perfil_id`. Tabela central de receitas, despesas e transferências; `valor` é normalmente positivo (o sentido vem de `tipo`), admitindo valores negativos em despesas de cartão para créditos/estornos importados de fatura e reajustes negativos de fatura (`ajuste = 'fatura'`, RN-12 / DEC-002). Compras no cartão usam `cartao_id` e mantêm `conta_id` nulo.
 - **Engine / Charset:** `InnoDB` / `utf8mb4`
 
 | Coluna | Tipo | Nulo | Default | Comentário / Observação |
@@ -272,7 +272,7 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 | `perfil_id` | `INT UNSIGNED` | `NOT NULL` | — | Perfil proprietário |
 | `tipo` | `ENUM('receita','despesa','transferencia')` | `NOT NULL` | — | Sentido da movimentação |
 | `descricao` | `VARCHAR(160)` | `NOT NULL` | — | Descrição do lançamento |
-| `valor` | `DECIMAL(14,2)` | `NOT NULL` | — | Valor sempre positivo |
+| `valor` | `DECIMAL(14,2)` | `NOT NULL` | — | Valor normalmente positivo (pode ser negativo em despesas de cartão para créditos/estornos de fatura e reajustes negativos de fatura) |
 | `data` | `DATE` | `NOT NULL` | — | Data do lançamento |
 | `efetivado` | `TINYINT(1)` | `NOT NULL` | `0` | `1` = efetivado/pago, `0` = pendente |
 | `conta_id` | `INT UNSIGNED` | `NULL` | `NULL` | Conta afetada (origem na transferência; nulo em compra no cartão) |

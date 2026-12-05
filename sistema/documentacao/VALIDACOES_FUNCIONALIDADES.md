@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.14 — Lote atômico/travas, agrupamento de cartão, escopo `perfil_id`, `FormatoService` e documentação (Story 5.1) (build 20261205.13) — 05/12/2026 16:20
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/LoteService.php`, `sistema/servicos/AnexoService.php`, `sistema/servicos/CartaoService.php`, `sistema/servicos/FormatoService.php`, `sistema/lancamentos.php`, `sistema/contas.php`, `sistema/cartoes.php`, `sistema/documentacao/DOCUMENTACAO_TECNICA.md`, `sistema/documentacao/DICIONARIO_DADOS.md`, `tools/ci/testes_p2.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas as falhas antes da correção em `tools/ci/testes_p2.php` (seção Story 5.1).
+- Revisão independente identificou 1 achado médio (remoção física de anexos antes do `commit()` em `lote_aplicar('excluir')`) e 4 baixos (faturas vencidas de cartões inativos no Dashboard, `/D` em `mes_label()`, query redundante em `contas.php` e 3 cenários extras de teste), todos corrigidos antes da integração.
+- `bash tools/ci/validar_repositorio.sh`, `bash tools/ci/validar_js_embutido.sh`, `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` e 15/15 `tools/ci/testes_*.php` (com `testes_p2.php` sob `E_ALL`) verdes.
+
+---
+
 ## v1.18.13 — UX Desktop/Mobile, `z-index`/focus trap, ordem CSS, `categorias.php` e JS seguro (Story 4.2) (build 20261205.12) — 05/12/2026 16:14
 
 **Status: validada.**

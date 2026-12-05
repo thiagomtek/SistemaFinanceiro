@@ -43,7 +43,7 @@ Nota (`AD-1`): os serviços em `sistema/servicos/*Service.php` devem seguir o pa
 
 Consulte o [DICIONARIO_DADOS.md](DICIONARIO_DADOS.md) para o detalhamento completo das 21 tabelas, colunas, tipos, nulabilidade, defaults, chaves/índices, chaves estrangeiras e escopo por `perfil_id`.
 
-`usuarios` → `perfis` (interno, um por usuário; sem PF/PJ na interface) → `contas`, `categorias` (com `pai_id`), `cartoes` → `faturas`, `lancamentos` (tipo receita/despesa/transferencia, `valor` sempre positivo), `investimentos` → `investimento_movs`, `importacoes`.
+`usuarios` → `perfis` (interno, um por usuário; sem PF/PJ na interface) → `contas`, `categorias` (com `pai_id`), `cartoes` → `faturas`, `lancamentos` (tipo receita/despesa/transferencia, `valor` positivo em geral; negativo permitido apenas para créditos/estornos de fatura e reajuste negativo de fatura conforme `RN-12`/`D-05`), `investimentos` → `investimento_movs`, `importacoes`.
 
 Regras principais: compra no cartão não mexe no saldo e entra na fatura (`fatura_mes` = mês do vencimento) conforme o fechamento; pagar a fatura cria uma despesa na conta (`lancamentos.fatura_id`); a importação gera `hash_unico` por linha para não duplicar.
 

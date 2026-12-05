@@ -125,7 +125,8 @@ function mes_valido($v, string $padrao, array $extras = []): string
 
 function add_dias(string $iso, int $n): string
 {
-    return date('Y-m-d', strtotime(($n >= 0 ? '+' : '') . $n . ' day', strtotime($iso)));
+    $d = new DateTimeImmutable($iso);
+    return $d->modify(($n >= 0 ? '+' : '') . $n . ' day')->format('Y-m-d');
 }
 
 /** Aceita DD/MM/AAAA, AAAA-MM-DD ou serial do Excel. Retorna AAAA-MM-DD ou null. */
@@ -162,9 +163,9 @@ function add_periodo(string $iso, int $n, string $unidade): string
 {
     switch ($unidade) {
         case 'dia':
-            return date('Y-m-d', strtotime(($n >= 0 ? '+' : '') . $n . ' day', strtotime($iso)));
+            return add_dias($iso, $n);
         case 'semana':
-            return date('Y-m-d', strtotime(($n >= 0 ? '+' : '') . ($n * 7) . ' day', strtotime($iso)));
+            return add_dias($iso, $n * 7);
         case 'ano':
             return add_meses($iso, 12 * $n);
         default:
@@ -175,8 +176,10 @@ function add_periodo(string $iso, int $n, string $unidade): string
 function mes_label(string $ym): string
 {
     static $n = ['', 'jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-    [$a, $m] = explode('-', $ym);
-    return $n[(int) $m] . '/' . substr($a, 2);
+    if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/D', $ym, $m)) {
+        return $ym;
+    }
+    return $n[(int) $m[2]] . '/' . substr($m[1], 2);
 }
 
 function norm_texto(string $s): string
