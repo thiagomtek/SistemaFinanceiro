@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: bash tools/ci/validar_repositorio.sh
+      - run: bash tools/ci/validar_js_embutido.sh
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh
       # Regras de negocio e importacao contra SQLite em memoria (planilha opcional: o teste pula se nao existir)
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php
