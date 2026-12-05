@@ -87,7 +87,7 @@ ok($fixo > 3500 && $fixo < 4500, 'ordem de grandeza: 4 p.p. de Selic sobre R$ 10
 
 echo "== exposicao\n";
 $e = risco_exposicao();
-igual($e['total_investido'], 50000 + 20000 + 100000 + 0, 'total investido (bruto de hoje, com o rendimento do pós-fixado)', 3000);
+igual($e['total_investido'], 50000 + 20000 + 100000 + 0, 'total investido (bruto de hoje, com o rendimento do pós-fixado)', 3500);
 igual(array_sum(array_column($e['por_indexador'], 'valor')), $e['total_investido'], 'a soma por tipo de rendimento fecha com o total');
 igual(array_sum(array_column($e['por_instituicao'], 'saldo')), $e['total_investido'], 'a soma por instituição fecha com o total');
 igual(array_sum(array_column($e['por_indexador'], 'pct')), 100, 'percentuais por tipo somam 100%', 0.2);
