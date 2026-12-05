@@ -120,6 +120,9 @@ function criar_lancamento_ids(array $d): array
     if ($rep === 'parcelado' && $qtd > 1) {
         $centavos = (int) round($valor * 100);
         $base = intdiv($centavos, $qtd);
+        if ($base <= 0) {
+            throw new InvalidArgumentException('O valor total é pequeno demais para dividir em ' . $qtd . ' parcelas.');
+        }
         $resto = $centavos - $base * $qtd;
         foreach ($valores as $i => $_) {
             $valores[$i] = ($base + ($i === 0 ? $resto : 0)) / 100;
@@ -129,14 +132,29 @@ function criar_lancamento_ids(array $d): array
     if ((int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ?', [perfil_id()]) + $qtd > LANCAMENTOS_MAX_POR_PERFIL) {
         throw new InvalidArgumentException('Limite de ' . number_format(LANCAMENTOS_MAX_POR_PERFIL, 0, ',', '.') . ' lançamentos atingido. Exclua lançamentos antigos para criar novos.');
     }
+    $faturaBase = $cartaoRow ? ($faturaManual ?: fatura_mes_da_compra($cartaoRow, $data)) : null;
+    $offsetMesManual = 0;
+    if ($cartaoRow && $faturaManual !== null && ($periodo === 'dia' || $periodo === 'semana')) {
+        $calcIni = fatura_mes_da_compra($cartaoRow, $data);
+        $offsetMesManual = ((int) substr($faturaManual, 0, 4) - (int) substr($calcIni, 0, 4)) * 12
+            + ((int) substr($faturaManual, 5, 2) - (int) substr($calcIni, 5, 2));
+    }
     $pdo = db();
     $pdo->beginTransaction();
     try {
         for ($i = 0; $i < $qtd; $i++) {
             $dt = add_periodo($data, $i, $periodo);
-            $faturaMesI = $cartaoRow
-                ? ($faturaManual ? substr(add_meses($faturaManual . '-01', $i), 0, 7) : fatura_mes_da_compra($cartaoRow, $dt))
-                : null;
+            $faturaMesI = null;
+            if ($cartaoRow) {
+                if ($periodo === 'mes') {
+                    $faturaMesI = substr(add_meses($faturaBase . '-01', $i), 0, 7);
+                } elseif ($periodo === 'ano') {
+                    $faturaMesI = substr(add_meses($faturaBase . '-01', $i * 12), 0, 7);
+                } else {
+                    $calcI = fatura_mes_da_compra($cartaoRow, $dt);
+                    $faturaMesI = $offsetMesManual !== 0 ? substr(add_meses($calcI . '-01', $offsetMesManual), 0, 7) : $calcI;
+                }
+            }
             if ($cartaoRow && $faturaMesI !== null && fatura_esta_paga($cartao, $faturaMesI)) {
                 throw new InvalidArgumentException('A fatura de ' . mes_label($faturaMesI) . ' já está paga. Reabra-a antes de lançar compras nela.');
             }
@@ -201,8 +219,28 @@ function recorrencias_gerar(int $meses): int
         [$pid, $limite]
     ) as $g) {
         $ult = q_one('SELECT * FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? ORDER BY data DESC, id DESC LIMIT 1', [$pid, $g['grupo_id']]);
+        if (!$ult) {
+            continue;
+        }
         $periodo = in_array($ult['periodo'], ['dia', 'semana', 'mes', 'ano'], true) ? $ult['periodo'] : 'mes';
-        $cartao = $ult['cartao_id'] ? q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$ult['cartao_id'], $pid]) : null;
+        $cartao = null;
+        if (!empty($ult['cartao_id'])) {
+            $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ? AND ativo = 1', [$ult['cartao_id'], $pid]);
+            if (!$cartao) {
+                continue;
+            }
+        }
+        if (!empty($ult['conta_id']) && !q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$ult['conta_id'], $pid])) {
+            continue;
+        }
+        if (!empty($ult['conta_destino_id']) && !q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$ult['conta_destino_id'], $pid])) {
+            continue;
+        }
+        $faturaBaseRec = null;
+        if ($cartao && ($periodo === 'mes' || $periodo === 'ano')) {
+            $primFat = q_val('SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? ORDER BY data ASC, id ASC LIMIT 1', [$pid, $g['grupo_id']]);
+            $faturaBaseRec = $primFat ? (string) $primFat : fatura_mes_da_compra($cartao, $g['ini']);
+        }
         // datas ancoradas na primeira ocorrencia (31/01 -> 28/02 -> 31/03, sem "escorregar")
         $k = 0;
         while ($k < 5000 && add_periodo($g['ini'], $k, $periodo) <= $g['fim']) {
@@ -210,11 +248,21 @@ function recorrencias_gerar(int $meses): int
         }
         $n = 0;
         while ($n < RECORRENCIA_MAX_POR_SERIE) {
-            $dt = add_periodo($g['ini'], $k++, $periodo);
+            $idxRec = $k++;
+            $dt = add_periodo($g['ini'], $idxRec, $periodo);
             if ($dt > $limite) {
                 break;
             }
-            $faturaMes = $cartao ? fatura_mes_da_compra($cartao, $dt) : null;
+            $faturaMes = null;
+            if ($cartao) {
+                if ($periodo === 'mes') {
+                    $faturaMes = substr(add_meses($faturaBaseRec . '-01', $idxRec), 0, 7);
+                } elseif ($periodo === 'ano') {
+                    $faturaMes = substr(add_meses($faturaBaseRec . '-01', $idxRec * 12), 0, 7);
+                } else {
+                    $faturaMes = fatura_mes_da_compra($cartao, $dt);
+                }
+            }
             if ($cartao && $faturaMes !== null && fatura_esta_paga((int) $ult['cartao_id'], $faturaMes)) {
                 $n++;
                 continue;
@@ -291,25 +339,47 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
     }
     $pid = perfil_id();
     $naoFaturaPaga = 'NOT (cartao_id IS NOT NULL AND EXISTS (SELECT 1 FROM faturas f WHERE f.cartao_id = lancamentos.cartao_id AND f.mes = lancamentos.fatura_mes))';
-    if ($l['grupo_id'] && in_array($escopo, ['futuras', 'todas'], true)) {
-        if ($escopo === 'todas') {
-            $where = "perfil_id = ? AND grupo_id = ? AND $naoFaturaPaga";
-            $par = [$pid, $l['grupo_id']];
-        } else {
-            // este (confirmado ou nao) + os seguintes ainda nao confirmados; itens de fatura paga nunca sao apagados
-            $where = "perfil_id = ? AND grupo_id = ? AND ((id = ?) OR (data >= ? AND efetivado = 0)) AND $naoFaturaPaga";
-            $par = [$pid, $l['grupo_id'], $id, $l['data']];
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        if ($l['grupo_id'] && in_array($escopo, ['futuras', 'todas'], true)) {
+            if ($escopo === 'todas') {
+                $where = "perfil_id = ? AND grupo_id = ? AND $naoFaturaPaga";
+                $par = [$pid, $l['grupo_id']];
+            } else {
+                // este (confirmado ou nao) + os seguintes ainda nao confirmados; itens de fatura paga nunca sao apagados
+                $where = "perfil_id = ? AND grupo_id = ? AND ((id = ?) OR (data >= ? AND efetivado = 0)) AND $naoFaturaPaga";
+                $par = [$pid, $l['grupo_id'], $id, $l['data']];
+            }
+            $idsDel = array_column(q_all("SELECT id FROM lancamentos WHERE $where", $par), 'id');
+            anexos_remover_arquivos($idsDel);
+            $n = q("DELETE FROM lancamentos WHERE $where", $par)->rowCount();
+            if ($l['recorrencia'] === 'fixa' && in_array($escopo, ['futuras', 'todas'], true)) {
+                // a serie terminou aqui: o que sobrou (passado/confirmado ou fatura paga) nao deve ser estendido de novo
+                q("UPDATE lancamentos SET recorrencia = NULL WHERE perfil_id = ? AND grupo_id = ?", [$pid, $l['grupo_id']]);
+            }
+            if ($iniciou) {
+                $pdo->commit();
+            }
+            return $n;
         }
-        anexos_remover_arquivos(array_column(q_all("SELECT id FROM lancamentos WHERE $where", $par), 'id'));
-        $n = q("DELETE FROM lancamentos WHERE $where", $par)->rowCount();
-        if ($l['recorrencia'] === 'fixa' && $escopo === 'futuras') {
-            // a serie terminou aqui: o que sobrou (passado/confirmado) nao deve ser estendido de novo
-            q("UPDATE lancamentos SET recorrencia = NULL WHERE perfil_id = ? AND grupo_id = ?", [$pid, $l['grupo_id']]);
+        $fimSeries = series_fixas_fim([$id]);
+        anexos_remover_arquivos([$id]);
+        $n = q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$id, $pid])->rowCount();
+        series_fixas_encerrar_se_cortadas($fimSeries);
+        if ($iniciou) {
+            $pdo->commit();
         }
         return $n;
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
-    anexos_remover_arquivos([$id]);
-    return q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$id, $pid])->rowCount();
 }
 
 /**

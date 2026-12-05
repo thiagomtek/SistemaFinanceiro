@@ -259,21 +259,76 @@ function cartao_itens_a_vencer(int $cartaoId): array
     return ['ids' => $ids, 'total' => round($total, 2)];
 }
 
-/** Inativa o cartao e exclui os itens ainda a vencer. @return int itens excluidos */
+/** Atualiza cadastro do cartao; reclassifica compras abertas apenas se fechamento/vencimento mudarem, nunca movendo para fatura paga. */
+function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $venc, ?int $conta): bool
+{
+    $pid = perfil_id();
+    $antes = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, $pid]);
+    if (!$antes) {
+        throw new InvalidArgumentException('Cartão inválido.');
+    }
+    $mudouCiclo = ((int) $antes['dia_fechamento'] !== $fech) || ((int) $antes['dia_vencimento'] !== $venc);
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        q(
+            'UPDATE cartoes SET nome=?, limite=?, dia_fechamento=?, dia_vencimento=?, conta_pagamento_id=? WHERE id=? AND perfil_id=?',
+            [$nome, $limite, $fech, $venc, $conta, $id, $pid]
+        );
+        if ($mudouCiclo) {
+            $c = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, $pid]);
+            $pagas = array_column(q_all('SELECT f.mes FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND c.perfil_id = ?', [$id, $pid]), 'mes');
+            foreach (q_all('SELECT id, data, fatura_mes FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IS NULL AND importacao_id IS NULL', [$id, $pid]) as $l) {
+                if (in_array($l['fatura_mes'], $pagas, true)) {
+                    continue;
+                }
+                $novoMes = fatura_mes_da_compra($c, $l['data']);
+                if ($novoMes === $l['fatura_mes'] || in_array($novoMes, $pagas, true)) {
+                    continue;
+                }
+                q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $l['id'], $pid]);
+            }
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
+    }
+    return $mudouCiclo;
+}
+
+/** Inativa o cartao, encerra suas series fixas e exclui os itens ainda a vencer. @return int itens excluidos */
 function cartao_inativar(int $cartaoId): int
 {
+    $pid = perfil_id();
     $it = cartao_itens_a_vencer($cartaoId);
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         if ($it['ids']) {
             anexos_remover_arquivos($it['ids']);
-            q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($it['ids']), '?')) . ')', array_merge([perfil_id()], $it['ids']));
+            q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($it['ids']), '?')) . ')', array_merge([$pid], $it['ids']));
         }
-        q('UPDATE cartoes SET ativo = 0 WHERE id = ? AND perfil_id = ?', [$cartaoId, perfil_id()]);
-        $pdo->commit();
+        // Encerra series fixas do cartao para que recorrencias_estender() nao recrie cobrancas futuras
+        q("UPDATE lancamentos SET recorrencia = NULL WHERE perfil_id = ? AND cartao_id = ? AND recorrencia = 'fixa'", [$pid, $cartaoId]);
+        q('UPDATE cartoes SET ativo = 0 WHERE id = ? AND perfil_id = ?', [$cartaoId, $pid]);
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return count($it['ids']);

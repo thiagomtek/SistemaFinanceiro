@@ -22,18 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Já existe um cartão com esse nome.');
             }
             if ($id && pertence_ao_perfil('cartoes', $id)) {
-                q('UPDATE cartoes SET nome=?, limite=?, dia_fechamento=?, dia_vencimento=?, conta_pagamento_id=? WHERE id=? AND perfil_id=?', [$nome, $limite, $fech, $venc, $conta, $id, perfil_id()]);
-                // reclassifica as compras comuns ainda em aberto conforme o novo fechamento/vencimento.
-                // Reajustes e itens de fatura importados mantem o mes da fatura em que foram lancados.
-                $c = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
-                $pagas = array_column(q_all('SELECT mes FROM faturas WHERE cartao_id = ?', [$id]), 'mes');
-                foreach (q_all('SELECT id, data, fatura_mes FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IS NULL AND importacao_id IS NULL', [$id, perfil_id()]) as $l) {
-                    if (in_array($l['fatura_mes'], $pagas, true)) {
-                        continue;
-                    }
-                    q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [fatura_mes_da_compra($c, $l['data']), $l['id'], perfil_id()]);
-                }
-                flash('Cartão atualizado. Compras comuns de faturas em aberto foram reclassificadas.');
+                $reclassificou = cartao_atualizar($id, $nome, $limite, $fech, $venc, $conta);
+                flash($reclassificou
+                    ? 'Cartão atualizado. Compras comuns de faturas em aberto foram reclassificadas.'
+                    : 'Cartão atualizado.');
             } else {
                 limite_entidade_exigir('cartoes', 'cartões');
                 q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento, conta_pagamento_id) VALUES (?,?,?,?,?,?)', [perfil_id(), $nome, $limite, $fech, $venc, $conta]);
