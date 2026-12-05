@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.8', 'build' => '20261205.7', 'data' => '05/12/2026', 'hora' => '15:44',
+                'titulo' => 'Fatura negativa, consistência de saldo previsto, ajustes atômicos e pagamento robusto (Story 1.3)',
+                'destaque' => 'Faturas com saldo negativo (estornos maiores que compras) não somam mais saldo fictício na conta nem travam como vencidas; saldo previsto de contas e por dia agora batem mesmo com efetivados futuros; saldos normalizam centavos (sem -R$ 0,00); ajustes rodam em transação e pagar_fatura valida data/conta ativa e concorrência.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Fatura negativa e consistência de saldos', 'descricao' => 'Faturas abertas com total <= 0 não são descontadas/creditadas em contas, não ficam presas como fatura corrente e não exibem botão Pagar; saldos_previstos_por_conta() usa a mesma fórmula de saldo_previsto_por_dia() com efetivados futuros; arredondar_moeda() elimina -R$ 0,00.'),
+                        array('titulo' => 'Ajustes atômicos e pagar_fatura() endurecido', 'descricao' => 'reajustar_saldo() e ajustar_fatura() rodam em transação reentrante removendo reajustes duplicados; pagar_fatura() valida data via parse_data(), exige conta ativa e converte colisão concorrente em mensagem amigável.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.7', 'build' => '20261205.6', 'data' => '05/12/2026', 'hora' => '15:39',
                 'titulo' => 'Parcelamento e recorrências em cartão sem duplicar fatura e edição segura de cartão (Story 1.2)',
                 'destaque' => 'Parcelamentos e séries fixas mensais/anuais no cartão agora avançam em faturas consecutivas mesmo em viradas de mês (28–31); inativar cartão/conta encerra séries fixas; editar cartão só reclassifica compras quando o ciclo muda e nunca move itens para fatura já paga.',

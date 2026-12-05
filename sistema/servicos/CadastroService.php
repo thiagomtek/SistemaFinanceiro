@@ -81,6 +81,13 @@ function aplicar_efeito_contas(array &$saldos, array $linhas): void
     }
 }
 
+/** Arredonda valor monetario em 2 casas e normaliza -0.0 para 0.0. */
+function arredondar_moeda(float $v): float
+{
+    $r = round($v, 2);
+    return $r == 0.0 ? 0.0 : $r;
+}
+
 /** Saldo atual (so efetivados) por conta: [conta_id => saldo]. */
 function saldos_por_conta(): array
 {
@@ -94,6 +101,9 @@ function saldos_por_conta(): array
          WHERE perfil_id = ? AND efetivado = 1 AND conta_id IS NOT NULL GROUP BY tipo, conta_id, conta_destino_id, sentido_invest',
         [$pid]
     ));
+    foreach ($saldos as $id => $s) {
+        $saldos[$id] = arredondar_moeda($s);
+    }
     return $saldos;
 }
 
@@ -106,22 +116,26 @@ function saldo_total_contas(): float
             $total += $s;
         }
     }
-    return $total;
+    return arredondar_moeda($total);
 }
 
 /**
- * Saldo previsto por conta (RN-02): saldo atual + lancamentos pendentes das contas + faturas de cartao em aberto
- * (debitadas da conta pagadora) com vencimento ate $ate (padrao: ultimo dia do mes corrente). Atrasados entram.
+ * Saldo previsto por conta (RN-02): saldo inicial + lancamentos (efetivados e pendentes) ate $ate + faturas de cartao
+ * em aberto com valor positivo (debitadas da conta pagadora) com vencimento ate $ate (padrao: ultimo dia do mes corrente).
+ * Alinhado a saldo_previsto_por_dia() para garantir consistencia com efetivados futuros.
  * @return array<int,float> conta_id => saldo previsto
  */
 function saldos_previstos_por_conta(?string $ate = null): array
 {
     $ate = $ate ?: date('Y-m-t');
     $pid = perfil_id();
-    $prev = saldos_por_conta();
+    $prev = [];
+    foreach (q_all('SELECT id, saldo_inicial FROM contas WHERE perfil_id = ?', [$pid]) as $c) {
+        $prev[(int) $c['id']] = (float) $c['saldo_inicial'];
+    }
     aplicar_efeito_contas($prev, q_all(
         'SELECT tipo, conta_id, conta_destino_id, sentido_invest, SUM(valor) AS total FROM lancamentos
-         WHERE perfil_id = ? AND efetivado = 0 AND cartao_id IS NULL AND conta_id IS NOT NULL AND data <= ?
+         WHERE perfil_id = ? AND cartao_id IS NULL AND conta_id IS NOT NULL AND data <= ?
          GROUP BY tipo, conta_id, conta_destino_id, sentido_invest',
         [$pid, $ate]
     ));
@@ -130,11 +144,14 @@ function saldos_previstos_por_conta(?string $ate = null): array
             continue;
         }
         foreach (faturas_do_cartao($cartao) as $f) {
-            if (!$f['paga'] && $f['vencimento'] <= $ate) {
+            if (!$f['paga'] && $f['total'] > 0.004 && $f['vencimento'] <= $ate) {
                 $c = (int) $cartao['conta_pagamento_id'];
-                $prev[$c] = ($prev[$c] ?? 0) - $f['total'];
+                $prev[$c] = ($prev[$c] ?? 0.0) - $f['total'];
             }
         }
+    }
+    foreach ($prev as $id => $s) {
+        $prev[$id] = arredondar_moeda($s);
     }
     return $prev;
 }
@@ -148,7 +165,7 @@ function saldo_total_previsto(?string $ate = null): float
             $total += $s;
         }
     }
-    return $total;
+    return arredondar_moeda($total);
 }
 
 // ------------------------------------------------------ categorias de sistema

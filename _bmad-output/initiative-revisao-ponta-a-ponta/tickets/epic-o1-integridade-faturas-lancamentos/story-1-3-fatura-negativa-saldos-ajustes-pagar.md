@@ -2,7 +2,7 @@
 id: "1.3"
 epic: "epic-o1-integridade-faturas-lancamentos"
 title: "Fatura negativa, consistência de saldo previsto, arredondamento, Ajustes atômicos e pagar_fatura robusto"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---

@@ -42,11 +42,11 @@ function fatura_status(array $cartao, string $ym, bool $paga, ?string $hoje = nu
     return $hoje > fatura_fechamento($cartao, $ym) ? 'fechada' : 'aberta';
 }
 
-/** Fatura em destaque no cartao: a mais antiga ainda nao paga e com valor. */
+/** Fatura em destaque no cartao: a mais antiga ainda nao paga e com valor a pagar (> 0). */
 function fatura_corrente(array $cartao): ?array
 {
     foreach (faturas_do_cartao($cartao) as $f) {
-        if (!$f['paga'] && abs($f['total']) > 0.004) {
+        if (!$f['paga'] && $f['total'] > 0.004) {
             return $f;
         }
     }
@@ -125,11 +125,17 @@ function limite_utilizado(array $cartao): float
  */
 function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $valor = null): void
 {
-    $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartao_id, perfil_id()]);
-    if (!$cartao || !pertence_ao_perfil('contas', $conta_id) || mes_valido($ym, '') === '') {
+    $pid = perfil_id();
+    $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartao_id, $pid]);
+    $contaAtiva = (bool) q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$conta_id, $pid]);
+    if (!$cartao || !$contaAtiva || mes_valido($ym, '') === '') {
         throw new InvalidArgumentException('Cartão, conta ou fatura inválidos.');
     }
-    if (q_val('SELECT id FROM faturas WHERE cartao_id = ? AND mes = ?', [$cartao_id, $ym])) {
+    $dataNorm = parse_data($data);
+    if (!$dataNorm) {
+        throw new InvalidArgumentException('Data de pagamento inválida.');
+    }
+    if (fatura_esta_paga($cartao_id, $ym)) {
         throw new InvalidArgumentException('Esta fatura já está paga.');
     }
     $total = round(fatura_total($cartao_id, $ym), 2);
@@ -145,23 +151,39 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
     }
     $restante = round($total - $pago, 2);
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    $fid = null;
     try {
-        $fid = q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartao_id, $ym, $pago, $data, $conta_id]);
+        $fid = q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartao_id, $ym, $pago, $dataNorm, $conta_id]);
         q_insert(
             'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, fatura_id) VALUES (?,?,?,?,?,?,?,?)',
-            [perfil_id(), 'despesa', 'Fatura ' . $cartao['nome'] . ' ' . mes_label($ym) . ($restante > 0.004 ? ' (pagamento parcial)' : ''), $pago, $data, 1, $conta_id, $fid]
+            [$pid, 'despesa', 'Fatura ' . $cartao['nome'] . ' ' . mes_label($ym) . ($restante > 0.004 ? ' (pagamento parcial)' : ''), $pago, $dataNorm, 1, $conta_id, $fid]
         );
         if ($restante > 0.004) {
             $prox = substr(add_meses($ym . '-01', 1), 0, 7);
             q_insert(
                 'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, ajuste, observacao) VALUES (?,?,?,?,?,?,?,?,?,?)',
-                [perfil_id(), 'despesa', 'Saldo restante da fatura ' . mes_label($ym), $restante, fatura_vencimento($cartao, $ym), 0, $cartao_id, $prox, 'restante', 'restante:' . $ym]
+                [$pid, 'despesa', 'Saldo restante da fatura ' . mes_label($ym), $restante, fatura_vencimento($cartao, $ym), 0, $cartao_id, $prox, 'restante', 'restante:' . $ym]
             );
         }
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (PDOException $e) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($fid === null && (string) $e->getCode() === '23000') {
+            throw new InvalidArgumentException('Esta fatura já está paga.');
+        }
+        throw $e;
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
 }

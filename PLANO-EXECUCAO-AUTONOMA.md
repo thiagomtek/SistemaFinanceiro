@@ -37,14 +37,12 @@
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 1 (Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos)
-- **História atual:** `Story 1.3` (`alto`) — Fatura negativa sem somar saldo fictício, consistência de saldo previsto com efetivados futuros (`CadastroService` vs `LoteService`), arredondamento `round(2)`, `AjusteService` atômico e `pagar_fatura()` robusto.
-- **Branch da história:** `fix/o1-1-3-fatura-negativa-saldos-ajustes` (criada a partir de `feat/revisao-ponta-a-ponta`).
-- **Últimas concluídas:**
-  - `Story 1.1` (`crítico`, `v1.18.5`) — integrada em `feat/revisao-ponta-a-ponta`.
-  - `Story 4.1` (`crítico`, `v1.18.6`) — integrada em `feat/revisao-ponta-a-ponta`.
-  - `Story 1.2` (`alto`, `v1.18.7`) — integrada em `feat/revisao-ponta-a-ponta`.
-- **Próximo passo imediato:** Executar `Story 1.3` seguindo `bmad-build` e, ao concluir, rodar a retrospectiva do Epic 1 (`bmad-retrospective`).
+- **Onda atual:** Onda 1 (Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação)
+- **História atual:** `Story 2.1` (`alto`) — Consistência contábil de Renda Fixa e Patrimônio (`rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias).
+- **Branch da história:** `fix/o1-2-1-renda-fixa-patrimonio` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **Concluídas até aqui (Epic 1 fechado com retrospectiva + ambos críticos resolvidos):**
+  - `Story 1.1` (`crítico`, `v1.18.5`) · `Story 4.1` (`crítico`, `v1.18.6`) · `Story 1.2` (`alto`, `v1.18.7`) · `Story 1.3` (`alto`, `v1.18.8`) · `Retro Epic 1`.
+- **Próximo passo imediato:** Executar `Story 2.1` seguindo `bmad-build` (plano → teste que falha antes → implementação → CI completo → revisão independente → merge local em `feat/revisao-ponta-a-ponta`).
 
 ---
 
@@ -53,8 +51,8 @@
 ### Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos
 - [x] `Story 1.1` (`crítico`, `v1.18.5`) — Imutabilidade de fatura já paga (CRUD + lote + recorrências), preservação de sinal em créditos negativos e `reabrir_fatura()` atômico com bloqueio se fatura seguinte estiver paga.
 - [x] `Story 1.2` (`alto`, `v1.18.7`) — Parcelamento/recorrência em cartão sem duplicar/pular fatura (28–31), fatura manual respeitando periodicidade, encerramento de séries fixas ao inativar cartão/conta, edição segura de cartão (`cartoes.php`) e bloqueio de parcela R\$ 0,00.
-- [ ] `Story 1.3` (`alto`) — Fatura negativa sem somar saldo fictício nem travar vencida, consistência de saldo previsto com efetivados futuros (`CadastroService` vs `LoteService`), arredondamento `round(2)` (fim `-R$ 0,00`), `AjusteService` atômico e `pagar_fatura()` robusto.
-- [ ] `Retro Epic 1` — Retrospectiva BMAD (`bmad-retrospective`) do Epic 1.
+- [x] `Story 1.3` (`alto`, `v1.18.8`) — Fatura negativa sem somar saldo fictício nem travar vencida, consistência de saldo previsto com efetivados futuros (`CadastroService` vs `LoteService`), arredondamento `round(2)` (fim `-R$ 0,00`), `AjusteService` atômico e `pagar_fatura()` robusto.
+- [x] `Retro Epic 1` — Retrospectiva BMAD (`epic-o1-integridade-faturas-lancamentos-retrospective.md`, ACEITO).
 
 ### Epic 4 — Anti-Duplo Clique, Sessão em Fetch e UX Desktop/Mobile *(priorizado logo após Epic 1 por conter bug crítico)*
 - [x] `Story 4.1` (`crítico`, `v1.18.6`) — Proteção anti-duplo clique global em formulários POST financeiros e `ERP.confirm` (`ERP.btnLoading`), wrapper `fetch` tratando `401`/`419`/login HTML, validação `http(s)` em `n.url` das notificações e remoção da URL hardcoded Tailscale (`location.origin` em `app.js`/`sw.php`).
