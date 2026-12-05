@@ -22,25 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Já existe um cartão com esse nome.');
             }
             if ($id && pertence_ao_perfil('cartoes', $id)) {
-                q('UPDATE cartoes SET nome=?, limite=?, dia_fechamento=?, dia_vencimento=?, conta_pagamento_id=? WHERE id=? AND perfil_id=?', [$nome, $limite, $fech, $venc, $conta, $id, perfil_id()]);
-                // reclassifica as compras comuns ainda em aberto conforme o novo fechamento/vencimento.
-                // Reajustes e itens de fatura importados mantem o mes da fatura em que foram lancados.
-                $c = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
-                $pagas = array_column(q_all('SELECT mes FROM faturas WHERE cartao_id = ?', [$id]), 'mes');
-                foreach (q_all('SELECT id, data, fatura_mes FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IS NULL AND importacao_id IS NULL', [$id, perfil_id()]) as $l) {
-                    if (in_array($l['fatura_mes'], $pagas, true)) {
-                        continue;
-                    }
-                    q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [fatura_mes_da_compra($c, $l['data']), $l['id'], perfil_id()]);
-                }
-                flash('Cartão atualizado. Compras comuns de faturas em aberto foram reclassificadas.');
+                $reclassificou = cartao_atualizar($id, $nome, $limite, $fech, $venc, $conta);
+                flash($reclassificou
+                    ? 'Cartão atualizado. Compras comuns de faturas em aberto foram reclassificadas.'
+                    : 'Cartão atualizado.');
             } else {
                 limite_entidade_exigir('cartoes', 'cartões');
                 q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento, conta_pagamento_id) VALUES (?,?,?,?,?,?)', [perfil_id(), $nome, $limite, $fech, $venc, $conta]);
                 flash('Cartão cadastrado.');
             }
         } elseif ($acao === 'alternar' && pertence_ao_perfil('cartoes', $id)) {
-            if (q_val('SELECT ativo FROM cartoes WHERE id = ?', [$id])) {
+            if (q_val('SELECT ativo FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()])) {
                 $n = cartao_inativar($id);
                 flash('Cartão inativado.' . ($n ? ' ' . $n . ' item(ns) de faturas ainda a vencer foram excluídos.' : ''));
             } else {
@@ -51,10 +43,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (cartao_tem_historico($id)) {
                 throw new InvalidArgumentException('Este cartão tem compras ou faturas pagas no passado e não pode ser excluído (isso mudaria saldos e extratos). Inative-o.');
             }
-            $it = cartao_itens_a_vencer($id);
-            anexos_remover_arquivos($it['ids']);
-            q('DELETE FROM lancamentos WHERE cartao_id = ? AND perfil_id = ?', [$id, perfil_id()]);
-            q('DELETE FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+            $pdo = db();
+            $iniciou = !$pdo->inTransaction();
+            if ($iniciou) {
+                $pdo->beginTransaction();
+            }
+            $arquivosAnexos = [];
+            try {
+                $idsTodos = array_column(q_all('SELECT id FROM lancamentos WHERE cartao_id = ? AND perfil_id = ?', [$id, perfil_id()]), 'id');
+                if ($idsTodos) {
+                    $arquivosAnexos = anexos_arquivos_de_lancamentos($idsTodos);
+                }
+                q('DELETE FROM lancamentos WHERE cartao_id = ? AND perfil_id = ?', [$id, perfil_id()]);
+                q('DELETE FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+                if ($iniciou) {
+                    $pdo->commit();
+                }
+            } catch (Throwable $t) {
+                if ($iniciou && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $t;
+            }
+            anexos_apagar_arquivos_lista($arquivosAnexos);
             flash('Cartão excluído.');
         } elseif ($acao === 'pagar') {
             $data = parse_data($_POST['data'] ?? '') ?: date('Y-m-d');
@@ -208,7 +219,9 @@ foreach ($cartoesAtivos as $kc) {
               <form method="post" style="display:inline" data-confirmar="Reabrir esta fatura e estornar o pagamento?"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $c['id'] ?>"><input type="hidden" name="mes" value="<?= e($f['mes']) ?>"><button class="cli-btn-acao btn-acao-reativar" title="Reabrir fatura"><i class="fa fa-undo"></i></button></form>
             <?php else: ?>
               <a href="#" class="cli-btn-acao btn-acao-editar" title="Ajustar fatura" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'valor_atual' => number_format($f['total'], 2, ',', '.'), 'cartao_nome' => $c['nome'], 'vencimento_txt' => data_br($f['vencimento'])])) ?>"><i class="fa fa-pencil"></i></a>
-              <a href="#" class="btn btn-success btn-sm btn-icone" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'conta_id' => $c['conta_pagamento_id'], 'data' => $f['vencimento'] < $hoje ? $hoje : $f['vencimento'], 'valor' => number_format($f['total'], 2, ',', '.'), 'total_txt' => brl($f['total'])])) ?>"><i class="fa fa-check"></i> Pagar</a>
+              <?php if ($f['total'] > 0.004): ?>
+                <a href="#" class="btn btn-success btn-sm btn-icone" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'conta_id' => $c['conta_pagamento_id'], 'data' => $f['vencimento'] < $hoje ? $hoje : $f['vencimento'], 'valor' => number_format($f['total'], 2, ',', '.'), 'total_txt' => brl($f['total'])])) ?>"><i class="fa fa-check"></i> Pagar</a>
+              <?php endif; ?>
             <?php endif; ?>
           </td>
         </tr>

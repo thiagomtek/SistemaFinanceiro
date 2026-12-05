@@ -53,7 +53,7 @@
       (d.anexos || []).forEach(function (a) {
         var linha = document.createElement('div');
         linha.innerHTML = '<a href="anexo.php?id=' + Number(a.id) + '" target="_blank" rel="noopener"><i class="fa fa-paperclip"></i> ' + escapeHtml(a.nome) + '</a> ' +
-          '<button type="submit" class="btn btn-outline-danger btn-sm btn-icone" name="anexo_excluir" value="' + Number(a.id) + '" formnovalidate title="Remover anexo"><i class="fa fa-trash"></i></button>';
+          '<button type="submit" class="btn btn-outline-danger btn-sm btn-icone" name="anexo_excluir" value="' + Number(a.id) + '" formnovalidate data-confirmar-click="Remover este anexo permanentemente?" title="Remover anexo"><i class="fa fa-trash"></i></button>';
         box.appendChild(linha);
       });
     } catch (err) {}
@@ -103,6 +103,7 @@
     if (!b || b.dataset.confirmado === '1') { return; }
     e.preventDefault();
     var f = b.form;
+    if (!f) { return; }
     var enviar = function () {
       b.dataset.confirmado = '1';
       if (f.requestSubmit) { f.requestSubmit(b); } else { b.click(); }
@@ -130,14 +131,16 @@
     aplicar.addEventListener('click', function () {
       var sel = document.getElementById('lote-valor');
       var v = sel.value;
-      if (!v) { window.alert('Escolha uma categoria ou uma conta.'); return; }
+      if (!v) { if (window.ERP && ERP.toast) { ERP.toast.show('Escolha uma categoria ou uma conta.', 'warning'); } return; }
       var f = document.getElementById('form-lote');
+      if (f.dataset.enviando === '1') { return; }
+      f.querySelectorAll('input.js-lote-dyn').forEach(function (h) { h.remove(); });
       var partes = v.split(':');
       sel.removeAttribute('name');
       [['op', partes[0] === 'cat' ? 'categoria' : 'conta'], ['valor', partes[1]]].forEach(function (p) {
-        var h = document.createElement('input'); h.type = 'hidden'; h.name = p[0]; h.value = p[1]; f.appendChild(h);
+        var h = document.createElement('input'); h.type = 'hidden'; h.className = 'js-lote-dyn'; h.name = p[0]; h.value = p[1]; f.appendChild(h);
       });
-      f.submit();
+      if (f.requestSubmit) { f.requestSubmit(); } else { f.submit(); }
     });
   }
 

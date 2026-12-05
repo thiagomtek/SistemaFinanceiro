@@ -85,8 +85,8 @@ if ($contaF) {
     array_push($par, $contaF, $contaF);
 }
 if ($catF) {
-    $where[] = '(l.categoria_id = ? OR l.categoria_id IN (SELECT id FROM categorias WHERE pai_id = ?))';
-    array_push($par, $catF, $catF);
+    $where[] = '(l.categoria_id = ? OR l.categoria_id IN (SELECT id FROM categorias WHERE pai_id = ? AND perfil_id = ?))';
+    array_push($par, $catF, $catF, perfil_id());
 }
 if ($sit === 'efetivado') {
     $where[] = 'l.efetivado = 1';
@@ -115,7 +115,7 @@ if ($agrupar) {
     }
     foreach (q_all(
         "SELECT l.cartao_id, l.fatura_mes, SUM(l.valor) AS total, COUNT(*) AS n FROM lancamentos l
-         WHERE $W AND l.cartao_id IS NOT NULL AND l.fatura_id IS NULL AND l.fatura_mes IS NOT NULL GROUP BY l.cartao_id, l.fatura_mes",
+         WHERE $W AND l.cartao_id IS NOT NULL AND l.fatura_id IS NULL AND l.fatura_mes IS NOT NULL AND " . sql_sem_restante('l') . " GROUP BY l.cartao_id, l.fatura_mes",
         $par
     ) as $g) {
         $kc = $cartoesPorId[(int) $g['cartao_id']] ?? null;

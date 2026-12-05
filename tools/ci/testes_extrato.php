@@ -325,5 +325,39 @@ try {
     ok(true, 'posição inicial só vale para investimento sem movimentações');
 }
 
+echo "== Story 3.2: atomicidade hash_unico, IDOR extrato_candidatos e valor real em pagar_fatura via extrato\n";
+// 1) Reimportar linha com hash duplicado em extrato_aplicar faz rollback e NAO cria lancamento duplicado com hash_unico=NULL
+$cEx32 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Ex32', 'corrente', 5000]);
+$hashDup = 'hash_duplicado_story32_0001';
+$linhaEx32 = [
+    'data' => '2026-05-10', 'descricao' => 'Compra Unica Ex32', 'valor' => 150.0,
+    'hashes' => [$hashDup], 'categoria_id' => null,
+    'op' => ['op' => 'despesa', 'conta' => $cEx32, 'valor' => 150.0],
+];
+$rEx1 = extrato_aplicar([$linhaEx32]);
+ok($rEx1['feitos'] === 1, '1a aplicacao da linha de extrato funciona');
+$rEx2 = extrato_aplicar([$linhaEx32]); // mesmo hash_unico => deve falhar e fazer rollback!
+$qtdEx32 = (int) q_val("SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ? AND descricao = 'Compra Unica Ex32'", [perfil_id()]);
+ok($rEx2['feitos'] === 0 && count($rEx2['erros']) === 1 && $qtdEx32 === 1, '2a aplicacao com hash duplicado faz rollback e nao deixa lancamento orfao com hash_unico NULL (qtd=' . $qtdEx32 . ')');
+
+// 2) IDOR em extrato_candidatos(): investimento de outro perfil NAO pode aparecer como candidato
+$uOutro32 = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES (?,?,?,?,?)", ['Outro32', 'outro32@t.t', password_hash('SenhaForte!32', PASSWORD_DEFAULT), 'editor', 1]);
+$pOutro32 = q_insert('INSERT INTO perfis (usuario_id, nome) VALUES (?,?)', [$uOutro32, 'Outro32']);
+$invOutro32 = q_insert('INSERT INTO investimentos (perfil_id, nome, tipo, instituicao, indexador, percentual_cdi, tributacao) VALUES (?,?,?,?,?,?,?)', [$pOutro32, 'CDB Outro32', 'renda_fixa', 'Banco', 'cdi', 100, 'ir_regressivo']);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$invOutro32, '2026-05-12', 'aporte', 777.77]);
+$candsOutro = extrato_candidatos('i:' . $invOutro32, 'in', 777.77, '2026-05-12', false, []);
+ok(count($candsOutro) === 0, 'extrato_candidatos nao vaza movimentacoes de investimento de outro perfil (obtido ' . count($candsOutro) . ')');
+
+// 3) Pagamento parcial de fatura via extrato debita o valor do extrato (nao o total integral da fatura)
+$cardEx32 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Card Ex32', $cEx32, 5000, 10, 20]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Compra Fat Ex32', 'valor' => '1000', 'data' => '2026-05-05', 'cartao_id' => $cardEx32, 'fatura_mes' => '2026-05']);
+$rFat32 = extrato_aplicar([[
+    'data' => '2026-05-20', 'descricao' => 'Pgto parcial fatura', 'valor' => 400.0,
+    'hashes' => ['hash_fat_ex32'], 'categoria_id' => null,
+    'op' => ['op' => 'fatura', 'cartao' => $cardEx32, 'ym' => '2026-05', 'conta' => $cEx32, 'valor' => 400.0],
+]]);
+$valPagoEx32 = (float) q_val('SELECT valor_pago FROM faturas WHERE cartao_id = ? AND mes = ?', [$cardEx32, '2026-05']);
+ok($rFat32['feitos'] === 1 && abs($valPagoEx32 - 400.0) < 0.01, 'pagamento de fatura via extrato usa o valor real do extrato (obtido ' . $valPagoEx32 . ')');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

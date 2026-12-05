@@ -45,9 +45,32 @@ function limite_ler(string $chave, int $agora): ?array
 function limite_consumir(string $chave, int $max, int $janelaS, ?int $agora = null): bool
 {
     $agora = $agora ?? time();
-    $at = limite_ler($chave, $agora);
-    [$ini, $n] = $at ? [$at[0], $at[1] + 1] : [$agora, 1];
-    parametro_set(limite_chave($chave), $ini . '|' . $n . '|' . $janelaS);
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        $sqlForUpd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        $v = q_val('SELECT valor FROM parametros WHERE chave = ?' . $sqlForUpd, [limite_chave($chave)]);
+        $at = null;
+        if ($v !== null) {
+            [$ts, $cnt, $j] = array_map('intval', explode('|', (string) $v) + [0, 0, 0]);
+            if ($agora - $ts < $j) {
+                $at = [$ts, $cnt, $j];
+            }
+        }
+        [$ini, $n] = $at ? [$at[0], $at[1] + 1] : [$agora, 1];
+        parametro_set(limite_chave($chave), $ini . '|' . $n . '|' . $janelaS);
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
+    }
     if (random_int(1, 40) === 1) {
         limite_varrer($agora);
     }
@@ -95,10 +118,11 @@ function ia_cota_consumir(?bool $web = null): void
     }
     $dia = date('Y-m-d');
     $uid = (int) usuario_id();
-    if (!limite_consumir('ia:global:' . $dia, IA_COTA_GLOBAL_DIA, 86400)) {
-        throw new RuntimeException('O limite diário de leituras por IA do sistema foi atingido. Tente amanhã.');
-    }
+    // Checa cota individual ANTES da global para que um usuario comum bloqueado nao esgote a cota de todo o sistema
     if (!usuario_admin_sistema($uid) && !limite_consumir('ia:u:' . $uid . ':' . $dia, IA_COTA_USUARIO_DIA, 86400)) {
         throw new RuntimeException('Você atingiu o limite diário de ' . IA_COTA_USUARIO_DIA . ' leituras por IA. Tente amanhã.');
+    }
+    if (!limite_consumir('ia:global:' . $dia, IA_COTA_GLOBAL_DIA, 86400)) {
+        throw new RuntimeException('O limite diário de leituras por IA do sistema foi atingido. Tente amanhã.');
     }
 }

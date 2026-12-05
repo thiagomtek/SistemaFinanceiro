@@ -3,7 +3,7 @@ title: 'Cache-Control no-store e regressão estrutural de APIs'
 type: feature
 ticket: '2'
 created: '2026-12-05'
-status: built
+status: done
 baseline_revision: 'f233ed95ef245197627e8e7c21ca9ea8b8090fbe'
 route: oneshot
 route_source: auto

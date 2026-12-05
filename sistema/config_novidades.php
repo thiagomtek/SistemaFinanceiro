@@ -11,6 +11,176 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.19', 'build' => '20261205.18', 'data' => '05/12/2026', 'hora' => '19:11',
+                'titulo' => 'Resiliência de fetch (debounce/sequência), lote, confirmações e responsividade 360px (Story 7.3)',
+                'destaque' => 'Prévia de resgate e projeção usam controle de sequência e debounce evitando respostas fora de ordem; ação em lote e confirmações de exclusão (anexo e extrato) funcionam com bfcache (pageshow); corrigidos overflows horizontais em viewports <= 360px; checkboxes desabilitados ignorados na importação de fatura e formatação numérica protegida contra NaN.',
+                'categorias' => array(
+                    array('nome' => 'Interface, JS e Mobile', 'icone' => 'fa-mobile', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Controle de concorrência em fetch e proteção de formulários', 'descricao' => 'investimentos.php aplica debounce (200 ms) e seqPrevia na prévia de resgate; projecao.js usa seqProj/seqRisco; lancamentos.js usa requestSubmit() no lote e confirma exclusão de anexo; importar_extrato.php delega data-confirmar-click ao remover arquivo; app.js limpa dataset.confirmado em pageshow.'),
+                        array('titulo' => 'Responsividade <= 360px e formatação segura', 'descricao' => 'Grids de investimentos e cenário usam min(100%, ...); filtros de projeção e fatura quebram linha em telas estreitas; importar_fatura.php ignora checkboxes disabled; projecao.js e cenario.js protegem pct()/num() com isFinite.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.18', 'build' => '20261205.17', 'data' => '05/12/2026', 'hora' => '16:51',
+                'titulo' => 'Endurecimento de Renda Fixa, Reserva Líquida, Importações/XML e Locks Transacionais (Story 7.2)',
+                'destaque' => 'RendaFixaService garante identidade bruto=líquido+IR+IOF em resgate bruto, usa impostos gravados em rf_simular, zera principal de lote zerado por reajuste negativo e bloqueia resgates que inviabilizem resgates futuros/posteriores; AlocacaoService usa saldo líquido na reserva; FaturaImportService apaga anexos após commit; XlsxReader desabilita entity loader e suporta inlineStr rich-text; flash em importar_extrato consolidado; transações e FOR UPDATE em rate limit, usuários e contas.',
+                'categorias' => array(
+                    array('nome' => 'Investimentos e Alocação', 'icone' => 'fa-line-chart', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Precisão e consistência em Renda Fixa', 'descricao' => 'rf_previa_resgate mantém identidade exata bruto = líquido + IR + IOF e impede resgate que comprometa resgate posterior/agendado; rf_simular considera IR/IOF gravados e zera principal de lotes zerados por reajuste negativo; rf_posicao_inicial e rf_excluir_mov são atômicos.'),
+                        array('titulo' => 'Reserva de emergência líquida', 'descricao' => 'alocacao_reserva() passa a somar o saldo líquido após IR/IOF dos investimentos de liquidez diária.'),
+                    )),
+                    array('nome' => 'Importações, XML e Transações', 'icone' => 'fa-shield', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'XML seguro, anexos pós-commit e avisos preservados', 'descricao' => 'XlsxReaderService desabilita entity loader em PHP 7.4 e lê inlineStr rich-text; FaturaImportService apaga anexos somente após commit; anexo_excluir remove do banco antes do disco; importar_extrato consolida falhas no flash.'),
+                        array('titulo' => 'Locks e atomicidade em usuários, contas e limites', 'descricao' => 'usuario_salvar, cadastro_publico_registrar e exclusão de contas usam transações; limite_consumir e login_registrar_falha usam SELECT ... FOR UPDATE no MariaDB.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.17', 'build' => '20261205.16', 'data' => '05/12/2026', 'hora' => '16:46',
+                'titulo' => 'Blindagem de fatura parcial, lançamentos de sistema, projeção de contas ativas e anexos pós-commit (Story 7.1)',
+                'destaque' => 'Pagamento parcial bloqueia se a fatura seguinte já estiver paga (dentro da transação); saldo restante e reajuste de saldo protegidos contra edição/exclusão/troca de conta indevida; reclassificação de ciclo de cartão preserva séries mensais sem colisão; projeção filtra contas ativas, ignora fatura negativa e alinha investimentos pendentes atrasados; remoção física de anexos movida para pós-commit em cartões e lançamentos.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira e Projeção', 'icone' => 'fa-shield', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Faturas, séries e lançamentos de sistema', 'descricao' => 'pagar_fatura() valida fatura atual e seguinte dentro da transação; ajuste=\'restante\' e ajuste=\'saldo\' protegidos em LancamentoService e LoteService; cartao_atualizar() preserva espaçamento mensal em séries parceladas/fixas sem distorcer recorrências não-mensais.'),
+                        array('titulo' => 'Projeção e atomicidade de anexos', 'descricao' => 'ProjecaoService filtra contas ativas em pendentes/realizado/avulsos, ignora faturas negativas e alinha rf_movs(..., false) com saldo_investimentos_por_dia(); anexos em reabrir_fatura, cartao_inativar, excluir cartão e excluir_lancamento são apagados do disco apenas após commit.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.16', 'build' => '20261205.15', 'data' => '05/12/2026', 'hora' => '16:33',
+                'titulo' => 'Correção da expiração do cookie FINMANTER no logout e header Allow em api_cenario_perfil (Story 6.1)',
+                'destaque' => 'Corrigido warning de constante indefinida em logout.php garantindo a expiração real do cookie FINMANTER ao sair, e adicionado header Allow: POST na resposta HTTP 405 de api_cenario_perfil.php.',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Sessão', 'icone' => 'fa-sign-out', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Expiração real do cookie FINMANTER no logout', 'descricao' => 'Substituída constante indefinida por \'FINMANTER\' em logout.php, eliminando warning no log do servidor e garantindo limpeza do marcador de sessão longa.'),
+                        array('titulo' => 'Header Allow em HTTP 405', 'descricao' => 'api_cenario_perfil.php envia Allow: POST ao rejeitar requisições fora de POST.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.15', 'build' => '20261205.14', 'data' => '05/12/2026', 'hora' => '16:28',
+                'titulo' => 'Resiliência de notificações/push, HTTP 405 em APIs, logout seguro e Apache (Story 5.2)',
+                'destaque' => 'Cron de notificações/push isola falhas por usuário e trata colisões concorrentes; assinaturas push limitadas a 10 aparelhos por usuário com hosts FCM restritos e rate limit 429; APIs validam método HTTP com 405 + Allow; permissões tratam PUT/PATCH/DELETE como escrita; logout migra para POST+CSRF expirando cookies sem 419 em sessão expirada; Apache bloqueia sistema/certs/ e chaves/certificados.',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Resiliência', 'icone' => 'fa-lock', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Notificações e Web Push resilientes', 'descricao' => 'NotificacaoService trata colisão SQLSTATE 23000; push_notificar_pendentes() isola exceções por usuário e restaura $_SESSION em finally; PUSH_HOSTS_PERMITIDOS restrito a fcm/android.googleapis.com; limite de 10 aparelhos por usuário e rate limit 429 em api_push.php.'),
+                        array('titulo' => 'HTTP 405, permissões e logout seguro', 'descricao' => 'Endpoints api_*.php retornam HTTP 405 com header Allow para métodos não suportados; permissao_exigir_pagina() cobre PUT/PATCH/DELETE; botão Sair convertido em formulário POST com CSRF expirando FINSESSID e FINMANTER; Apache bloqueia sistema/certs/ e extensões .pem/.key/.crt/.p12/.pfx.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.14', 'build' => '20261205.13', 'data' => '05/12/2026', 'hora' => '16:20',
+                'titulo' => 'Travas e atomicidade em lote, agrupamento de cartão, escopo perfil_id e FormatoService (Story 5.1)',
+                'destaque' => 'Ações em lote agora protegem transferências de investimento e categorias de ajuste, com exclusão atômica reentrante e remoção de anexos apenas após commit; agrupamento de cartão em Lançamentos alinha total ao KPI com sql_sem_restante; escopo perfil_id reforçado em subqueries/auxiliares; mes_label e add_dias endurecidos; documentação alinhada à regra de créditos/ajustes negativos de fatura.',
+                'categorias' => array(
+                    array('nome' => 'Integridade e Domínio', 'icone' => 'fa-shield', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Lote atômico e travas de integridade', 'descricao' => 'lote_aplicar() bloqueia troca de conta em transferências de investimento e alteração de categoria em lançamentos de ajuste; exclusão em lote usa transação reentrante e remove arquivos de anexos somente após commit bem-sucedido.'),
+                        array('titulo' => 'Agrupamento de cartão e escopo por perfil', 'descricao' => 'Linha agrupada por cartão em Lançamentos aplica sql_sem_restante() para bater com o KPI; modal de transferência em Contas lista apenas contas ativas; reforçado filtro perfil_id em subqueries de categorias, contas e cartões.'),
+                        array('titulo' => 'FormatoService e documentação', 'descricao' => 'mes_label() valida formato YYYY-MM com modificador /D sem gerar warning; add_dias() usa DateTimeImmutable preservando horário de verão; DICIONARIO_DADOS.md e DOCUMENTACAO_TECNICA.md atualizados para créditos/estornos e ajustes negativos de fatura.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.13', 'build' => '20261205.12', 'data' => '05/12/2026', 'hora' => '16:14',
+                'titulo' => 'Correções de UX Desktop/Mobile, z-index entre modais e formatação segura (Story 4.2)',
+                'destaque' => 'Badge e dropdown de notificações corrigidos no mobile; ERP.confirm/ERP.alert ficam acima de .fin-modal com focus trap e Escape seguros; ordem CSS ajustada com responsividade mobile de modais; tabela de categorias responsiva com estado vazio; brl() e dataBR() protegidos contra nulos/NaN e window.alert substituído por ERP.toast.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Mobile', 'icone' => 'fa-mobile', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Notificações, modais e responsividade mobile', 'descricao' => 'Badge do sino visível em <= 640px; dropdown de notificações encaixado na viewport 360px; .modal.erp-modal elevado para z-index 2700 com Escape/Tab respeitando o diálogo de topo; erp_design_system.css carregado antes de financeiro.css e tabela de categorias com .table-responsive e .erp-empty-state.'),
+                        array('titulo' => 'Resiliência JS e gráficos mobile', 'descricao' => 'brl() protege contra NaN/undefined; dataBR() valida ISO retornando — quando ausente; rosca #ch-cat usa legenda inferior em telas < 640px; lancamentos.js usa ERP.toast em vez de window.alert.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.12', 'build' => '20261205.11', 'data' => '05/12/2026', 'hora' => '16:08',
+                'titulo' => 'Importações atômicas, correção de IDOR, anti-Zip Bomb, senha PDF e anexos seguros (Story 3.2)',
+                'destaque' => 'Importação de extratos agora grava hash_unico dentro da transação (sem duplicados órfãos), bloqueia IDOR em investimento_movs e debita o valor real do extrato ao pagar fatura; XlsxReader bloqueia Zip Bomb em workbook.xml/orçamento global; arquivo de senha PDF é apagado imediatamente após qpdf; anexos validam MIME real e enviam Cache-Control: no-store e CSP.',
+                'categorias' => array(
+                    array('nome' => 'Importações e Segurança', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Extratos, Faturas e Planilhas atômicos e sem IDOR', 'descricao' => 'extrato_executar() e fatura_importar_itens() rodam em transação atômica com transações reentrantes; extrato_candidatos() filtra investimentos por perfil_id; pagar_fatura via extrato usa o valor real; importações validam categorias.tipo (RN-29) e faturas pagas.'),
+                        array('titulo' => 'Anti-Zip Bomb, limpeza imediata de senha PDF e anexos', 'descricao' => 'XlsxReader limita workbook.xml, .rels, 30 abas e 50 MB globais; FaturaPdfService apaga o arquivo de senha em finally logo após qpdf; AnexoService valida MIME via finfo e anexo.php envia Cache-Control: no-store, CSP restritiva e RFC 6266.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.11', 'build' => '20261205.10', 'data' => '05/12/2026', 'hora' => '16:01',
+                'titulo' => 'Endurecimento de sessão, política de senhas e cota de IA anti-DoS (Story 3.1)',
+                'destaque' => 'Troca/redefinição de senha agora invalida imediatamente outras sessões ativas (inclusive sessões longas); troca de senha exige a mesma política forte do cadastro; cota individual de IA é validada antes da global; sessao_configurar(false) restaura save_path; X-Forwarded-Proto normalizado; rate limit contra enumeração de e-mails e JSON_HEX_TAG em flash().',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Sessão', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Invalidação de sessões e política de senha unificada', 'descricao' => 'auth_check.php exige assinatura senha_sig e aprovacao=\'aprovado\' (invalidando sessões antigas após troca/redefinição de senha); perfil_trocar_senha() aplica cadastro_senha_valida() (mínimo 10 caracteres, DEC-005).'),
+                        array('titulo' => 'Cota de IA anti-DoS, rate limit e XSS em flash()', 'descricao' => 'ia_cota_consumir() valida a cota individual antes da global; perfil_salvar_dados() limita trocas repetidas de e-mail; LayoutService usa JSON_HEX_TAG em flash(); bootstrap.php normaliza X-Forwarded-Proto e restaura session_save_path.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.10', 'build' => '20261205.9', 'data' => '05/12/2026', 'hora' => '15:56',
+                'titulo' => 'Correções de Risco, Alocação e Inflação pessoal (Story 2.2)',
+                'destaque' => 'Risco de liquidez agora considera apenas investimentos de liquidez diária; carteiras 100% isentas não sofrem IR fictício de 17,5%; reserva de 6 meses não sofre transbordo em dias 29–31; trava de reserva vale no teto da faixa e cesta/recorrentes de inflação consideram subcategorias e despesas fixas no cartão.',
+                'categorias' => array(
+                    array('nome' => 'Risco, Alocação e Inflação', 'icone' => 'fa-shield-alt', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Risco de liquidez diária e carteira isenta', 'descricao' => 'RiscoService usa apenas investimentos de liquidez diária ($i[\'liquido\']) para avaliar cobertura de saldo negativo e pondera alíquota fallback pela parcela tributável.'),
+                        array('titulo' => 'Alocação e inflação pessoal', 'descricao' => 'alocacao_reserva() usa add_meses sem transbordo em dias 29–31; trava de reserva cobre o teto da faixa; faixas arredondadas cabem em VARCHAR(255); cesta de inflação mapeia subcategorias via pai_id e recorrentes incluem cartão (DEC-007).'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.9', 'build' => '20261205.8', 'data' => '05/12/2026', 'hora' => '15:49',
+                'titulo' => 'Consistência contábil de Renda Fixa e Patrimônio (Story 2.1)',
+                'destaque' => 'Resgate pelo valor líquido agora garante bruto = líquido + IR + IOF ao centavo em todos os cenários; aplicações/resgates pendentes não duplicam nem somem no patrimônio; rendimentos negativos não geram saldo bruto negativo e posição inicial alcança a faixa de IR de 15%.',
+                'categorias' => array(
+                    array('nome' => 'Investimentos e Patrimônio', 'icone' => 'fa-line-chart', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Resgate líquido e patrimônio consistente', 'descricao' => 'rf_previa_resgate_liquido() preserva bruto = líquido + IR + IOF inclusive dentro da tolerância de 2%; rf_movs() exclui movimentos pendentes (efetivado=0 até hoje) do saldo realizado mantendo consistência com projeções futuras.'),
+                        array('titulo' => 'Proteção contra saldo negativo e IR de 15%', 'descricao' => 'rf_simular() aplica piso 0,00 em lotes com rendimento/reajuste negativo maior que o saldo; rf_posicao_inicial() busca até 750 dias para alcançar a alíquota regressiva de 15% (>720 dias).'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.8', 'build' => '20261205.7', 'data' => '05/12/2026', 'hora' => '15:44',
+                'titulo' => 'Fatura negativa, consistência de saldo previsto, ajustes atômicos e pagamento robusto (Story 1.3)',
+                'destaque' => 'Faturas com saldo negativo (estornos maiores que compras) não somam mais saldo fictício na conta nem travam como vencidas; saldo previsto de contas e por dia agora batem mesmo com efetivados futuros; saldos normalizam centavos (sem -R$ 0,00); ajustes rodam em transação e pagar_fatura valida data/conta ativa e concorrência.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Fatura negativa e consistência de saldos', 'descricao' => 'Faturas abertas com total <= 0 não são descontadas/creditadas em contas, não ficam presas como fatura corrente e não exibem botão Pagar; saldos_previstos_por_conta() usa a mesma fórmula de saldo_previsto_por_dia() com efetivados futuros; arredondar_moeda() elimina -R$ 0,00.'),
+                        array('titulo' => 'Ajustes atômicos e pagar_fatura() endurecido', 'descricao' => 'reajustar_saldo() e ajustar_fatura() rodam em transação reentrante removendo reajustes duplicados; pagar_fatura() valida data via parse_data(), exige conta ativa e converte colisão concorrente em mensagem amigável.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.7', 'build' => '20261205.6', 'data' => '05/12/2026', 'hora' => '15:39',
+                'titulo' => 'Parcelamento e recorrências em cartão sem duplicar fatura e edição segura de cartão (Story 1.2)',
+                'destaque' => 'Parcelamentos e séries fixas mensais/anuais no cartão agora avançam em faturas consecutivas mesmo em viradas de mês (28–31); inativar cartão/conta encerra séries fixas; editar cartão só reclassifica compras quando o ciclo muda e nunca move itens para fatura já paga.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Faturas consecutivas e bloqueio de parcela zerada', 'descricao' => 'Compras parceladas e séries fixas em cartão em dias 28–31 não duplicam nem pulam faturas; fatura manual respeita periodicidade anual/semanal/diária; parcelamento com valor menor que R$ 0,01 por parcela é recusado.'),
+                        array('titulo' => 'Séries fixas e edição segura de cartão', 'descricao' => 'Inativar cartão encerra séries fixas; recorrencias_gerar() ignora cartões e contas (origem/destino) inativos; excluir última ocorrência ou série fixa encerra a série; cartao_atualizar() preserva faturas manuais ao editar nome/limite e nunca move compras para fatura paga.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.6', 'build' => '20261205.5', 'data' => '05/12/2026', 'hora' => '15:34',
+                'titulo' => 'Proteção anti-duplo clique, tratamento de sessão em APIs e PWA dinâmico (Story 4.1)',
+                'destaque' => 'Formulários financeiros e confirmações ERP.confirm agora bloqueiam duplo clique sem perder parâmetros de botões nomeados; chamadas fetch tratam sessão expirada (401) e CSRF (419); URLs de notificações validam esquema/origem e o Service Worker usa origem dinâmica.',
+                'categorias' => array(
+                    array('nome' => 'Confiabilidade e Segurança Frontend', 'icone' => 'fa-shield-alt', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Anti-duplo clique global e ERP.confirm', 'descricao' => 'Envios POST financeiros e confirmações agora bloqueiam reenvios duplicados, preservando name=value do submitter e restaurando botões ao voltar pelo histórico.'),
+                        array('titulo' => 'Sessão expirada em fetch, URLs seguras e Service Worker dinâmico', 'descricao' => 'finFetchJson trata 401/419/HTML de login em Projeção, Cenário, Investimentos, Notificações e Push; links de notificações validam esquema e origem (/sistema/); domínio hardcoded removido de app.js e sw.php (DEC-004).'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.5', 'build' => '20261205.4', 'data' => '05/12/2026', 'hora' => '15:26',
+                'titulo' => 'Imutabilidade de faturas já pagas e reabertura atômica (Story 1.1)',
+                'destaque' => 'Faturas já pagas agora ficam protegidas contra criação, edição, exclusão individual/em lote e extensão automática de recorrências; créditos/estornos negativos preservam o sinal ao editar; reabrir fatura agora roda em transação e bloqueia quando a fatura seguinte com saldo restante já está paga.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Faturas pagas protegidas', 'descricao' => 'Criar, editar, mover ou excluir lançamentos (individual, série ou lote) em fatura já paga é bloqueado exigindo reabrir a fatura antes; recorrências fixas também não injetam itens em faturas pagas e a tela de fatura oculta ações de ajuste quando quitada.'),
+                        array('titulo' => 'Reabertura atômica e preservação de créditos', 'descricao' => 'reabrir_fatura() executa em transação, remove anexos do lançamento de pagamento e impede reabrir uma fatura parcial se a fatura seguinte que recebeu o saldo restante já estiver paga; editar créditos/estornos negativos em fatura aberta preserva o sinal negativo.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.4', 'build' => '20261205.3', 'data' => '05/12/2026', 'hora' => '11:39',
                 'titulo' => 'Endurecimento completo dos portões de CI, CSRF em APIs e conexão PDO',
                 'destaque' => 'Fechamento de todos os achados da retrospectiva do épico de CI e segurança: respostas 419 de CSRF em JSON com no-store, limpeza de buffer no HTTP 503 de banco, validação recursiva de JS embutido (incluindo LayoutService), testes negativos automatizados e smoke test real de bd.php no MariaDB 10.5.',

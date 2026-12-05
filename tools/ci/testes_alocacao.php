@@ -162,5 +162,40 @@ risco_snapshot_salvar();
 $exp = json_decode((string) q_val('SELECT exposicao_json FROM risco_snapshots WHERE perfil_id = ?', [perfil_id()]), true);
 ok(isset($exp['sugestoes']) && count($exp['sugestoes']) === 6 && $exp['sugestoes']['prazo'] === 'reduzir', 'a foto diária guarda o sinal de cada classe para comparar mês a mês');
 
+echo "== Story 2.2: alocacao_reserva em dia 31, trava no teto da faixa e JSON <= 255\n";
+// 1) Em 2026-08-31, os 6 meses completos sao fev..jul/2026 (nao mar..jul)
+q('DELETE FROM lancamentos');
+$cRes = (int) q_val('SELECT id FROM contas WHERE perfil_id = ? LIMIT 1', [perfil_id()]);
+foreach (['2026-02-10', '2026-03-10', '2026-04-10', '2026-05-10', '2026-06-10', '2026-07-10'] as $dtD) {
+    criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Gasto mensal', 'valor' => '6000', 'data' => $dtD, 'efetivado' => 1, 'conta_id' => $cRes]);
+}
+$res31 = alocacao_reserva('2026-08-31');
+igual($res31['media_despesas'], 6000.0, 'alocacao_reserva em 31/08 soma todos os 6 meses completos (fev..jul) sem transbordo de data', 0.01);
+
+// 2) Trava da reserva baixa no teto exato da faixa nao sugere aumentar
+ok(alocacao_sinal(20.0, [10, 20], 4, true, 'exterior')['sinal'] === 'priorizar_reserva', 'reserva baixa trava classe de risco mesmo exatamente no teto da faixa');
+
+// 3) Faixas com decimais longos sao arredondadas e JSON cabe em VARCHAR(255)
+alocacao_perfil_salvar('moderado', 6, [
+    'pos' => [10.123456789, 40.987654321],
+    'prazo' => [10.123456789, 30.987654321],
+    'acoes' => [5.123456789, 25.987654321],
+    'imobiliario' => [5.123456789, 20.987654321],
+    'exterior' => [5.123456789, 20.987654321],
+    'outros' => [0.123456789, 10.987654321],
+]);
+$jsonSalvo = (string) parametro_get('inv_perfil_' . perfil_id(), '');
+ok(strlen($jsonSalvo) <= 255, 'JSON de inv_perfil cabe em parametros.valor VARCHAR(255) (len=' . strlen($jsonSalvo) . ')');
+
+echo "== Story 7.2: alocacao_reserva soma liquido apos IR/IOF dos investimentos\n";
+$ctRes72 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Res 72', 'corrente', 0]);
+$invRes72 = investimento_salvar(['nome' => 'CDB Res 72', 'produto' => 'cdb', 'liquidez' => 'diaria', 'indexador' => 'cdi', 'percentual_cdi' => '250', 'tributacao' => 'ir_regressivo']);
+rf_aplicar($ctRes72, $invRes72, 10000.00, date('Y-m-d', strtotime('-200 day')), true);
+$res72 = alocacao_reserva();
+$espLiq72 = round(max(0.0, saldo_total_contas()) + array_sum(array_map(function ($i) {
+    return ((int) $i['ativo'] === 1 && $i['tipo'] === 'renda_fixa' && $i['liquidez'] === 'diaria' && $i['indexador'] !== 'pre') ? (float) $i['liquido'] : 0.0;
+}, investimentos_com_saldo())), 2);
+ok(abs($res72['liquido'] - $espLiq72) < 0.02, 'alocacao_reserva usa saldo liquido dos investimentos (esperado ' . $espLiq72 . ', obtido ' . $res72['liquido'] . ')');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

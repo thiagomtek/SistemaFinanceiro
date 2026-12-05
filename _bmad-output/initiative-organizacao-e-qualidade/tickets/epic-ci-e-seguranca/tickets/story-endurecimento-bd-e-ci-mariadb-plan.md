@@ -3,7 +3,7 @@ title: 'Endurecimento de bd.php e validação MariaDB 10.5 no CI'
 type: feature
 ticket: '3'
 created: '2026-12-05'
-status: built
+status: done
 baseline_revision: '4febb9ee4d93f7f7e76a8251e326feab3e38ce6a'
 route: full
 route_source: auto

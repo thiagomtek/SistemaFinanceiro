@@ -627,5 +627,148 @@ PHP
     @rmdir($tmpHttp);
 }
 
+echo "== Story 4.1: anti-duplo clique, sessao em fetch, URL segura de notificacao e SW dinamico\n";
+$appJs = $fonte('assets/js/app.js');
+$dialogsJs = $fonte('assets/js/erp_dialogs.js');
+$swPhp = $fonte('sw.php');
+$projJs = $fonte('assets/js/projecao.js');
+$cenJs = $fonte('assets/js/cenario.js');
+$invJs = $fonte('assets/js/inv_painel.js');
+$invPhp = $fonte('investimentos.php');
+
+ok(strpos($appJs, 'servidor.tail074692.ts.net') === false, 'app.js nao contem URL hardcoded Tailscale (DEC-004)');
+ok(strpos($swPhp, 'servidor.tail074692.ts.net') === false, 'sw.php nao contem URL hardcoded Tailscale (DEC-004)');
+ok(strpos($appJs, 'function urlNotificacaoSegura') !== false && strpos($appJs, 'function esc(') === false, 'app.js valida URL de notificacao e usa escapeHtml canonico sem esc() duplicado');
+ok(strpos($appJs, 'window.finFetchJson') !== false && strpos($appJs, '401') !== false && strpos($appJs, '419') !== false, 'app.js expoe finFetchJson tratando sessao expirada (401) e CSRF (419)');
+ok(strpos($appJs, 'dataset.enviando') !== false && strpos($appJs, 'ERP.btnLoading') !== false && strpos($appJs, 'setTimeout(function ()') !== false, 'app.js protege formularios POST contra duplo clique adiando disabled para preservar name=value do submitter');
+ok(strpos($dialogsJs, 'var confirmado = false;') !== false && strpos($dialogsJs, 'btn.disabled = true') !== false, 'ERP.confirm desabilita botao de confirmacao com guarda contra duplo clique');
+ok(strpos($projJs, 'finFetchJson(') !== false && strpos($cenJs, 'finFetchJson(') !== false && strpos($invJs, 'finFetchJson(') !== false && strpos($invPhp, 'finFetchJson(') !== false, 'projecao.js, cenario.js, inv_painel.js e investimentos.php usam finFetchJson');
+ok(strpos($cenJs, 'ERP.btnLoading') !== false, 'cenario.js protege #pf-salvar contra duplo clique');
+
+echo "== Story 3.1: anti-DoS cota IA, politica/invalidacao de senha, sessao_configurar, X-Forwarded-Proto, rate limit email e JSON_HEX_TAG\n";
+// 1) Anti-DoS na cota global de IA: usuario comum excedendo 15 nao pode inflar ia:global:<dia>
+$diaS31 = date('Y-m-d');
+q("DELETE FROM parametros WHERE chave LIKE 'rl:%'");
+$uidComum31 = q_insert(
+    "INSERT INTO usuarios (nome, email, senha_hash, papel, sistema_admin, cadastro, aprovacao, ativo) VALUES (?,?,?,?,?,?,?,?)",
+    ['Comum S31', 'comum.s31@teste.local', password_hash('SenhaForte!S31#', PASSWORD_DEFAULT), 'editor', 0, 'publico', 'aprovado', 1]
+);
+$_SESSION['usuario_id'] = $uidComum31;
+for ($i = 0; $i < IA_COTA_USUARIO_DIA; $i++) {
+    ia_cota_consumir(true);
+}
+$bloqueouInd = 0;
+for ($i = 0; $i < 20; $i++) {
+    try { ia_cota_consumir(true); } catch (RuntimeException $e) { $bloqueouInd++; }
+}
+ok($bloqueouInd === 20, 'usuario comum e bloqueado apos ' . IA_COTA_USUARIO_DIA . ' leituras');
+$globalLido = limite_ler('ia:global:' . $diaS31, time());
+$globalUsado = $globalLido ? (int) $globalLido[1] : 0;
+ok($globalUsado === IA_COTA_USUARIO_DIA, 'tentativas bloqueadas do usuario comum nao inflam a cota global de IA (obtido ' . $globalUsado . ', esperado ' . IA_COTA_USUARIO_DIA . ')');
+
+// 2) perfil_trocar_senha exige politica forte (DEC-005) e muda assinatura de sessao
+$recusouFraca = false;
+try {
+    perfil_trocar_senha($uidComum31, 'SenhaForte!S31#', '12345678', '12345678');
+} catch (InvalidArgumentException $e) {
+    $recusouFraca = true;
+}
+ok($recusouFraca, 'perfil_trocar_senha recusa senha fraca de 8 caracteres (DEC-005)');
+ok(function_exists('sessao_assinatura_senha'), 'funcao sessao_assinatura_senha() existe para invalidar sessoes apos troca de senha');
+
+// 3) perfil_salvar_dados aplica rate limit contra enumeracao de e-mail
+$bloqueouEnum = false;
+for ($i = 0; $i < 15; $i++) {
+    try {
+        perfil_salvar_dados($uidComum31, 'Comum S31', 'chute' . $i . '@naoexiste.local');
+    } catch (InvalidArgumentException $e) {
+        if (strpos($e->getMessage(), 'Muitas') !== false) {
+            $bloqueouEnum = true;
+            break;
+        }
+    }
+}
+ok($bloqueouEnum, 'perfil_salvar_dados aplica rate limit em trocas repetidas de e-mail (anti-enumeracao)');
+
+// 4) Verificacoes estruturais: JSON_HEX_TAG em LayoutService, aprovacao='aprovado' em auth_check e PushService, X-Forwarded-Proto e session.use_only_cookies
+ok(strpos($fonte('servicos/LayoutService.php'), 'JSON_HEX_TAG') !== false, 'LayoutService.php usa JSON_HEX_TAG em flash()');
+ok(strpos($fonte('auth_check.php'), 'aprovacao') !== false && strpos($fonte('auth_check.php'), 'senha_sig') !== false, 'auth_check.php valida aprovacao e senha_sig da sessao');
+ok(strpos($fonte('servicos/PushService.php'), "u.aprovacao = 'aprovado'") !== false, 'PushService.php filtra u.aprovacao = aprovado');
+ok(strpos($fonte('bootstrap.php'), 'explode(') !== false && strpos($fonte('bootstrap.php'), 'SESSAO_SAVE_PATH_PADRAO') !== false, 'bootstrap.php normaliza X-Forwarded-Proto e restaura session_save_path');
+ok(strpos((string) file_get_contents(__DIR__ . '/../../docker/php.ini'), 'session.use_only_cookies = 1') !== false, 'docker/php.ini declara session.use_only_cookies = 1');
+
+// 5) Testes funcionais de requisicao_https(), sessao_assinatura_senha() e sessao_configurar(false)
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = ' https , http ';
+unset($_SERVER['HTTPS']);
+ok(requisicao_https() === true, 'requisicao_https() normaliza X-Forwarded-Proto com multiplos proxies e espacos');
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'http, https';
+ok(requisicao_https() === false, 'requisicao_https() retorna false quando primeiro proxy e http');
+unset($_SERVER['HTTP_X_FORWARDED_PROTO']);
+$sigA = sessao_assinatura_senha(password_hash('SenhaAlpha!2026', PASSWORD_DEFAULT));
+$sigB = sessao_assinatura_senha(password_hash('SenhaBeta!2026', PASSWORD_DEFAULT));
+ok(strlen($sigA) === 16 && $sigA !== $sigB, 'sessao_assinatura_senha() gera assinaturas distintas ao alterar senha');
+
+echo "== Story 4.2: UX mobile, z-index/focus trap, ordem CSS, categorias responsiva e dataBR/brl seguros\n";
+$finCss = $fonte('assets/css/financeiro.css');
+$erpCss = $fonte('assets/css/erp_design_system.css');
+$layPhp = $fonte('servicos/LayoutService.php');
+$catPhp = $fonte('categorias.php');
+$lancJs = $fonte('assets/js/lancamentos.js');
+$dashJs = $fonte('assets/js/dashboard.js');
+ok(strpos($finCss, 'span:not(.badge):not(.notif-badge)') !== false, 'financeiro.css preserva .notif-badge visivel no mobile <= 640px');
+ok(strpos($erpCss, '.modal.erp-modal { z-index: 2700 !important; }') !== false, 'erp_design_system.css eleva .modal.erp-modal acima de .fin-modal');
+ok(strpos($layPhp, 'erp_design_system.css') < strpos($layPhp, 'financeiro.css'), 'LayoutService carrega erp_design_system.css antes de financeiro.css');
+ok(strpos($catPhp, 'table-responsive') !== false && strpos($catPhp, 'erp-empty-state') !== false, 'categorias.php possui .table-responsive e .erp-empty-state');
+ok(strpos($lancJs, 'window.alert(') === false, 'lancamentos.js nao usa window.alert() nativo');
+ok(strpos($dashJs, 'innerWidth < 640') !== false, 'dashboard.js adapta legenda do grafico de rosca no mobile');
+ok(strpos($fonte('assets/js/app.js'), 'isFinite(') !== false, 'brl() em app.js protege contra NaN/undefined');
+
+echo "== Story 5.2: HTTP 405 em APIs, escrita PUT/PATCH/DELETE, logout POST+CSRF e Apache certs/pem\n";
+foreach (['api_cenario.php', 'api_projecao.php', 'api_projecao_risco.php', 'api_investimento_painel.php', 'api_resgate_previa.php'] as $apiGet) {
+    $srcApi = $fonte($apiGet);
+    ok(strpos($srcApi, '405') !== false && strpos($srcApi, "'GET'") !== false && strpos($srcApi, 'Allow: GET') !== false, "$apiGet exige metodo GET e retorna 405 com Allow: GET");
+}
+foreach (['api_notificacoes.php', 'api_push.php'] as $apiGp) {
+    $srcApi = $fonte($apiGp);
+    ok(strpos($srcApi, '405') !== false && strpos($srcApi, 'Allow: GET, POST') !== false, "$apiGp valida metodo HTTP e retorna 405 com Allow: GET, POST");
+}
+ok(strpos($fonte('api_notificacoes.php'), 'limite_consumir') !== false, 'api_notificacoes.php aplica rate limit em ?forcar=1');
+ok(strpos($fonte('api_push.php'), "limite_exigir_api('push_assinar'") !== false, 'api_push.php aplica rate limit 429 na acao assinar');
+ok(strpos($fonte('servicos/PermissaoService.php'), "'DELETE'") !== false && strpos($fonte('servicos/PermissaoService.php'), "'PUT'") !== false, 'permissao_exigir_pagina() trata PUT/PATCH/DELETE como escrita');
+$logoutSrc = $fonte('logout.php');
+ok(strpos($logoutSrc, 'csrf_exigir') !== false && strpos($logoutSrc, "'POST'") !== false && strpos($logoutSrc, 'session_name()') !== false && strpos($logoutSrc, 'PHP_SESSION_ACTIVE') !== false, 'logout.php exige POST+CSRF quando autenticado, checa PHP_SESSION_ACTIVE e expira cookies');
+ok(strpos($layPhp, 'action="logout.php"') !== false && strpos($layPhp, 'method="post"') !== false, 'LayoutService renderiza Sair como formulario POST com CSRF');
+$apacheConf = (string) file_get_contents(__DIR__ . '/../../docker/apache-financeiro.conf');
+ok(strpos($apacheConf, 'certs') !== false && strpos($apacheConf, 'pem') !== false, 'apache-financeiro.conf bloqueia sistema/certs/ e arquivos .pem');
+ok(strpos($fonte('servicos/NotificacaoService.php'), '23000') !== false, 'NotificacaoService trata colisao concorrente SQLSTATE 23000');
+ok(strpos($fonte('servicos/PushService.php'), 'try {') !== false && strpos($fonte('servicos/PushService.php'), 'finally') !== false, 'push_notificar_pendentes() isola falha por usuario e restaura sessao em finally');
+
+echo "== Story 6.1: logout.php expira FINMANTER sem constante indefinida e api_cenario_perfil envia Allow: POST\n";
+ok(strpos($logoutSrc, "'FINMANTER'") !== false && strpos($logoutSrc, 'SESSAO_COOKIE_MANTER') === false, 'logout.php expira cookie FINMANTER sem usar constante indefinida');
+ok(strpos($fonte('api_cenario_perfil.php'), 'Allow: POST') !== false, 'api_cenario_perfil.php envia header Allow: POST em HTTP 405');
+
+echo "== Story 7.2: anexo_excluir pos-DB, transacoes em usuarios/contas e lock em rate limit\n";
+ok(strpos($fonte('servicos/AnexoService.php'), "q('DELETE FROM anexos") < strpos($fonte('servicos/AnexoService.php'), "@unlink(anexos_dir()"), 'anexo_excluir remove registro do banco antes de apagar arquivo em disco');
+ok(strpos($fonte('servicos/PermissaoService.php'), 'beginTransaction') !== false, 'PermissaoService usa transacao em usuario_salvar');
+ok(strpos($fonte('servicos/CadastroPublicoService.php'), 'beginTransaction') !== false, 'CadastroPublicoService usa transacao em cadastro_publico_registrar');
+ok(strpos($fonte('contas.php'), 'beginTransaction') !== false, 'contas.php usa transacao ao excluir conta');
+ok(strpos($fonte('servicos/LimiteService.php'), 'beginTransaction') !== false, 'LimiteService protege limite_consumir com transacao/lock');
+ok(strpos($fonte('importar_extrato.php'), 'foreach ($falhas as $f)') === false, 'importar_extrato.php nao sobrescreve flash() em loop de falhas');
+
+echo "== Story 7.3: debounce/sequencia fetch, lote requestSubmit, pageshow confirmar-click e mobile 360px\n";
+$invPhp73 = $fonte('investimentos.php');
+$projJs73 = $fonte('assets/js/projecao.js');
+$lancJs73 = $fonte('assets/js/lancamentos.js');
+$appJs73 = $fonte('assets/js/app.js');
+$impFat73 = $fonte('importar_fatura.php');
+$cenJs73 = $fonte('assets/js/cenario.js');
+ok(strpos($invPhp73, 'seqPrevia') !== false && strpos($invPhp73, 'min(100%, 300px)') !== false, 'investimentos.php controla sequencia da previa de resgate e usa grid responsivo 360px');
+ok(strpos($projJs73, 'seqProj') !== false && strpos($projJs73, 'isFinite') !== false, 'projecao.js controla sequencia de fetch e protege pct() com isFinite');
+ok(strpos($lancJs73, 'requestSubmit') !== false && strpos($lancJs73, 'anexo_excluir') !== false && strpos($lancJs73, 'confirmar') !== false, 'lancamentos.js usa requestSubmit no lote e confirma exclusao de anexo');
+ok(strpos($appJs73, '[data-confirmar-click]') !== false, 'app.js limpa dataset.confirmado de [data-confirmar-click] no pageshow');
+ok(strpos($finCss, 'min(100%, 280px)') !== false, 'financeiro.css protege .dim-grid contra overflow mobile <= 360px');
+ok(strpos($impFat73, '!c.disabled') !== false, 'importar_fatura.php ignora checkboxes disabled ao selecionar todos/novos');
+ok(strpos($cenJs73, 'isFinite') !== false && strpos($cenJs73, "TOL[a.perfil.tolerancia] || '—'") !== false, 'cenario.js protege num() com isFinite e fallback de tolerancia');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

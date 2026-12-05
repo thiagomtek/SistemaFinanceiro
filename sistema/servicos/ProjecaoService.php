@@ -59,10 +59,11 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
         return $data < $hoje ? $hoje : $data; // atrasados caem hoje
     };
 
-    // pendentes em contas (receitas e despesas); atrasadas caem no mes atual
+    // pendentes em contas ativas (receitas e despesas); atrasadas caem no mes atual
     foreach (q_all(
-        'SELECT tipo, data, valor, grupo_id, parcela_num FROM lancamentos
-         WHERE perfil_id = ? AND efetivado = 0 AND cartao_id IS NULL AND tipo IN (\'receita\',\'despesa\')',
+        'SELECT l.tipo, l.data, l.valor, l.grupo_id, l.parcela_num FROM lancamentos l
+          JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+         WHERE l.perfil_id = ? AND l.efetivado = 0 AND l.cartao_id IS NULL AND l.tipo IN (\'receita\',\'despesa\')',
         [$pid]
     ) as $l) {
         $m = $bucket(substr($l['data'], 0, 7));
@@ -85,11 +86,13 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
         }
     }
 
-    // aplicacoes (saem da conta) e resgates (entram liquidos na conta) ainda pendentes
+    // aplicacoes (saem da conta) e resgates (entram liquidos na conta) futuros agendados em contas ativas (simetrico a rf_movs($id, false))
     $tr_in = $tr_out = array_fill_keys($lista, 0.0);
     foreach (q_all(
-        "SELECT data, valor, sentido_invest FROM lancamentos WHERE perfil_id = ? AND efetivado = 0 AND tipo = 'transferencia' AND investimento_id IS NOT NULL",
-        [$pid]
+        "SELECT l.data, l.valor, l.sentido_invest FROM lancamentos l
+           JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+          WHERE l.perfil_id = ? AND l.efetivado = 0 AND l.tipo = 'transferencia' AND l.investimento_id IS NOT NULL AND l.data > ?",
+        [$pid, $hoje]
     ) as $l) {
         $m = $bucket(substr($l['data'], 0, 7));
         if (isset($idx[$m])) {
@@ -106,7 +109,7 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     // faturas de cartao em aberto, no mes do vencimento
     foreach (cartoes_do_perfil() as $c) {
         foreach (faturas_do_cartao($c) as $f) {
-            if ($f['paga']) {
+            if ($f['paga'] || $f['total'] <= 0.004) {
                 continue;
             }
             $m = $bucket($f['mes']);
@@ -130,9 +133,10 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     // avulsos de conta ja pagos/recebidos neste mes estao no saldo: nao entram de novo na media do mes
     if ($usar_media) {
         foreach (q_all(
-            "SELECT tipo, SUM(valor) AS t FROM lancamentos
-             WHERE perfil_id = ? AND efetivado = 1 AND cartao_id IS NULL AND fatura_id IS NULL AND grupo_id IS NULL AND parcela_num IS NULL
-               AND tipo IN ('receita','despesa') AND data >= ? AND data < ? AND " . sql_sem_restante() . ' AND ' . sql_sem_reajuste_saldo() . ' GROUP BY tipo',
+            "SELECT l.tipo, SUM(l.valor) AS t FROM lancamentos l
+               JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+             WHERE l.perfil_id = ? AND l.efetivado = 1 AND l.cartao_id IS NULL AND l.fatura_id IS NULL AND l.grupo_id IS NULL AND l.parcela_num IS NULL
+               AND l.tipo IN ('receita','despesa') AND l.data >= ? AND l.data < ? AND " . sql_sem_restante('l') . ' AND ' . sql_sem_reajuste_saldo('l') . ' GROUP BY l.tipo',
             [$pid, $mesAtual . '-01', add_meses($mesAtual . '-01', 1)]
         ) as $r) {
             if ($r['tipo'] === 'receita') {
@@ -143,18 +147,20 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
         }
     }
 
-    // realizado neste mes em conta (ja esta no saldo de hoje): fora do fluxo que parte do saldo, mas dentro dos totais do mes mostrados na tela
+    // realizado neste mes em contas ativas (ja esta no saldo de hoje): fora do fluxo que parte do saldo, mas dentro dos totais do mes mostrados na tela
     $real = ['receitas' => 0.0, 'despesas' => 0.0, 'faturas' => 0.0, 'aplicacoes' => 0.0, 'resgates' => 0.0];
     foreach (q_all(
-        "SELECT tipo, CASE WHEN fatura_id IS NULL THEN 0 ELSE 1 END AS fat, SUM(valor) AS t FROM lancamentos
-         WHERE perfil_id = ? AND efetivado = 1 AND cartao_id IS NULL AND tipo IN ('receita','despesa') AND data >= ? AND data < ? GROUP BY 1, 2",
+        "SELECT l.tipo, CASE WHEN l.fatura_id IS NULL THEN 0 ELSE 1 END AS fat, SUM(l.valor) AS t FROM lancamentos l
+           JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+          WHERE l.perfil_id = ? AND l.efetivado = 1 AND l.cartao_id IS NULL AND l.tipo IN ('receita','despesa') AND l.data >= ? AND l.data < ? GROUP BY 1, 2",
         [$pid, $mesAtual . '-01', add_meses($mesAtual . '-01', 1)]
     ) as $r) {
         $real[$r['tipo'] === 'receita' ? 'receitas' : ($r['fat'] ? 'faturas' : 'despesas')] += (float) $r['t'];
     }
     foreach (q_all(
-        "SELECT sentido_invest, SUM(valor) AS t FROM lancamentos
-         WHERE perfil_id = ? AND efetivado = 1 AND tipo = 'transferencia' AND investimento_id IS NOT NULL AND data >= ? AND data < ? GROUP BY 1",
+        "SELECT l.sentido_invest, SUM(l.valor) AS t FROM lancamentos l
+           JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+          WHERE l.perfil_id = ? AND l.efetivado = 1 AND l.tipo = 'transferencia' AND l.investimento_id IS NOT NULL AND l.data >= ? AND l.data < ? GROUP BY 1",
         [$pid, $mesAtual . '-01', add_meses($mesAtual . '-01', 1)]
     ) as $r) {
         $real[$r['sentido_invest'] === 'resgate' ? 'resgates' : 'aplicacoes'] += (float) $r['t'];
@@ -193,7 +199,7 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     $taxaPond = 0.0;
     $temIR = false;
     foreach ($ativos as $i) {
-        $movsInv = rf_movs((int) $i['id']);
+        $movsInv = rf_movs((int) $i['id'], false);
         $serieInv = rf_serie($i, $movsInv, array_merge([$fimMesAnterior], $datasMes), $cdiProj);
         $hojeBruto = (float) $i['saldo'];
         $linhas = [];

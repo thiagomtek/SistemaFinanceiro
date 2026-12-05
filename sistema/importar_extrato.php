@@ -30,7 +30,9 @@ function extrato_sessao_gravar(array $dados): void
         $s = ['token' => bin2hex(random_bytes(16)), 'perfil_id' => perfil_id()];
         $_SESSION['import_extrato'] = $s;
     }
-    file_put_contents(UPLOAD_DIR . '/tmp/' . $s['token'] . '.json', json_encode($dados, JSON_UNESCAPED_UNICODE));
+    $arqTmp = UPLOAD_DIR . '/tmp/' . $s['token'] . '.json';
+    file_put_contents($arqTmp, json_encode($dados, JSON_UNESCAPED_UNICODE));
+    @chmod($arqTmp, 0600);
 }
 
 function extrato_sessao_descartar(): void
@@ -48,7 +50,14 @@ function extrato_ler_escolhas(array $post, int $nArquivos): array
 {
     $destinos = [];
     foreach ($nArquivos ? range(0, $nArquivos - 1) : [] as $f) {
-        $destinos[$f] = (string) ($post['dest'][$f] ?? '');
+        $d = (string) ($post['dest'][$f] ?? '');
+        if (preg_match('/^c:(\d+)$/', $d, $m) && pertence_ao_perfil('contas', (int) $m[1])) {
+            $destinos[$f] = $d;
+        } elseif (preg_match('/^i:(\d+)$/', $d, $m) && pertence_ao_perfil('investimentos', (int) $m[1])) {
+            $destinos[$f] = $d;
+        } else {
+            $destinos[$f] = '';
+        }
     }
     $over = [];
     foreach ((array) ($post['ac'] ?? []) as $k => $acao) {
@@ -117,8 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } finally {
                 sessao_reabrir(['ia_pares']);
             }
-            foreach ($falhas as $f) {
-                flash($f, 'danger');
+            if ($falhas) {
+                flash(implode(' | ', array_slice($falhas, 0, 5)), 'danger');
             }
             if (!$lidos) {
                 redirect('importar_extrato.php' . (extrato_sessao() ? '?etapa=revisar' : ''));
@@ -183,10 +192,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $r = $aprovadas ? extrato_aplicar($aprovadas) : ['feitos' => 0, 'erros' => [], 'resumo' => []];
             $rp = $posAprov ? extrato_aplicar_posicoes($posAprov) : ['feitos' => 0, 'erros' => []];
-            foreach (array_slice(array_merge($r['erros'], $rp['erros']), 0, 8) as $e) {
-                flash($e, 'danger');
-            }
+            $erros = array_slice(array_merge($r['erros'], $rp['erros']), 0, 5);
             if ($r['feitos'] + $rp['feitos'] === 0) {
+                if ($erros) {
+                    flash(implode(' | ', $erros), 'danger');
+                }
                 $dados = array_merge($dados, $esc);
                 extrato_sessao_gravar($dados);
                 redirect('importar_extrato.php?etapa=revisar');
@@ -200,7 +210,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $partes[] = $rp['feitos'] . ' posição(ões) de investimento';
             }
             $nErros = count($r['erros']) + count($rp['erros']);
-            flash(($r['feitos'] + $rp['feitos']) . ' item(ns) importado(s): ' . implode(', ', $partes) . '.' . ($nErros ? ' ' . $nErros . ' não foram importados (veja os avisos).' : ''));
+            $msgFinal = ($r['feitos'] + $rp['feitos']) . ' item(ns) importado(s): ' . implode(', ', $partes) . '.';
+            if ($nErros) {
+                $msgFinal .= ' ' . $nErros . ' não importado(s): ' . implode(' | ', $erros);
+            }
+            flash($msgFinal, $nErros ? 'warning' : 'success');
             redirect('lancamentos.php');
         }
     } catch (InvalidArgumentException | RuntimeException $e) {
@@ -307,7 +321,7 @@ if (!$sessao):
           <td class="num text-danger"><?= brl($m['saidas']) ?></td>
           <td><?php if ($a['itens']): ?><select class="form-control js-recalc" name="dest[<?= (int) $f ?>]" style="height:32px;padding:2px 8px;font-size:13px"><?= extrato_opcoes_locais($destinos[$f] ?? '', 'Escolha a conta ou investimento…') ?></select>
             <?php else: ?><input type="hidden" name="dest[<?= (int) $f ?>]" value=""><span class="text-muted">Posição de investimentos (veja abaixo)</span><?php endif; ?></td>
-          <td class="nowrap"><button type="submit" name="acao" value="remover" class="cli-btn-acao" title="Remover este extrato" formnovalidate onclick="this.form.querySelector('[name=arquivo]').value=<?= (int) $f ?>"><i class="fa fa-trash"></i></button></td>
+          <td class="nowrap"><button type="submit" name="acao" value="remover" class="cli-btn-acao" title="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>"><i class="fa fa-trash"></i></button></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -435,15 +449,22 @@ if (!$sessao):
   document.querySelectorAll('.js-recalc').forEach(function (s) {
     s.addEventListener('change', function () { form.requestSubmit(document.getElementById('btn-recalc')); });
   });
-  var bt = document.querySelector('[data-confirmar-click]');
-  if (bt) {
-    bt.addEventListener('click', function (e) {
-      if (bt.dataset.confirmado === '1') { return; }
-      e.preventDefault();
-      var enviar = function () { bt.dataset.confirmado = '1'; form.requestSubmit(bt); };
-      if (window.ERP && ERP.confirm) { ERP.confirm(bt.getAttribute('data-confirmar-click'), enviar, 'Importar linhas novas', { perigo: false, btnConfirmar: 'Importar' }); } else if (window.confirm(bt.getAttribute('data-confirmar-click'))) { enviar(); }
-    });
-  }
+  document.addEventListener('click', function (e) {
+    var bt = e.target.closest('[data-confirmar-click]');
+    if (!bt || bt.dataset.confirmado === '1') { return; }
+    e.preventDefault();
+    var ehRemover = bt.value === 'remover';
+    var enviar = function () {
+      if (ehRemover && bt.dataset.arquivo !== undefined) {
+        form.querySelector('[name=arquivo]').value = bt.dataset.arquivo;
+      }
+      bt.dataset.confirmado = '1';
+      form.requestSubmit(bt);
+    };
+    var tit = ehRemover ? 'Remover arquivo' : 'Importar linhas novas';
+    var opts = ehRemover ? { perigo: true, btnConfirmar: 'Remover' } : { perigo: false, btnConfirmar: 'Importar' };
+    if (window.ERP && ERP.confirm) { ERP.confirm(bt.getAttribute('data-confirmar-click'), enviar, tit, opts); } else if (window.confirm(bt.getAttribute('data-confirmar-click'))) { enviar(); }
+  });
   atualizar();
 })();
 </script>

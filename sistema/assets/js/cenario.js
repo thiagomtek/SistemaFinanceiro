@@ -5,10 +5,10 @@
   var KPI_COR = { 1: 'verde', 2: 'verde', 3: 'laranja', 4: 'vermelho', 5: 'vermelho' };
   var rotulos = {};
 
-  function num(v, c) { return v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  function num(v, c) { var n = Number(v); return v === null || v === undefined || !isFinite(n) ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
   function pc(v, c) { return v === null || v === undefined ? '—' : num(v, c === undefined ? 2 : c) + '%'; }
   function sinal(v, c) { return v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + num(v, c === undefined ? 2 : c) + '%'; }
-  function dataBR(iso) { var p = String(iso).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function badge(n) {
     if (n === null || n === undefined) { return '<span class="erp-badge erp-badge-info">Sem dado</span>'; }
     return '<span class="erp-badge erp-badge-' + NV[n] + '">' + n + ' · ' + escapeHtml(rotulos[n] || '') + '</span>';
@@ -57,7 +57,7 @@
   function renderAloc(a) {
     aloc = a;
     var r = a.reserva;
-    var h = '<p style="font-size:13.5px;margin:0 0 10px">Perfil <strong>' + escapeHtml(TOL[a.perfil.tolerancia]) + '</strong>' + (a.perfil.personalizado ? '' : ' (padrão: revise em "Perfil e faixas")') + '. Total investido: <strong>' + brl(a.total_investido) + '</strong>. Cada classe é comparada com a faixa de referência que você definiu e com os fatores do momento.</p>';
+    var h = '<p style="font-size:13.5px;margin:0 0 10px">Perfil <strong>' + escapeHtml(TOL[a.perfil.tolerancia] || '—') + '</strong>' + (a.perfil.personalizado ? '' : ' (padrão: revise em "Perfil e faixas")') + '. Total investido: <strong>' + brl(a.total_investido) + '</strong>. Cada classe é comparada com a faixa de referência que você definiu e com os fatores do momento.</p>';
     h += '<div class="reserva-box ' + (r.baixa ? 'baixa' : 'ok') + '"><i class="fa ' + (r.baixa ? 'fa-exclamation-triangle' : 'fa-check-circle') + '"></i> <strong>Reserva de emergência:</strong> ' +
       (r.meses === null ? 'sem histórico de despesas para calcular' : num(r.meses, 1) + ' meses de despesas (' + brl(r.liquido) + ' em liquidez diária ÷ média de ' + brl(r.media_despesas) + ' por mês), alvo de ' + r.alvo + ' meses') +
       (r.baixa ? '. <strong>Enquanto estiver abaixo do alvo, a tela não sugere aumentar risco.</strong>' : '.') + '</div>';
@@ -115,6 +115,8 @@
   $('pf-padrao').addEventListener('change', aplicarPadrao);
   document.addEventListener('click', function (e) { if (e.target.closest('[data-modal="modal-perfil"]')) { abrirPerfil(); } });
   $('pf-salvar').addEventListener('click', function () {
+    var btnSalvar = this;
+    if (btnSalvar.disabled) { return; }
     var faixas = {};
     if (!$('pf-padrao').checked) {
       $('pf-tab').querySelectorAll('input').forEach(function (i) {
@@ -125,15 +127,16 @@
     var fd = new FormData();
     fd.append('csrf', window.CSRF);
     fd.append('dados', JSON.stringify({ tolerancia: $('pf-tol').value, reserva_meses: Number($('pf-reserva').value), faixas: faixas }));
-    fetch('api_cenario_perfil.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btnSalvar, true, 'Salvando...'); } else { btnSalvar.disabled = true; }
+    window.finFetchJson('api_cenario_perfil.php', { method: 'POST', body: fd, retornarStatus: true })
       .then(function (x) {
-        if (!x.ok) { $('pf-erro').textContent = x.j.erro || 'Não foi possível salvar.'; return; }
+        if (!x.ok) { $('pf-erro').textContent = (x.data && x.data.erro) || 'Não foi possível salvar.'; return; }
         $('modal-perfil').classList.remove('show');
         ERP.toast.show('Perfil salvo.', 'success');
         carregar();
       })
-      .catch(function (e) { $('pf-erro').textContent = 'Falha ao salvar: ' + e.message; });
+      .catch(function (e) { $('pf-erro').textContent = 'Falha ao salvar: ' + e.message; })
+      .then(function () { if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btnSalvar, false); } else { btnSalvar.disabled = false; } });
   });
 
   function renderDia(dia) {
@@ -232,8 +235,7 @@
     $('c-carregando').classList.remove('hidden');
     $('c-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i>Calculando o risco…';
     $('c-conteudo').classList.add('hidden');
-    return fetch('api_cenario.php', { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    return window.finFetchJson('api_cenario.php')
       .then(function (d) {
         rotulos = d.rotulos;
         renderKpis(d); renderDimensoes(d.risco); renderDolar(d.risco, d.indicadores); renderAloc(d.alocacao); renderDia(d.dia); renderPercebida(d.percebida); renderHistorico(d);
@@ -250,12 +252,11 @@
     b.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Atualizando…';
     var fd = new FormData();
     fd.append('csrf', window.CSRF);
-    fetch('api_cenario_atualizar.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    window.finFetchJson('api_cenario_atualizar.php', { method: 'POST', body: fd, retornarStatus: true })
       .then(function (x) {
-        if (!x.ok) { ERP.toast.show(x.j.erro || 'Não foi possível atualizar.', 'warning'); return; }
-        var erros = (x.j.erros || []).length;
-        ERP.toast.show(erros ? 'Atualizado com ' + erros + ' aviso(s): ' + x.j.erros.join(' | ') : 'Cenário e risco atualizados.', erros ? 'warning' : 'success');
+        if (!x.ok) { ERP.toast.show((x.data && x.data.erro) || 'Não foi possível atualizar.', 'warning'); return; }
+        var erros = (x.data.erros || []).length;
+        ERP.toast.show(erros ? 'Atualizado com ' + erros + ' aviso(s): ' + x.data.erros.join(' | ') : 'Cenário e risco atualizados.', erros ? 'warning' : 'success');
         return carregar();
       })
       .catch(function (e) { ERP.toast.show('Falha ao atualizar: ' + e.message, 'error'); })

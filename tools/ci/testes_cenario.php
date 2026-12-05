@@ -230,5 +230,59 @@ $GLOBALS['IA_MODO'] = 'ok';
 $t4 = cenario_atualizar_tudo(false);
 ok($t4['dia']['origem'] === 'ia' && !$t4['erros'], 'na rodada seguinte, sem forçar, a leitura por IA é refeita porque o dia estava só com manchetes');
 
+echo "== Story 2.2: risco liquidez diaria, carteira 100% isenta, cesta subcategoria/restante/pendente e recorrentes no cartao\n";
+// 1) Cesta de inflacao considera subcategoria (pai_id), exclui restante e exclui despesa pendente em conta
+q('DELETE FROM lancamentos');
+$cC22 = (int) q_val('SELECT id FROM contas WHERE perfil_id = ? LIMIT 1', [perfil_id()]);
+$catAlim = q_insert('INSERT INTO categorias (perfil_id, tipo, nome, cor) VALUES (?,?,?,?)', [perfil_id(), 'despesa', 'Alimentação', '#e74c3c']);
+$subPad = q_insert('INSERT INTO categorias (perfil_id, tipo, nome, cor, pai_id) VALUES (?,?,?,?,?)', [perfil_id(), 'despesa', 'Padaria', '#e74c3c', $catAlim]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Pao', 'valor' => '1000', 'data' => date('Y-m-d', strtotime('-5 day')), 'efetivado' => 1, 'conta_id' => $cC22, 'categoria_id' => $subPad]);
+// Pendente em conta (nao deve entrar na cesta)
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Nao pago', 'valor' => '5000', 'data' => date('Y-m-d', strtotime('-2 day')), 'efetivado' => 0, 'conta_id' => $cC22]);
+// Saldo restante de fatura parcial (nao deve entrar na cesta)
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, ajuste) VALUES (?,?,?,?,?,?,?,?)", [perfil_id(), 'despesa', 'Saldo restante', 3000, date('Y-m-d', strtotime('-3 day')), 1, $cC22, 'restante']);
+$cesta22 = inflacao_pessoal_cesta();
+igual($cesta22['gasto_total'], 1000.0, 'cesta exclui pendentes em conta e saldo restante (obtido ' . $cesta22['gasto_total'] . ')', 0.01);
+ok($cesta22['cobertura_pct'] >= 99.0 && $cesta22['confiavel'], 'cesta mapeia subcategoria via pai_id (cobertura=' . $cesta22['cobertura_pct'] . '%)');
+
+// 2) Recorrentes de inflacao pessoal incluem despesas fixas no cartao (DEC-007)
+$cardC22 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Card C22', $cC22, 5000, 10, 20]);
+$grpRec = 'grpreccard220001';
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Academia Cartao', 100.0, date('Y-m-d', strtotime('-10 month')), 0, $cardC22, date('Y-m', strtotime('-10 month')), $grpRec, 'fixa', 'mes']);
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Academia Cartao', 120.0, date('Y-m-d', strtotime('-1 month')), 0, $cardC22, date('Y-m', strtotime('-1 month')), $grpRec, 'fixa', 'mes']);
+$recs22 = inflacao_pessoal_recorrentes();
+$achouCardRec = false;
+foreach ($recs22 as $rcIt) {
+    if ($rcIt['descricao'] === 'Academia Cartao') { $achouCardRec = true; }
+}
+ok($achouCardRec, 'inflacao_pessoal_recorrentes inclui despesas fixas no cartao (DEC-007)');
+
+// 3) Risco liquidez: investimento com liquidez='vencimento' NAO cobre saldo negativo (nivel 5)
+// e carteira 100% isenta recem-aplicada (rend <= 1) nao sofre IR ficticio de 17,5%
+q('DELETE FROM lancamentos');
+q('DELETE FROM investimento_movs');
+q('DELETE FROM investimentos');
+q('UPDATE contas SET saldo_inicial = 100');
+// Despesa futura de 2000 deixa conta negativa em -1900
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Conta grande', 'valor' => '2000', 'data' => date('Y-m-d', strtotime('+10 day')), 'efetivado' => 0, 'conta_id' => $cC22]);
+// Investimento isento de 50.000 com liquidez='vencimento' aplicado hoje (rend = 0 <= 1)
+$lciVenc = investimento_salvar(['nome' => 'LCI Venc S22', 'produto' => 'lci', 'liquidez' => 'vencimento', 'percentual_cdi' => '95']);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$lciVenc, date('Y-m-d'), 'aporte', 50000]);
+$rc22 = risco_consolidar();
+$dimLiq = array_values(array_filter($rc22['dimensoes'], function ($d) { return $d['chave'] === 'liquidez'; }))[0];
+$dimInf = array_values(array_filter($rc22['dimensoes'], function ($d) { return $d['chave'] === 'inflacao'; }))[0];
+ok($dimLiq['nivel'] === 5, 'risco liquidez atribui nivel 5 quando so ha investimento de liquidez=vencimento (obtido ' . $dimLiq['nivel'] . ')');
+ok(strpos($dimInf['motivo'], '12,9% após IR') !== false, 'carteira 100% isenta recem-aplicada nao aplica 17,5% de IR ficticio (' . $dimInf['motivo'] . ')');
+// Adicionando um CDB de liquidez diaria suficiente (10.000), a liquidez deve cobrir o deficit de -1.900 (nivel 3; +1 travaPct >= 50% => 4 se maioria vencimento, entao removemos o de vencimento)
+q('DELETE FROM investimento_movs');
+q('DELETE FROM investimentos');
+$cdbDiaria = investimento_salvar(['nome' => 'CDB Diaria S22', 'produto' => 'cdb', 'liquidez' => 'diaria', 'percentual_cdi' => '100']);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$cdbDiaria, date('Y-m-d'), 'aporte', 10000]);
+$rc22Dia = risco_consolidar();
+$dimLiqDia = array_values(array_filter($rc22Dia['dimensoes'], function ($d) { return $d['chave'] === 'liquidez'; }))[0];
+ok($dimLiqDia['nivel'] === 3, 'risco liquidez reduz para nivel 3 quando ha investimento de liquidez=diaria cobrindo o deficit (obtido ' . $dimLiqDia['nivel'] . ')');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

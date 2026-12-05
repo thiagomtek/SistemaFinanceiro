@@ -119,5 +119,54 @@ $rm = resumo_mes('2026-11');
 ok($rm['rec'] > 0, 'resumo do mês com receitas');
 ok(count(despesas_por_categoria('2026-11')) > 0, 'despesas por categoria');
 
+echo "== Story 7.1: pagamento parcial bloqueado se prox fatura paga, protecao de ajuste=restante/saldo e espacamento dia 31\n";
+$ct71 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta 71', 'corrente', 5000]);
+$cc71 = q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?)', [perfil_id(), 'Card 71', 5000, 10, 20]);
+// Compra na fatura 2026-08 e compra na fatura 2026-09, pagando 2026-09 antecipadamente
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Compra Ago 71', 'valor' => '200', 'data' => '2026-08-05', 'cartao_id' => $cc71, 'fatura_mes' => '2026-08']);
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Compra Set 71', 'valor' => '100', 'data' => '2026-09-05', 'cartao_id' => $cc71, 'fatura_mes' => '2026-09']);
+pagar_fatura($cc71, '2026-09', $ct71, '2026-09-20', 100);
+$bloqParcial71 = false;
+try {
+    pagar_fatura($cc71, '2026-08', $ct71, '2026-08-20', 120);
+} catch (InvalidArgumentException $e) {
+    $bloqParcial71 = true;
+}
+ok($bloqParcial71, 'pagar_fatura parcial bloqueia quando fatura seguinte ja esta paga');
+// Agora pagar 2026-08 parcial numa fatura 2026-10 -> 2026-11 aberta e testar protecao de ajuste=restante
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Compra Out 71', 'valor' => '300', 'data' => '2026-10-05', 'cartao_id' => $cc71, 'fatura_mes' => '2026-10']);
+pagar_fatura($cc71, '2026-10', $ct71, '2026-10-20', 100);
+$idRest71 = (int) q_val("SELECT id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'restante' LIMIT 1", [perfil_id(), $cc71]);
+ok($idRest71 > 0, 'saldo restante criado em 2026-11');
+$bloqEditRest = false;
+try {
+    atualizar_lancamento($idRest71, ['tipo' => 'despesa', 'descricao' => 'Hack', 'valor' => '1', 'data' => '2026-10-20', 'cartao_id' => $cc71, 'fatura_mes' => '2026-11']);
+} catch (InvalidArgumentException $e) {
+    $bloqEditRest = true;
+}
+ok($bloqEditRest, 'atualizar_lancamento bloqueia edicao de ajuste=restante');
+$bloqExclRest = false;
+try {
+    excluir_lancamento($idRest71);
+} catch (InvalidArgumentException $e) {
+    $bloqExclRest = true;
+}
+ok($bloqExclRest, 'excluir_lancamento bloqueia exclusao de ajuste=restante');
+ok(lote_aplicar([$idRest71], 'excluir') === 0, 'lote excluir nao remove ajuste=restante');
+reajustar_saldo($ct71, 4000, 'transacao', 'Aj Saldo 71');
+$idAjSaldo71 = (int) q_val("SELECT id FROM lancamentos WHERE perfil_id = ? AND conta_id = ? AND ajuste = 'saldo' ORDER BY id DESC LIMIT 1", [perfil_id(), $ct71]);
+$ct71b = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta 71B', 'corrente', 0]);
+alternar_efetivado($idAjSaldo71);
+ok((int) q_val('SELECT efetivado FROM lancamentos WHERE id = ?', [$idAjSaldo71]) === 1, 'alternar_efetivado nao desefetiva ajuste=saldo');
+ok(lote_aplicar([$idAjSaldo71], 'pendente') === 0, 'lote pendente nao altera ajuste=saldo');
+ok(lote_aplicar([$idAjSaldo71], 'conta', $ct71b) === 0, 'lote conta nao move ajuste=saldo para outra conta');
+
+// Reclassificacao ao mudar ciclo do cartao preserva meses consecutivos de parcelas ancoradas no dia 31
+$ccParc71 = q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?)', [perfil_id(), 'Card Parc 71', 5000, 28, 5]);
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Parc 31', 'valor' => '300', 'data' => '2027-01-31', 'cartao_id' => $ccParc71, 'repeticao' => 'parcelado', 'qtd' => 3]);
+cartao_atualizar($ccParc71, 'Card Parc 71', 5000, 29, 5, null);
+$mesesParc71 = array_column(q_all("SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? ORDER BY parcela_num", [perfil_id(), $ccParc71]), 'fatura_mes');
+ok(count(array_unique($mesesParc71)) === 3, 'cartao_atualizar preserva 3 faturas distintas ao mudar fechamento de 28 para 29 em parcelas dia 31');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

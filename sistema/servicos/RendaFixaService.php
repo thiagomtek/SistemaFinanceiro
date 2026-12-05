@@ -150,9 +150,27 @@ function rf_liquidar(array $lotes, string $tributacao, string $ate): array
     return ['bruto' => $bruto, 'ir' => $r['ir'], 'iof' => $r['iof'], 'liquido' => $bruto - $r['ir'] - $r['iof'], 'principal' => $principal, 'lotes' => $detalhe];
 }
 
-function rf_movs(int $invId): array
+function rf_movs(int $invId, bool $incluirPendentes = false): array
 {
-    return q_all('SELECT * FROM investimento_movs WHERE investimento_id = ? ORDER BY data, id', [$invId]);
+    if ($incluirPendentes) {
+        return q_all(
+            'SELECT m.*, COALESCE(l.efetivado, 1) AS efetivado
+               FROM investimento_movs m
+               LEFT JOIN lancamentos l ON l.id = m.lancamento_id
+              WHERE m.investimento_id = ?
+              ORDER BY m.data, m.id',
+            [$invId]
+        );
+    }
+    // Exclui aplicacoes/resgates com data <= hoje ainda nao efetivados (evita dupla contagem/desaparecimento no patrimonio)
+    return q_all(
+        'SELECT m.*, COALESCE(l.efetivado, 1) AS efetivado FROM investimento_movs m
+          LEFT JOIN lancamentos l ON l.id = m.lancamento_id
+         WHERE m.investimento_id = ?
+           AND (m.lancamento_id IS NULL OR l.efetivado = 1 OR m.data > ?)
+         ORDER BY m.data, m.id',
+        [$invId, date('Y-m-d')]
+    );
 }
 
 /**
@@ -191,15 +209,22 @@ function rf_simular(array $inv, array $movs, string $ate, array $cfg = []): arra
             $st['aportes'] += $v;
         } elseif ($e['tipo'] === 'resgate') {
             $r = rf_consumir($lotes, $v, $trib, $e['data']);
+            $temImpostoGravado = !empty($e['lancamento_id']) || (isset($e['ir']) && (float) $e['ir'] > 0) || (isset($e['iof']) && (float) $e['iof'] > 0);
+            $irMov = $temImpostoGravado ? (float) ($e['ir'] ?? 0) : $r['ir'];
+            $iofMov = $temImpostoGravado ? (float) ($e['iof'] ?? 0) : $r['iof'];
             $st['resgates_bruto'] += $r['bruto'];
-            $st['resgates_liquido'] += $r['liquido'];
-            $st['ir_resgatado'] += $r['ir'];
-            $st['iof_resgatado'] += $r['iof'];
-        } else { // reajuste / rendimento: diferenca de saldo distribuida proporcionalmente nos lotes
+            $st['resgates_liquido'] += max(0.0, $r['bruto'] - $irMov - $iofMov);
+            $st['ir_resgatado'] += $irMov;
+            $st['iof_resgatado'] += $iofMov;
+        } else { // reajuste / rendimento: diferenca de saldo distribuida proporcionalmente nos lotes (com piso em 0.0)
             $total = array_sum(array_column($lotes, 'valor'));
             if ($total > 0.000001) {
                 foreach ($lotes as &$l) {
-                    $l['valor'] += $v * $l['valor'] / $total;
+                    $novoVal = max(0.0, $l['valor'] + $v * $l['valor'] / $total);
+                    if ($novoVal <= 0.004) {
+                        $l['principal'] = 0.0; // lote zerado por reajuste negativo nao deixa principal orfao
+                    }
+                    $l['valor'] = $novoVal;
                 }
                 unset($l);
             } elseif ($v > 0) {
@@ -353,7 +378,10 @@ function rf_aplicar(int $contaId, int $invId, $valor, string $data, bool $efetiv
     rf_validar_data($d);
     rf_exigir_espaco_mov($invId);
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         // sem conta de origem = aplicacao que ja existia (historico): registra o lote sem mexer em saldo de conta
         $lid = $contaId ? q_insert(
@@ -363,9 +391,13 @@ function rf_aplicar(int $contaId, int $invId, $valor, string $data, bool $efetiv
         ) : null;
         q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, lancamento_id, obs) VALUES (?,?,?,?,?,?)',
             [$invId, $d, 'aporte', $v, $lid, trim($obs) ?: (!$contaId ? 'Aplicação já existente (sem débito em conta)' : null)]);
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return $lid;
@@ -384,7 +416,8 @@ function rf_previa_resgate(int $invId, $valor, string $data): array
     }
     rf_validar_data($d);
     indices_garantir();
-    $s = rf_simular($inv, rf_movs($invId), $d);
+    $movs = rf_movs($invId);
+    $s = rf_simular($inv, $movs, $d);
     $saldo = round($s['saldo_bruto'], 2);
     $total = $valor === null || $valor === '';
     $bruto = $total ? $saldo : round(abs(parse_valor($valor)), 2);
@@ -393,6 +426,29 @@ function rf_previa_resgate(int $invId, $valor, string $data): array
     }
     if ($bruto > $saldo + 0.005) {
         throw new InvalidArgumentException('O valor do resgate (' . brl($bruto) . ') é maior que o saldo bruto na data (' . brl($saldo) . ').');
+    }
+    // Se houver movimentos apos $d (retroativo ou com resgate futuro agendado), verifica se o saldo continua cobrindo todos os resgates posteriores
+    $maxDataMov = $movs ? max(array_column($movs, 'data')) : $d;
+    $ate = max(date('Y-m-d'), $d, $maxDataMov);
+    if ($d < $maxDataMov) {
+        $movsTeste = [];
+        $inserido = false;
+        $novoResg = ['data' => $d, 'tipo' => 'resgate', 'valor' => $bruto, 'ir' => null, 'iof' => null];
+        foreach ($movs as $mv) {
+            if (!$inserido && $mv['data'] > $d) {
+                $movsTeste[] = $novoResg;
+                $inserido = true;
+            }
+            $movsTeste[] = $mv;
+        }
+        if (!$inserido) {
+            $movsTeste[] = $novoResg;
+        }
+        $simAntes = rf_simular($inv, $movs, $ate);
+        $simDepois = rf_simular($inv, $movsTeste, $ate);
+        if ($simDepois['resgates_bruto'] + 0.01 < $simAntes['resgates_bruto'] + $bruto) {
+            throw new InvalidArgumentException('Este resgate deixaria o saldo insuficiente para cobrir resgates já registrados depois dessa data.');
+        }
     }
     $lotes = $s['lotes'];
     $r = rf_consumir($lotes, $bruto, (string) $inv['tributacao'], $d);
@@ -403,8 +459,11 @@ function rf_previa_resgate(int $invId, $valor, string $data): array
     if ($inv['tributacao'] === 'ir_regressivo' && $r['iof'] > 0.004) {
         $avisos[] = 'Há IOF porque parte do valor tem menos de 30 dias de aplicação.';
     }
-    return ['saldo_bruto' => $saldo, 'bruto' => round($r['bruto'], 2), 'ir' => round($r['ir'], 2), 'iof' => round($r['iof'], 2),
-        'liquido' => round($r['bruto'] - $r['ir'] - $r['iof'], 2), 'total' => $total, 'avisos' => $avisos, 'data' => $d];
+    $brutoArred = round($r['bruto'], 2);
+    $irArred = round($r['ir'], 2);
+    $iofArred = round($r['iof'], 2);
+    return ['saldo_bruto' => $saldo, 'bruto' => $brutoArred, 'ir' => $irArred, 'iof' => $iofArred,
+        'liquido' => max(0.0, round($brutoArred - $irArred - $iofArred, 2)), 'total' => $total, 'avisos' => $avisos, 'data' => $d];
 }
 
 /** Grava o resgate (lancamento na conta com o LIQUIDO + movimento do investimento com bruto, IR e IOF). */
@@ -412,7 +471,10 @@ function rf_gravar_resgate(array $inv, int $contaId, array $p, bool $efetivada, 
 {
     rf_exigir_espaco_mov((int) $inv['id']);
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         $lid = $contaId ? q_insert(
             'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, investimento_id, sentido_invest)
@@ -421,9 +483,13 @@ function rf_gravar_resgate(array $inv, int $contaId, array $p, bool $efetivada, 
         ) : null;
         q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, ir, iof, lancamento_id, obs) VALUES (?,?,?,?,?,?,?,?)',
             [(int) $inv['id'], $p['data'], 'resgate', $p['bruto'], $p['ir'], $p['iof'], $lid, trim($obs) ?: (!$contaId ? 'Resgate sem crédito em conta' : null)]);
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return $p + ['lancamento_id' => $lid];
@@ -487,6 +553,7 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
         throw new InvalidArgumentException('Informe o valor que deve cair na conta.');
     }
     $bruto = $total ? null : rf_bruto_do_liquido($invId, $liq, $data);
+    $ehTotal = $total || $bruto === null;
     $p = rf_previa_resgate($invId, $bruto, $data);
     $p['editado'] = false;
     $irM = ($ir === null || $ir === '') ? null : round(abs(parse_valor($ir)), 2);
@@ -494,7 +561,7 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
     if ($irM !== null || $iofM !== null) {
         $p['ir'] = $irM ?? $p['ir'];
         $p['iof'] = $iofM ?? $p['iof'];
-        if ($total) {
+        if ($ehTotal) {
             $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
         } else {
             $p['liquido'] = $liq;
@@ -504,8 +571,18 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
         if ($p['bruto'] > $p['saldo_bruto'] + 0.005 || $p['liquido'] < 0) {
             throw new InvalidArgumentException('Com esses impostos o resgate (' . brl($p['bruto']) . ' bruto) passa do saldo do investimento (' . brl($p['saldo_bruto']) . ').');
         }
-    } elseif (!$total) {
-        $p['liquido'] = $liq; // a conta recebe exatamente o valor pedido (o bruto foi calculado para isso)
+    } elseif (!$ehTotal) {
+        // Garante identidade contabil exata: bruto = liquido + IR + IOF
+        $brutoAlvo = round($liq + $p['ir'] + $p['iof'], 2);
+        if ($brutoAlvo <= $p['saldo_bruto'] + 0.005) {
+            $p['liquido'] = $liq;
+            $p['bruto'] = $brutoAlvo;
+        } else {
+            $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
+        }
+    } else {
+        // Resgate total sem impostos editados: garante identidade exata a partir dos valores ja arredondados
+        $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
     }
     return $p;
 }
@@ -611,7 +688,7 @@ function rf_posicao_inicial(int $invId, float $bruto, ?float $irEstimado = null,
     $d0 = date('Y-m-d', strtotime($hoje . ' -' . max(0, $diasPadrao) . ' day'));
     $fim = date('Y-m-d', strtotime($hoje . ' +2 day'));
     if ($irEstimado !== null && $irEstimado > 0.004 && $inv['tributacao'] === 'ir_regressivo' && $inv['indexador'] !== 'manual') {
-        $max = 720;
+        $max = 750;
         $minData = date('Y-m-d', strtotime($hoje . ' -' . $max . ' day'));
         indices_garantir_desde($minData);
         $g = rf_fator_fn($inv, $minData, $fim);
@@ -630,12 +707,27 @@ function rf_posicao_inicial(int $invId, float $bruto, ?float $irEstimado = null,
     }
     $f = rf_fator_fn($inv, $d0, $fim)($d0, $hoje);
     $principal = round($bruto / $f, 2);
-    q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, obs) VALUES (?,?,?,?,?)',
-        [$invId, $d0, 'aporte', $principal, 'Posição inicial (saldo que já existia)']);
-    $calc = round(rf_simular($inv, rf_movs($invId), $hoje)['saldo_bruto'], 2);
-    $dif = round($bruto - $calc, 2);
-    if (abs($dif) >= 0.01) {
-        q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, obs) VALUES (?,?,?,?,?)', [$invId, $hoje, 'reajuste', $dif, 'Ajuste de centavos da posição inicial']);
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, obs) VALUES (?,?,?,?,?)',
+            [$invId, $d0, 'aporte', $principal, 'Posição inicial (saldo que já existia)']);
+        $calc = round(rf_simular($inv, rf_movs($invId), $hoje)['saldo_bruto'], 2);
+        $dif = round($bruto - $calc, 2);
+        if (abs($dif) >= 0.01) {
+            q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, obs) VALUES (?,?,?,?,?)', [$invId, $hoje, 'reajuste', $dif, 'Ajuste de centavos da posição inicial']);
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
     return ['data' => $d0, 'principal' => $principal, 'ajuste' => $dif];
 }
@@ -647,10 +739,23 @@ function rf_excluir_mov(int $movId): void
     if (!$m) {
         return;
     }
-    if ($m['lancamento_id']) {
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
         q('DELETE FROM investimento_movs WHERE id = ?', [$movId]);
-        q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$m['lancamento_id'], perfil_id()]);
-    } else {
-        q('DELETE FROM investimento_movs WHERE id = ?', [$movId]);
+        if ($m['lancamento_id']) {
+            q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$m['lancamento_id'], perfil_id()]);
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
 }

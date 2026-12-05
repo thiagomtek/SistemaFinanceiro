@@ -331,7 +331,7 @@ function importar_aplicar(array $linhas, array $mapContas, array $mapCats, strin
                 if ($m === 'novo') {
                     $cacheCat[$k] = q_insert('INSERT INTO categorias (perfil_id, nome, tipo) VALUES (?,?,?)', [$pid, mb_substr($nome, 0, 80), $tipo]);
                     $stats['categorias_criadas']++;
-                } elseif (ctype_digit($m) && pertence_ao_perfil('categorias', (int) $m)) {
+                } elseif (ctype_digit($m) && q_val('SELECT id FROM categorias WHERE id = ? AND perfil_id = ? AND tipo = ?', [(int) $m, $pid, $tipo])) {
                     $cacheCat[$k] = (int) $m;
                 } else {
                     $cacheCat[$k] = null;
@@ -439,12 +439,17 @@ function importar_aplicar(array $linhas, array $mapContas, array $mapCats, strin
             $grupo = $pt ? substr(sha1($pid . norm_texto(preg_replace('/\(\d+\s*\/\s*\d+\)/', '', $l['descricao']) ?? '') . ($contaId ?? $cartaoId) . $pt), 0, 16) : null;
             $catId = $catSistema ?: ($l['tipo'] === 'transferencia' ? null : $categoria($l['tipo'], $l['categoria'], $l['subcategoria']));
 
+            $faturaMesImp = $cartaoRow ? ($faturaMesFixa ?: fatura_mes_da_compra($cartaoRow, $l['data'])) : null;
+            if ($cartaoId && $faturaMesImp !== null && fatura_esta_paga((int) $cartaoId, $faturaMesImp)) {
+                $stats['duplicados']++;
+                continue;
+            }
             q_insert(
                 'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, conta_destino_id, cartao_id, fatura_mes,
                     categoria_id, tags, grupo_id, parcela_num, parcela_total, importacao_id, hash_unico, ajuste)
                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [$pid, $l['tipo'], $l['descricao'] ?: 'Sem descrição', $l['valor'], $l['data'], $cartaoId ? 0 : $l['efetivado'], $contaId, $destinoId,
-                    $cartaoId, $cartaoRow ? ($faturaMesFixa ?: fatura_mes_da_compra($cartaoRow, $l['data'])) : null, $catId, $l['tags'] ?: null, $grupo, $pn, $pt, $impId, $hash, $ajuste]
+                    $cartaoId, $faturaMesImp, $catId, $l['tags'] ?: null, $grupo, $pn, $pt, $impId, $hash, $ajuste]
             );
             $stats['importados']++;
         }

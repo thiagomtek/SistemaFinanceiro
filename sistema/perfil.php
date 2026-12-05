@@ -48,8 +48,8 @@ require __DIR__ . '/header.php';
       <form method="post" autocomplete="off" data-confirmar="Alterar a sua senha?">
         <?= csrf_field() ?><input type="hidden" name="acao" value="senha">
         <div class="form-group"><label>Senha atual</label><input class="form-control" type="password" name="atual" autocomplete="current-password" required></div>
-        <div class="form-group"><label>Nova senha <small class="text-muted">(mínimo 8 caracteres)</small></label><input class="form-control" type="password" name="nova" autocomplete="new-password" minlength="8" required></div>
-        <div class="form-group"><label>Confirmar nova senha</label><input class="form-control" type="password" name="confirma" autocomplete="new-password" minlength="8" required></div>
+        <div class="form-group"><label>Nova senha <small class="text-muted">(mínimo 10 caracteres)</small></label><input class="form-control" type="password" name="nova" autocomplete="new-password" minlength="10" required></div>
+        <div class="form-group"><label>Confirmar nova senha</label><input class="form-control" type="password" name="confirma" autocomplete="new-password" minlength="10" required></div>
         <button class="btn btn-warning"><i class="fa fa-key"></i> Alterar senha</button>
       </form>
     </div>

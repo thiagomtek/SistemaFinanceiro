@@ -12,7 +12,7 @@
   var tip = { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } };
   var ROTULO = { aporte: 'Aplicação', resgate: 'Resgate', rendimento: 'Rendimento', reajuste: 'Reajuste' };
 
-  function dataBR(iso) { var p = String(iso).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir() { Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; }
   function cor(v) { return v < -0.004 ? 'text-danger' : 'text-success'; }
   function kpi(cls, icone, rotulo, valor, detalhe, colorir) {
@@ -140,11 +140,11 @@
     if (!window.Chart) { tela('msg', '<span class="text-danger">Não foi possível carregar a biblioteca de gráficos. Recarregue a página.</span>'); return; }
     tela('msg', '<span class="text-muted"><i class="fa fa-spinner fa-spin"></i> Carregando…</span>');
     var meu = ++pedido;
-    fetch('api_investimento_painel.php?id=' + encodeURIComponent(id), { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
+    window.finFetchJson('api_investimento_painel.php?id=' + encodeURIComponent(id), { retornarStatus: true })
+      .then(function (x) {
+        var d = x.data || {};
         if (meu !== pedido) { return; }
-        if (d.erro) { tela('msg', '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro) + '</span>'); return; }
+        if (!x.ok || d.erro) { tela('msg', '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro || ('HTTP ' + x.status)) + '</span>'); return; }
         d.id = Number(id);
         render(d, aba);
       })

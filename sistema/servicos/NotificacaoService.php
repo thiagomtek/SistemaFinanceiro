@@ -59,8 +59,14 @@ function notificacoes_sincronizar_itens(?string $hoje = null): array
     $novos = [];
     foreach (notificacoes_do_dia($hoje) as $n) {
         if (!q_val('SELECT id FROM notificacoes WHERE usuario_id = ? AND chave = ?', [$uid, $n['chave']])) {
-            q_insert('INSERT INTO notificacoes (usuario_id, chave, titulo, mensagem, url) VALUES (?,?,?,?,?)', [$uid, $n['chave'], $n['titulo'], $n['mensagem'], $n['url']]);
-            $novos[] = $n;
+            try {
+                q_insert('INSERT INTO notificacoes (usuario_id, chave, titulo, mensagem, url) VALUES (?,?,?,?,?)', [$uid, $n['chave'], $n['titulo'], $n['mensagem'], $n['url']]);
+                $novos[] = $n;
+            } catch (PDOException $e) {
+                if ((string) $e->getCode() !== '23000') {
+                    throw $e;
+                }
+            }
         }
     }
     // mantem so os ultimos 60 dias

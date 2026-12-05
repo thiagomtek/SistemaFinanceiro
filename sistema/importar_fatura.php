@@ -64,7 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             fatura_descartar_sessao();
             $token = bin2hex(random_bytes(16));
-            file_put_contents($tmpDir . '/' . $token . '.json', json_encode($lido, JSON_UNESCAPED_UNICODE));
+            $arqTmp = $tmpDir . '/' . $token . '.json';
+            file_put_contents($arqTmp, json_encode($lido, JSON_UNESCAPED_UNICODE));
+            @chmod($arqTmp, 0600);
             $_SESSION['import_fatura'] = ['token' => $token, 'perfil_id' => perfil_id(), 'arquivo' => basename($f['name']), 'cartao_id' => $cartaoId ?: null];
             redirect('importar_fatura.php?etapa=revisar');
         } elseif ($acao === 'cancelar') {
@@ -109,6 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($msg . '.');
             redirect('fatura.php?cartao=' . $cartaoId . '&mes=' . $ym);
         }
+    } catch (PDOException $e) {
+        flash((string) $e->getCode() === '23000' ? 'Alguns itens já foram importados em outra requisição. Revise a fatura antes de tentar novamente.' : 'Não foi possível concluir a importação.', 'danger');
+        redirect($acao === 'confirmar' ? 'importar_fatura.php?etapa=revisar' : 'importar_fatura.php');
     } catch (InvalidArgumentException | RuntimeException $e) {
         flash($e->getMessage(), 'danger');
         redirect($acao === 'confirmar' ? 'importar_fatura.php?etapa=revisar' : 'importar_fatura.php');
@@ -282,13 +287,14 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     chks.forEach(function (c) { if (c.checked) { n++; soma += parseFloat(c.dataset.valor); } });
     document.getElementById('resumo-sel').textContent = n + ' item(ns) selecionado(s) · ' + brlTxt(soma);
     document.getElementById('n-sel').textContent = '(' + n + ')';
-    document.getElementById('sel-todos').checked = n > 0 && n === chks.length;
+    var habilitados = chks.filter(function (c) { return !c.disabled; }).length;
+    document.getElementById('sel-todos').checked = n > 0 && n === habilitados;
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-sel]');
     if (!a) { return; }
     e.preventDefault();
-    chks.forEach(function (c) { c.checked = a.dataset.sel === 'todos' || (a.dataset.sel === 'novos' && c.dataset.status === 'novo'); });
+    chks.forEach(function (c) { if (!c.disabled) { c.checked = a.dataset.sel === 'todos' || (a.dataset.sel === 'novos' && c.dataset.status === 'novo'); } });
     atualizar();
   });
   document.addEventListener('click', function (e) {
@@ -297,7 +303,7 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     e.preventDefault();
     document.querySelectorAll('.chk-rest').forEach(function (c) { c.checked = r.dataset.rest === '1'; });
   });
-  document.getElementById('sel-todos').addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { c.checked = v; }); atualizar(); });
+  document.getElementById('sel-todos').addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { if (!c.disabled) { c.checked = v; } }); atualizar(); });
   chks.forEach(function (c) { c.addEventListener('change', atualizar); });
   var bt = document.querySelector('[data-confirmar-click]');
   if (bt) {

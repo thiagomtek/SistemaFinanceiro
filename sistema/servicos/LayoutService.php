@@ -49,8 +49,8 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin_layout.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/font-awesome.min.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/erp_design_system.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 <script>try{if(localStorage.getItem('finSidebarCollapsed')==='1'&&innerWidth>768)document.documentElement.classList.add('sidebar-collapsed-initial')}catch(e){}</script>
 </head>
 <?php $modPag = PAGINA_MODULO[basename($_SERVER['SCRIPT_NAME'] ?? '')] ?? null; $somenteLeitura = $modPag !== null && permissao_nivel($modPag) === 'ver'; ?>
@@ -75,7 +75,7 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
           <div class="user-header"><i class="fa fa-user-circle fa-3x mb-2"></i><div style="font-weight:700;font-size:16px;"><?= e($_SESSION['usuario_nome'] ?? '') ?></div></div>
           <div class="user-footer" style="display:flex;justify-content:space-between;gap:8px;">
             <a href="perfil.php" class="btn btn-sm btn-primary"><i class="fa fa-user"></i> Meu perfil</a>
-            <a href="logout.php" class="btn btn-sm btn-danger"><i class="fa fa-power-off"></i> Sair</a>
+            <form method="post" action="logout.php" style="margin:0;display:inline;"><?= csrf_field() ?><button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-power-off"></i> Sair</button></form>
           </div>
         </div>
       </li>
@@ -136,7 +136,7 @@ function pagina_fim(array $scripts = []): void
 <script src="<?= e(asset_url('assets/js/erp_dialogs.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
 <?php if ($flash): ?>
-<script>ERP.toast.show(<?= json_encode($flash['msg'], JSON_UNESCAPED_UNICODE) ?>, <?= json_encode(['success' => 'success', 'danger' => 'error', 'warning' => 'warning', 'info' => 'info'][$flash['tipo']] ?? 'info') ?>);</script>
+<script>ERP.toast.show(<?= json_encode($flash['msg'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode(['success' => 'success', 'danger' => 'error', 'warning' => 'warning', 'info' => 'info'][$flash['tipo']] ?? 'info') ?>);</script>
 <?php endif; ?>
 <?php foreach ($scripts as $s): ?>
 <script src="<?= e(asset_url($s)) ?>"></script>

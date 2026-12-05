@@ -37,11 +37,13 @@ Usuário → Tailscale → Caddy (HTTPS) → fin_app (PHP/Apache, 172.17.0.1:809
 | `servicos/PerfilService.php` | Usuário e perfil interno (um por usuário) |
 | `config_versao.php` / `config_novidades.php` | Versão e changelog |
 
-Nota: os serviços ainda são funções (como `pdv_utils.php` no ERP), não classes estáticas. Novos serviços (PDF com IA, maquininhas, integração com ERP) devem seguir o estilo de classe `XxxService`, como `AjudaIaService`.
+Nota (`AD-1`): os serviços em `sistema/servicos/*Service.php` devem seguir o padrão de **funções procedurais prefixadas por domínio** (ex.: `extrato_*`, `rf_*`, `cenario_*`), evitando misturar classes estáticas com funções (exceção existente: `XlsxReaderService.php`, que expõe o leitor utilitário `final class XlsxReader`). Quando um serviço ultrapassar ~500 linhas, ele deve ser dividido em submódulos coesos carregados via fachada (`require_once`) para preservar compatibilidade com os chamadores existentes (veja [PADROES_ARQUITETURA_E_CODIGO.md](PADROES_ARQUITETURA_E_CODIGO.md)).
 
 ## Modelo de dados (`sql/schema.sql`)
 
-`usuarios` → `perfis` (interno, um por usuário; sem PF/PJ na interface) → `contas`, `categorias` (com `pai_id`), `cartoes` → `faturas`, `lancamentos` (tipo receita/despesa/transferencia, `valor` sempre positivo), `investimentos` → `investimento_movs`, `importacoes`.
+Consulte o [DICIONARIO_DADOS.md](DICIONARIO_DADOS.md) para o detalhamento completo das 21 tabelas, colunas, tipos, nulabilidade, defaults, chaves/índices, chaves estrangeiras e escopo por `perfil_id`.
+
+`usuarios` → `perfis` (interno, um por usuário; sem PF/PJ na interface) → `contas`, `categorias` (com `pai_id`), `cartoes` → `faturas`, `lancamentos` (tipo receita/despesa/transferencia, `valor` positivo em geral; negativo permitido apenas para créditos/estornos de fatura e reajuste negativo de fatura conforme `RN-12`/`D-05`), `investimentos` → `investimento_movs`, `importacoes`.
 
 Regras principais: compra no cartão não mexe no saldo e entra na fatura (`fatura_mes` = mês do vencimento) conforme o fechamento; pagar a fatura cria uma despesa na conta (`lancamentos.fatura_id`); a importação gera `hash_unico` por linha para não duplicar.
 

@@ -199,9 +199,10 @@ body.login-page { background: #0f172a; display: flex; align-items: center; justi
   .table th, .table td { padding: 8px 6px !important; }
   .linha-saldo-dia td { text-align: left !important; }
   .saldo-dia { white-space: normal; text-align: left; }
-  .modal-dialog { margin: 8px !important; max-width: calc(100vw - 16px) !important; }
+  .modal-dialog, .modal.erp-modal .modal-dialog, .modal.fin-modal .modal-dialog { margin: 8px !important; max-width: calc(100vw - 16px) !important; width: calc(100vw - 16px) !important; }
   .form-grid { grid-template-columns: 1fr !important; }
-  .main-header .navbar-nav .nav-link span:not(.badge) { display: none; }
+  .main-header .navbar-nav .nav-link span:not(.badge):not(.notif-badge) { display: none; }
+  .notif-menu { position: fixed !important; left: 10px !important; right: 10px !important; width: auto !important; max-width: none !important; top: 52px !important; }
   .grid-cards { grid-template-columns: 1fr; }
 }
 @media (hover: none) {
@@ -258,7 +259,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .info-media-corpo li { margin-bottom: 6px; }
 
 /* cenario e risco */
-.dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+@media (max-width: 640px) {
+  .filtros .opcao-caixa { white-space: normal; height: auto; min-height: 38px; padding: 6px 12px; }
+}
+.dim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 12px; }
 .dim-card { border: 1px solid #e2e8f0; border-left: 4px solid #94a3b8; border-radius: 8px; padding: 10px 12px; font-size: 13px; background: #fff; }
 .dim-card.nv-1, .dim-card.nv-2 { border-left-color: #16a34a; }
 .dim-card.nv-3 { border-left-color: #f59e0b; }

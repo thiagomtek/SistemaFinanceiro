@@ -10,6 +10,25 @@ define('APP_ROOT', dirname(__DIR__));
 define('UPLOAD_DIR', getenv('UPLOAD_DIR') ?: APP_ROOT . '/uploads');
 
 const SESSAO_LONGA_SEGUNDOS = 315360000; // 10 anos: na pratica, "para sempre"
+if (!defined('SESSAO_SAVE_PATH_PADRAO')) {
+    define('SESSAO_SAVE_PATH_PADRAO', (string) session_save_path());
+}
+
+/** Indica se a requisicao chegou por HTTPS (normaliza o primeiro valor de X-Forwarded-Proto). */
+function requisicao_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    $proto = trim(strtolower(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    return $proto === 'https';
+}
+
+/** Assinatura curta do hash de senha para invalidar sessoes ativas quando a senha muda. */
+function sessao_assinatura_senha(string $senhaHash): string
+{
+    return substr(hash('sha256', $senhaHash), 0, 16);
+}
 
 /*
  * Configura a sessao. Normal: cookie de navegador e 8 h de inatividade. "Manter conectado" ($longa): cookie de 10 anos e arquivos
@@ -18,7 +37,7 @@ const SESSAO_LONGA_SEGUNDOS = 315360000; // 10 anos: na pratica, "para sempre"
 function sessao_configurar(bool $longa): void
 {
     // atras do Caddy a conexao interna e HTTP: o HTTPS vem no X-Forwarded-Proto
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    $https = requisicao_https();
     if ($longa) {
         $dir = UPLOAD_DIR . '/.sessoes';
         if (!is_dir($dir)) {
@@ -27,6 +46,8 @@ function sessao_configurar(bool $longa): void
         if (is_dir($dir) && is_writable($dir)) {
             session_save_path($dir);
         }
+    } else {
+        session_save_path(SESSAO_SAVE_PATH_PADRAO);
     }
     ini_set('session.gc_maxlifetime', (string) ($longa ? SESSAO_LONGA_SEGUNDOS : 28800)); // normal: 8 h (o padrao do PHP, ~24 min, desloga no meio do uso)
     session_set_cookie_params(['lifetime' => $longa ? SESSAO_LONGA_SEGUNDOS : 0, 'path' => '/', 'domain' => '', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
@@ -37,7 +58,7 @@ function sessao_reiniciar(bool $longa): void
 {
     $_SESSION = [];
     session_destroy();
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    $https = requisicao_https();
     $opcoes = ['expires' => $longa ? time() + SESSAO_LONGA_SEGUNDOS : time() - 3600, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
     setcookie('FINMANTER', $longa ? '1' : '', $opcoes);
     sessao_configurar($longa);

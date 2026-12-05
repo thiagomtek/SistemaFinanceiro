@@ -4,7 +4,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var eixoY = { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: '#f1f5f9' } };
 
-  function dataBR(iso) { var p = String(iso).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir(nome) { if (charts[nome]) { charts[nome].destroy(); } }
 
   function renderizar(d) {
@@ -107,9 +107,11 @@
     }).join('');
   }
 
+  var seqProj = 0, seqRisco = 0;
   function carregar() {
     var btn = $('p-ok');
     btn.disabled = true;
+    $('p-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i> Calculando a projeção…';
     $('p-carregando').classList.remove('hidden');
     $('p-conteudo').classList.add('hidden');
     var qs = 'meses=' + encodeURIComponent($('p-meses').value) +
@@ -117,24 +119,25 @@
       '&aporte=' + encodeURIComponent($('p-aporte').value || '0') +
       '&pct=' + encodeURIComponent($('p-pct').value || '100') +
       '&cdi=' + encodeURIComponent($('p-cdi').value || '');
-    fetch('api_projecao.php?' + qs, { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
-      .then(function (d) { renderizar(d); $('p-carregando').classList.add('hidden'); $('p-conteudo').classList.remove('hidden'); carregarRisco(qs); })
-      .catch(function (e) { $('p-carregando').innerHTML = '<div class="alert alert-danger">Não foi possível calcular a projeção (' + escapeHtml(e.message) + ').</div>'; })
-      .then(function () { btn.disabled = false; });
+    var meuSeq = ++seqProj;
+    window.finFetchJson('api_projecao.php?' + qs)
+      .then(function (d) { if (meuSeq !== seqProj) { return; } renderizar(d); $('p-carregando').classList.add('hidden'); $('p-conteudo').classList.remove('hidden'); carregarRisco(qs); })
+      .catch(function (e) { if (meuSeq !== seqProj) { return; } $('p-carregando').innerHTML = '<div class="alert alert-danger">Não foi possível calcular a projeção (' + escapeHtml(e.message) + ').</div>'; })
+      .then(function () { if (meuSeq === seqProj) { btn.disabled = false; } });
   }
 
   // risco do patrimonio frente a Selic: calculo a parte (5 projecoes), carregado depois da tela principal
   function carregarRisco(qs) {
-    var pct = function (v) { return Number(v).toFixed(1).replace('.', ',') + '%'; };
+    var pct = function (v) { var n = Number(v); return isFinite(n) ? n.toFixed(1).replace('.', ',') + '%' : '—'; };
     var sinal = function (v) { return (v > 0.004 ? '+ ' : (v < -0.004 ? '− ' : '')) + brl(Math.abs(v)); };
     var cor = function (v) { return v > 0.004 ? ' text-success' : (v < -0.004 ? ' text-danger' : ''); };
     $('p-risco-corpo').classList.add('hidden');
     $('p-risco-carregando').classList.remove('hidden');
     $('p-risco-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i> Calculando os cenários…';
-    fetch('api_projecao_risco.php?' + qs, { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    var meuRisco = ++seqRisco;
+    window.finFetchJson('api_projecao_risco.php?' + qs)
       .then(function (d) {
+        if (meuRisco !== seqRisco) { return; }
         var b = d.base;
         var baixo = d.cenarios[1], alto = d.cenarios[3];
         $('p-risco-info').textContent = '· horizonte de ' + b.meses + ' meses, CDI base de ' + String(b.cdi).replace('.', ',') + '% a.a.';
@@ -163,7 +166,7 @@
         $('p-risco-carregando').classList.add('hidden');
         $('p-risco-corpo').classList.remove('hidden');
       })
-      .catch(function (e) { $('p-risco-carregando').innerHTML = '<span class="text-danger">Não foi possível calcular os cenários (' + escapeHtml(e.message) + ').</span>'; });
+      .catch(function (e) { if (meuRisco !== seqRisco) { return; } $('p-risco-carregando').innerHTML = '<span class="text-danger">Não foi possível calcular os cenários (' + escapeHtml(e.message) + ').</span>'; });
   }
 
   $('p-ok').addEventListener('click', carregar);

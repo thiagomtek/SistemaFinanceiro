@@ -3,7 +3,7 @@ title: 'Portões de CI para segredos e JS embutido'
 type: feature
 ticket: '1'
 created: '2026-12-05'
-status: built
+status: done
 baseline_revision: 'd9b6e36250f49e34918a873c5d82667c65cbcbf6'
 route: full
 route_source: auto
