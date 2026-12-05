@@ -2,7 +2,7 @@
 id: "2.1"
 epic: "epic-o1-investimentos-projecao-risco"
 title: "Consistência contábil de Renda Fixa e Patrimônio (resgate líquido, efetivado=0, lote negativo e IR 15%)"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---

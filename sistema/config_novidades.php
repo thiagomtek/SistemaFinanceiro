@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.9', 'build' => '20261205.8', 'data' => '05/12/2026', 'hora' => '15:49',
+                'titulo' => 'Consistência contábil de Renda Fixa e Patrimônio (Story 2.1)',
+                'destaque' => 'Resgate pelo valor líquido agora garante bruto = líquido + IR + IOF ao centavo em todos os cenários; aplicações/resgates pendentes não duplicam nem somem no patrimônio; rendimentos negativos não geram saldo bruto negativo e posição inicial alcança a faixa de IR de 15%.',
+                'categorias' => array(
+                    array('nome' => 'Investimentos e Patrimônio', 'icone' => 'fa-line-chart', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Resgate líquido e patrimônio consistente', 'descricao' => 'rf_previa_resgate_liquido() preserva bruto = líquido + IR + IOF inclusive dentro da tolerância de 2%; rf_movs() exclui movimentos pendentes (efetivado=0 até hoje) do saldo realizado mantendo consistência com projeções futuras.'),
+                        array('titulo' => 'Proteção contra saldo negativo e IR de 15%', 'descricao' => 'rf_simular() aplica piso 0,00 em lotes com rendimento/reajuste negativo maior que o saldo; rf_posicao_inicial() busca até 750 dias para alcançar a alíquota regressiva de 15% (>720 dias).'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.8', 'build' => '20261205.7', 'data' => '05/12/2026', 'hora' => '15:44',
                 'titulo' => 'Fatura negativa, consistência de saldo previsto, ajustes atômicos e pagamento robusto (Story 1.3)',
                 'destaque' => 'Faturas com saldo negativo (estornos maiores que compras) não somam mais saldo fictício na conta nem travam como vencidas; saldo previsto de contas e por dia agora batem mesmo com efetivados futuros; saldos normalizam centavos (sem -R$ 0,00); ajustes rodam em transação e pagar_fatura valida data/conta ativa e concorrência.',

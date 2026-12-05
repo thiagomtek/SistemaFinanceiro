@@ -103,8 +103,11 @@ function investimento_painel(int $id): array
     $inv = rf_investimento($id);
     $hoje = date('Y-m-d');
     $r2 = function (float $v): float { return round($v, 2); };
-    $todos = rf_movs($id); // inclui os agendados para depois de hoje: aparecem na lista (e podem ser excluidos), mas nao entram nos numeros
-    $movs = array_values(array_filter($todos, function ($m) use ($hoje) { return $m['data'] <= $hoje; }));
+    $todos = rf_movs($id, true); // inclui agendados/pendentes para exibicao na lista de movimentacoes
+    $efetivos = array_values(array_filter($todos, function ($m) use ($hoje) {
+        return empty($m['lancamento_id']) || (int) ($m['efetivado'] ?? 1) === 1 || $m['data'] > $hoje;
+    }));
+    $movs = array_values(array_filter($efetivos, function ($m) use ($hoje) { return $m['data'] <= $hoje; }));
     if ($inv['indexador'] === 'cdi') {
         indices_garantir();
     }
@@ -117,7 +120,7 @@ function investimento_painel(int $id): array
         for ($k = 1; $k <= 12; $k++) {
             $datas[] = date('Y-m-t', strtotime("+$k month", strtotime(date('Y-m-01'))));
         }
-        foreach (rf_serie($inv, $todos, $datas) as $d => $x) {
+        foreach (rf_serie($inv, $efetivos, $datas) as $d => $x) {
             $proj[] = ['label' => mes_label(substr($d, 0, 7)), 'bruto' => $r2($x['bruto']), 'impostos' => $r2($x['ir'] + $x['iof']), 'liquido' => $r2($x['liquido'])];
         }
     }
@@ -127,7 +130,7 @@ function investimento_painel(int $id): array
         'cdi_anual' => $proj ? indices_resumo()['cdi_anual'] : null, 'projecao' => $proj,
         'movs' => array_map(function ($m) use ($hoje, $r2) {
             return ['id' => (int) $m['id'], 'data' => $m['data'], 'tipo' => $m['tipo'], 'obs' => (string) $m['obs'], 'valor' => $r2((float) $m['valor']),
-                'ir' => $r2((float) $m['ir']), 'iof' => $r2((float) $m['iof']), 'ligado' => !empty($m['lancamento_id']), 'futuro' => $m['data'] > $hoje];
+                'ir' => $r2((float) $m['ir']), 'iof' => $r2((float) $m['iof']), 'ligado' => !empty($m['lancamento_id']), 'futuro' => $m['data'] > $hoje, 'pendente' => !empty($m['lancamento_id']) && !(int) ($m['efetivado'] ?? 1)];
         }, array_reverse($todos))];
     if (!$movs) {
         return $base + ['lotes' => []];

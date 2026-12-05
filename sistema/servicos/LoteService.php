@@ -144,7 +144,7 @@ function saldo_investimentos_por_dia(array $datas): array
     }
     indices_garantir();
     foreach (q_all('SELECT * FROM investimentos WHERE perfil_id = ? AND ativo = 1', [perfil_id()]) as $inv) {
-        foreach (rf_serie($inv, rf_movs((int) $inv['id']), $datas) as $d => $x) {
+        foreach (rf_serie($inv, rf_movs((int) $inv['id'], true), $datas) as $d => $x) {
             $out[$d]['bruto'] += $x['bruto'];
             $out[$d]['liquido'] += $x['liquido'];
         }
