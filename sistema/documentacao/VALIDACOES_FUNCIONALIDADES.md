@@ -9,6 +9,20 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.16 — Expiração de `FINMANTER` em `logout.php` e `Allow: POST` em `api_cenario_perfil.php` (Story 6.1) (build 20261205.15) — 05/12/2026 16:33
+
+**Status: validada.**
+
+Arquivos: `sistema/logout.php`, `sistema/api_cenario_perfil.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Bug detectado ao vivo na Onda 4 via logs do `fin_app_dev` (`PHP Warning: Use of undefined constant SESSAO_COOKIE_MANTER`).
+- Reproduzidas 2 falhas antes da correção em `tools/ci/testes_seguranca.php` (seção Story 6.1).
+- Revalidado ao vivo em `fin_app_dev` (`http://127.0.0.1:8098`): `POST /sistema/logout.php` expira `FINMANTER` e `FINSESSID` com 0 warnings no log Apache; `GET /sistema/api_cenario_perfil.php` retorna `405` com `Allow: POST`.
+- CI completo (`validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e `testes_seguranca.php` sob `E_ALL`) verde.
+
+---
+
 ## v1.18.15 — Resiliência de notificações/push, HTTP 405 em APIs, logout seguro e Apache (Story 5.2) (build 20261205.14) — 05/12/2026 16:28
 
 **Status: validada.**
