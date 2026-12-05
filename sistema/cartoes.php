@@ -200,7 +200,9 @@ foreach ($cartoesAtivos as $kc) {
               <form method="post" style="display:inline" data-confirmar="Reabrir esta fatura e estornar o pagamento?"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $c['id'] ?>"><input type="hidden" name="mes" value="<?= e($f['mes']) ?>"><button class="cli-btn-acao btn-acao-reativar" title="Reabrir fatura"><i class="fa fa-undo"></i></button></form>
             <?php else: ?>
               <a href="#" class="cli-btn-acao btn-acao-editar" title="Ajustar fatura" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'valor_atual' => number_format($f['total'], 2, ',', '.'), 'cartao_nome' => $c['nome'], 'vencimento_txt' => data_br($f['vencimento'])])) ?>"><i class="fa fa-pencil"></i></a>
-              <a href="#" class="btn btn-success btn-sm btn-icone" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'conta_id' => $c['conta_pagamento_id'], 'data' => $f['vencimento'] < $hoje ? $hoje : $f['vencimento'], 'valor' => number_format($f['total'], 2, ',', '.'), 'total_txt' => brl($f['total'])])) ?>"><i class="fa fa-check"></i> Pagar</a>
+              <?php if ($f['total'] > 0.004): ?>
+                <a href="#" class="btn btn-success btn-sm btn-icone" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'conta_id' => $c['conta_pagamento_id'], 'data' => $f['vencimento'] < $hoje ? $hoje : $f['vencimento'], 'valor' => number_format($f['total'], 2, ',', '.'), 'total_txt' => brl($f['total'])])) ?>"><i class="fa fa-check"></i> Pagar</a>
+              <?php endif; ?>
             <?php endif; ?>
           </td>
         </tr>

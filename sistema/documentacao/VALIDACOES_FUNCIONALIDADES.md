@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.8 — Fatura negativa, consistência de saldo previsto, ajustes atômicos e `pagar_fatura` robusto (Story 1.3) (build 20261205.7) — 05/12/2026 15:44
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/CadastroService.php`, `sistema/servicos/LoteService.php`, `sistema/servicos/AjusteService.php`, `sistema/servicos/CartaoService.php`, `sistema/cartoes.php`, `tools/ci/testes_revisao.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 6 falhas antes da correção em `tools/ci/testes_revisao.php` (seção Story 1.3).
+- Revisão independente aprovou com ressalva baixa (`$fid === null` antes de converter `SQLSTATE 23000` em `'Esta fatura já está paga.'`), aplicada antes da integração.
+- `validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4.
+
 ## v1.18.7 — Parcelamento/recorrência em cartão, cartão/conta inativo e edição segura de cartão (Story 1.2) (build 20261205.6) — 05/12/2026 15:39
 
 **Status: validada.**

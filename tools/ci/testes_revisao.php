@@ -479,6 +479,56 @@ if (function_exists('cartao_atualizar')) {
     ok(false, 'funcao cartao_atualizar() deve existir em CartaoService.php');
 }
 
+echo "== Story 1.3: fatura negativa, consistencia saldo previsto, -0.00, AjusteService e pagar_fatura\n";
+$contaS13 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta S13', 'corrente', 1000]);
+$contaInatS13 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial, ativa) VALUES (?,?,?,?,?)', [perfil_id(), 'Conta Inat S13', 'corrente', 500, 0]);
+$cartaoS13 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao S13', $contaS13, 5000, 10, 20]);
+
+// 1) Fatura com total negativo (estorno > compras) nao soma dinheiro ficticio na conta corrente nem trava como fatura corrente
+q_insert('INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes) VALUES (?,?,?,?,?,?,?,?)',
+    [perfil_id(), 'despesa', 'Compra pequena S13', 50.00, '2026-06-05', 0, $cartaoS13, '2026-06']);
+q_insert('INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes) VALUES (?,?,?,?,?,?,?,?)',
+    [perfil_id(), 'despesa', 'Estorno grande S13', -200.00, '2026-06-06', 0, $cartaoS13, '2026-06']);
+$prevNeg = saldos_previstos_por_conta('2026-06-30')[$contaS13];
+ok(abs($prevNeg - 1000.0) < 0.01, 'fatura negativa (-150) nao credita saldo ficticio em saldos_previstos_por_conta (obtido ' . $prevNeg . ')');
+$porDiaNeg = saldo_previsto_por_dia('2026-06-01', '2026-06-30', $contaS13);
+ok(empty($porDiaNeg) || abs(end($porDiaNeg) - 1000.0) < 0.01, 'fatura negativa nao credita saldo ficticio em saldo_previsto_por_dia');
+$cartaoS13Row = q_one('SELECT * FROM cartoes WHERE id = ?', [$cartaoS13]);
+ok(fatura_corrente($cartaoS13Row) === null, 'fatura negativa nao fica presa como fatura_corrente vencida');
+
+// 2) Efetivado futuro: saldos_previstos_por_conta('2026-12-31') e saldo_previsto_por_dia('2026-12-01','2026-12-31') devem bater
+$contaEfFut = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta EfFut S13', 'corrente', 2000]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Despesa dez', 'valor' => '200', 'data' => '2026-12-15', 'efetivado' => 1, 'conta_id' => $contaEfFut]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Efetivado jan futuro', 'valor' => '1000', 'data' => '2027-01-05', 'efetivado' => 1, 'conta_id' => $contaEfFut]);
+$prevDez = saldos_previstos_por_conta('2026-12-31')[$contaEfFut];
+$diaDez = saldo_previsto_por_dia('2026-12-01', '2026-12-31', $contaEfFut);
+$fimDez = end($diaDez);
+ok(abs($prevDez - $fimDez) < 0.01 && abs($prevDez - 1800.0) < 0.01, 'saldos_previstos_por_conta e saldo_previsto_por_dia batem com efetivado futuro (prev=' . $prevDez . ', dia=' . $fimDez . ')');
+
+// 3) Arredondamento float: 0.10 + 0.20 - 0.30 nao pode resultar em saldo negativo (-5.55e-17)
+$contaFloat = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Float S13', 'corrente', 0]);
+criar_lancamento_ids(['tipo' => 'receita', 'descricao' => 'R1', 'valor' => '0,10', 'data' => '2026-05-01', 'efetivado' => 1, 'conta_id' => $contaFloat]);
+criar_lancamento_ids(['tipo' => 'receita', 'descricao' => 'R2', 'valor' => '0,20', 'data' => '2026-05-02', 'efetivado' => 1, 'conta_id' => $contaFloat]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'D1', 'valor' => '0,30', 'data' => '2026-05-03', 'efetivado' => 1, 'conta_id' => $contaFloat]);
+$sFloat = saldos_por_conta()[$contaFloat];
+ok($sFloat === 0.0 && !($sFloat < 0), 'saldos_por_conta arredonda centavos e nunca retorna -0.00 / negativo residual (obtido ' . var_export($sFloat, true) . ')');
+
+// 4) ajustar_fatura fecha valor exato mesmo se houver 2 registros ajuste='fatura' preexistentes
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, ajuste) VALUES (?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Reajuste 1', 100.0, '2026-07-20', 0, $cartaoS13, '2026-07', 'fatura']);
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, ajuste) VALUES (?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Reajuste 2', 200.0, '2026-07-20', 0, $cartaoS13, '2026-07', 'fatura']);
+ajustar_fatura($cartaoS13, '2026-07', '500');
+ok(abs(fatura_total($cartaoS13, '2026-07') - 500.0) < 0.01, 'ajustar_fatura remove ajustes duplicados e fecha exatamente no valor informado (obtido ' . fatura_total($cartaoS13, '2026-07') . ')');
+
+// 5) pagar_fatura recusa data invalida e conta inativa
+$falhouDataPagar = false;
+try { pagar_fatura($cartaoS13, '2026-07', $contaS13, 'data-invalida'); } catch (InvalidArgumentException $e) { $falhouDataPagar = true; }
+ok($falhouDataPagar, 'pagar_fatura recusa data invalida');
+$falhouInatPagar = false;
+try { pagar_fatura($cartaoS13, '2026-07', $contaInatS13, '2026-07-20'); } catch (InvalidArgumentException $e) { $falhouInatPagar = true; }
+ok($falhouInatPagar, 'pagar_fatura recusa conta inativa');
+
 echo "== leitor de planilhas: coluna absurda\n";
 if (!class_exists('ZipArchive')) {
     echo "  [pulado] extensao zip ausente neste PHP\n";

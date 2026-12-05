@@ -96,7 +96,7 @@ function saldo_previsto_por_dia(string $ini, string $fim, ?int $contaId = null):
             continue;
         }
         foreach (faturas_do_cartao($cartao) as $f) {
-            if ($f['paga']) {
+            if ($f['paga'] || $f['total'] <= 0.004) {
                 continue;
             }
             if ($f['vencimento'] < $ini) {
@@ -122,7 +122,7 @@ function saldo_previsto_por_dia(string $ini, string $fim, ?int $contaId = null):
     $out = [];
     foreach ($mov as $d => $v) {
         $saldo += $v;
-        $out[$d] = round($saldo, 2);
+        $out[$d] = arredondar_moeda($saldo);
     }
     return $out;
 }

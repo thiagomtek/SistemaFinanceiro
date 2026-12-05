@@ -22,23 +22,39 @@ function reajustar_saldo(int $conta_id, $novo_saldo, string $modo = 'transacao',
         throw new InvalidArgumentException('Data inválida.');
     }
     $novo = round(parse_valor($novo_saldo), 2);
-    $atual = round(saldos_por_conta()[$conta_id] ?? 0.0, 2);
-    $dif = round($novo - $atual, 2);
-    if (abs($dif) < 0.005) {
-        throw new InvalidArgumentException('O saldo informado já é o saldo atual da conta.');
+    $pid = perfil_id();
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
     }
-    if ($modo === 'saldo_inicial') {
-        q('UPDATE contas SET saldo_inicial = saldo_inicial + ? WHERE id = ? AND perfil_id = ?', [$dif, $conta_id, perfil_id()]);
-    } else {
-        $tipo = $dif > 0 ? 'receita' : 'despesa';
-        q_insert(
-            'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, categoria_id, ajuste)
-             VALUES (?,?,?,?,?,?,?,?,?)',
-            [perfil_id(), $tipo, trim($descricao) !== '' ? mb_substr(trim($descricao), 0, 160) : 'Reajuste*', abs($dif), $data, 1, $conta_id,
-                categoria_sistema_id('Reajuste', $tipo), 'saldo']
-        );
+    try {
+        $atual = round(saldos_por_conta()[$conta_id] ?? 0.0, 2);
+        $dif = round($novo - $atual, 2);
+        if (abs($dif) < 0.005) {
+            throw new InvalidArgumentException('O saldo informado já é o saldo atual da conta.');
+        }
+        if ($modo === 'saldo_inicial') {
+            q('UPDATE contas SET saldo_inicial = saldo_inicial + ? WHERE id = ? AND perfil_id = ?', [$dif, $conta_id, $pid]);
+        } else {
+            $tipo = $dif > 0 ? 'receita' : 'despesa';
+            q_insert(
+                'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, categoria_id, ajuste)
+                 VALUES (?,?,?,?,?,?,?,?,?)',
+                [$pid, $tipo, trim($descricao) !== '' ? mb_substr(trim($descricao), 0, 160) : 'Reajuste*', abs($dif), $data, 1, $conta_id,
+                    categoria_sistema_id('Reajuste', $tipo), 'saldo']
+            );
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+        return ['diferenca' => $dif, 'modo' => $modo, 'anterior' => $atual];
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
-    return ['diferenca' => $dif, 'modo' => $modo, 'anterior' => $atual];
 }
 
 /**
@@ -48,42 +64,71 @@ function reajustar_saldo(int $conta_id, $novo_saldo, string $modo = 'transacao',
  */
 function ajustar_fatura(int $cartao_id, string $ym, $valor_final): array
 {
-    $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartao_id, perfil_id()]);
+    $pid = perfil_id();
+    $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartao_id, $pid]);
     if (!$cartao || mes_valido($ym, '') === '') {
         throw new InvalidArgumentException('Cartão ou fatura inválidos.');
-    }
-    if (q_val('SELECT id FROM faturas WHERE cartao_id = ? AND mes = ?', [$cartao_id, $ym])) {
-        throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para ajustar.');
     }
     $final = round(parse_valor($valor_final), 2);
     if ($final < 0) {
         throw new InvalidArgumentException('O valor da fatura não pode ser negativo.');
     }
-    $outros = round((float) q_val(
-        "SELECT COALESCE(SUM(valor),0) FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND fatura_mes = ? AND tipo = 'despesa'
-         AND (ajuste IS NULL OR ajuste <> 'fatura')",
-        [perfil_id(), $cartao_id, $ym]
-    ), 2);
-    $ajuste = round($final - $outros, 2);
-    $existente = q_val("SELECT id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND fatura_mes = ? AND ajuste = 'fatura' ORDER BY id LIMIT 1", [perfil_id(), $cartao_id, $ym]);
-
-    if (abs($ajuste) < 0.005) {
-        if ($existente) {
-            q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$existente, perfil_id()]);
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        if (fatura_esta_paga($cartao_id, $ym)) {
+            throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para ajustar.');
         }
-        return ['ajuste' => 0.0, 'outros' => $outros, 'negativo' => false];
+        $outros = round((float) q_val(
+            "SELECT COALESCE(SUM(valor),0) FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND fatura_mes = ? AND tipo = 'despesa'
+             AND (ajuste IS NULL OR ajuste <> 'fatura')",
+            [$pid, $cartao_id, $ym]
+        ), 2);
+        $ajuste = round($final - $outros, 2);
+        $existentes = array_map('intval', array_column(
+            q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND fatura_mes = ? AND ajuste = 'fatura' ORDER BY id", [$pid, $cartao_id, $ym]),
+            'id'
+        ));
+        $existente = $existentes ? $existentes[0] : null;
+        $excedentes = count($existentes) > 1 ? array_slice($existentes, 1) : [];
+
+        if (abs($ajuste) < 0.005) {
+            if ($existentes) {
+                $m = implode(',', array_fill(0, count($existentes), '?'));
+                q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($m)", array_merge([$pid], $existentes));
+            }
+            if ($iniciou) {
+                $pdo->commit();
+            }
+            return ['ajuste' => 0.0, 'outros' => $outros, 'negativo' => false];
+        }
+        if ($excedentes) {
+            $m = implode(',', array_fill(0, count($excedentes), '?'));
+            q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($m)", array_merge([$pid], $excedentes));
+        }
+        if ($existente) {
+            q('UPDATE lancamentos SET valor = ? WHERE id = ? AND perfil_id = ?', [$ajuste, $existente, $pid]);
+        } else {
+            q_insert(
+                'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, categoria_id, ajuste)
+                 VALUES (?,?,?,?,?,?,?,?,?,?)',
+                [$pid, 'despesa', 'Reajuste de fatura', $ajuste, fatura_vencimento($cartao, $ym), 0, $cartao_id, $ym,
+                    categoria_sistema_id('Reajuste de fatura', 'despesa'), 'fatura']
+            );
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+        return ['ajuste' => $ajuste, 'outros' => $outros, 'negativo' => $ajuste < 0];
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
-    if ($existente) {
-        q('UPDATE lancamentos SET valor = ? WHERE id = ? AND perfil_id = ?', [$ajuste, $existente, perfil_id()]);
-    } else {
-        q_insert(
-            'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, categoria_id, ajuste)
-             VALUES (?,?,?,?,?,?,?,?,?,?)',
-            [perfil_id(), 'despesa', 'Reajuste de fatura', $ajuste, fatura_vencimento($cartao, $ym), 0, $cartao_id, $ym,
-                categoria_sistema_id('Reajuste de fatura', 'despesa'), 'fatura']
-        );
-    }
-    return ['ajuste' => $ajuste, 'outros' => $outros, 'negativo' => $ajuste < 0];
 }
 
 /**
@@ -93,7 +138,8 @@ function ajustar_fatura(int $cartao_id, string $ym, $valor_final): array
  */
 function remover_reajustes_futuros_fatura(int $cartao_id, string $ym): array
 {
-    $pagas = array_column(q_all('SELECT mes FROM faturas WHERE cartao_id = ?', [$cartao_id]), 'mes');
+    $pid = perfil_id();
+    $pagas = array_column(q_all('SELECT f.mes FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND c.perfil_id = ?', [$cartao_id, $pid]), 'mes');
     $ids = [];
     $total = 0.0;
     foreach (q_all("SELECT id, valor, fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'fatura' AND fatura_mes > ?", [perfil_id(), $cartao_id, $ym]) as $r) {
