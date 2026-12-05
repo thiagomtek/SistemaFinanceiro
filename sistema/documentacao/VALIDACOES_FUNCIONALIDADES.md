@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.9 — Consistência contábil de Renda Fixa e Patrimônio (Story 2.1) (build 20261205.8) — 05/12/2026 15:49
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/RendaFixaService.php`, `sistema/servicos/InvestimentoService.php`, `sistema/servicos/ProjecaoService.php`, `sistema/servicos/LoteService.php`, `tools/ci/testes_investimentos.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 4 falhas antes da correção em `tools/ci/testes_investimentos.php` (seção Story 2.1).
+- Revisão independente aprovou com ressalvas endereçadas antes da integração (`rf_movs(..., true)` em projeções futuras para consistência conta×investimento, flag `pendente` em `investimento_painel()` com 1 query só e identidade exata `bruto - ir - iof` no ramo total).
+- `validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4.
+
 ## v1.18.8 — Fatura negativa, consistência de saldo previsto, ajustes atômicos e `pagar_fatura` robusto (Story 1.3) (build 20261205.7) — 05/12/2026 15:44
 
 **Status: validada.**

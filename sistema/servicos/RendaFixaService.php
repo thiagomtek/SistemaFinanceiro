@@ -150,9 +150,27 @@ function rf_liquidar(array $lotes, string $tributacao, string $ate): array
     return ['bruto' => $bruto, 'ir' => $r['ir'], 'iof' => $r['iof'], 'liquido' => $bruto - $r['ir'] - $r['iof'], 'principal' => $principal, 'lotes' => $detalhe];
 }
 
-function rf_movs(int $invId): array
+function rf_movs(int $invId, bool $incluirPendentes = false): array
 {
-    return q_all('SELECT * FROM investimento_movs WHERE investimento_id = ? ORDER BY data, id', [$invId]);
+    if ($incluirPendentes) {
+        return q_all(
+            'SELECT m.*, COALESCE(l.efetivado, 1) AS efetivado
+               FROM investimento_movs m
+               LEFT JOIN lancamentos l ON l.id = m.lancamento_id
+              WHERE m.investimento_id = ?
+              ORDER BY m.data, m.id',
+            [$invId]
+        );
+    }
+    // Exclui aplicacoes/resgates com data <= hoje ainda nao efetivados (evita dupla contagem/desaparecimento no patrimonio)
+    return q_all(
+        'SELECT m.*, COALESCE(l.efetivado, 1) AS efetivado FROM investimento_movs m
+          LEFT JOIN lancamentos l ON l.id = m.lancamento_id
+         WHERE m.investimento_id = ?
+           AND (m.lancamento_id IS NULL OR l.efetivado = 1 OR m.data > ?)
+         ORDER BY m.data, m.id',
+        [$invId, date('Y-m-d')]
+    );
 }
 
 /**
@@ -195,11 +213,11 @@ function rf_simular(array $inv, array $movs, string $ate, array $cfg = []): arra
             $st['resgates_liquido'] += $r['liquido'];
             $st['ir_resgatado'] += $r['ir'];
             $st['iof_resgatado'] += $r['iof'];
-        } else { // reajuste / rendimento: diferenca de saldo distribuida proporcionalmente nos lotes
+        } else { // reajuste / rendimento: diferenca de saldo distribuida proporcionalmente nos lotes (com piso em 0.0)
             $total = array_sum(array_column($lotes, 'valor'));
             if ($total > 0.000001) {
                 foreach ($lotes as &$l) {
-                    $l['valor'] += $v * $l['valor'] / $total;
+                    $l['valor'] = max(0.0, $l['valor'] + $v * $l['valor'] / $total);
                 }
                 unset($l);
             } elseif ($v > 0) {
@@ -487,6 +505,7 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
         throw new InvalidArgumentException('Informe o valor que deve cair na conta.');
     }
     $bruto = $total ? null : rf_bruto_do_liquido($invId, $liq, $data);
+    $ehTotal = $total || $bruto === null;
     $p = rf_previa_resgate($invId, $bruto, $data);
     $p['editado'] = false;
     $irM = ($ir === null || $ir === '') ? null : round(abs(parse_valor($ir)), 2);
@@ -494,7 +513,7 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
     if ($irM !== null || $iofM !== null) {
         $p['ir'] = $irM ?? $p['ir'];
         $p['iof'] = $iofM ?? $p['iof'];
-        if ($total) {
+        if ($ehTotal) {
             $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
         } else {
             $p['liquido'] = $liq;
@@ -504,8 +523,18 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
         if ($p['bruto'] > $p['saldo_bruto'] + 0.005 || $p['liquido'] < 0) {
             throw new InvalidArgumentException('Com esses impostos o resgate (' . brl($p['bruto']) . ' bruto) passa do saldo do investimento (' . brl($p['saldo_bruto']) . ').');
         }
-    } elseif (!$total) {
-        $p['liquido'] = $liq; // a conta recebe exatamente o valor pedido (o bruto foi calculado para isso)
+    } elseif (!$ehTotal) {
+        // Garante identidade contabil exata: bruto = liquido + IR + IOF
+        $brutoAlvo = round($liq + $p['ir'] + $p['iof'], 2);
+        if ($brutoAlvo <= $p['saldo_bruto'] + 0.005) {
+            $p['liquido'] = $liq;
+            $p['bruto'] = $brutoAlvo;
+        } else {
+            $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
+        }
+    } else {
+        // Resgate total sem impostos editados: garante identidade exata a partir dos valores ja arredondados
+        $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
     }
     return $p;
 }
@@ -611,7 +640,7 @@ function rf_posicao_inicial(int $invId, float $bruto, ?float $irEstimado = null,
     $d0 = date('Y-m-d', strtotime($hoje . ' -' . max(0, $diasPadrao) . ' day'));
     $fim = date('Y-m-d', strtotime($hoje . ' +2 day'));
     if ($irEstimado !== null && $irEstimado > 0.004 && $inv['tributacao'] === 'ir_regressivo' && $inv['indexador'] !== 'manual') {
-        $max = 720;
+        $max = 750;
         $minData = date('Y-m-d', strtotime($hoje . ' -' . $max . ' day'));
         indices_garantir_desde($minData);
         $g = rf_fator_fn($inv, $minData, $fim);

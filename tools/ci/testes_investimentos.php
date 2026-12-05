@@ -410,5 +410,43 @@ $pnIna = investimento_painel($p5);
 ok($pnIna['projecao'] === [] && $pnIna['cdi_anual'] === null && count($pnIna['movs']) === 3, 'inativo: sem projeção, mas com as movimentações');
 ok($pnVazio['movs'] === [] && $pnVazio['lotes'] === [], 'investimento vazio: listas vazias');
 
+echo "== Story 2.1: resgate liquido tolerancia, efetivado=0, lote negativo e IR 15%\n";
+// 1) Resgate liquido dentro da tolerancia de 2% nao pode creditar valor maior que o bruto nem quebrar bruto = liq + IR + IOF
+$cdbTol = investimento_salvar(['nome' => 'CDB Tol S21', 'produto' => 'cdb', 'percentual_cdi' => '100']);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$cdbTol, '2026-04-01', 'aporte', 10000]);
+$totTol = rf_previa_resgate($cdbTol, null, date('Y-m-d'));
+$pedidoAcima = round($totTol['liquido'] + min(50.0, $totTol['liquido'] * 0.01), 2);
+$pvTol = rf_previa_resgate_liquido($cdbTol, $pedidoAcima, date('Y-m-d'));
+ok($pvTol['liquido'] <= $pvTol['bruto'] + 0.001, 'resgate liquido dentro da tolerancia nunca credita acima do saldo bruto (liq=' . $pvTol['liquido'] . ', bruto=' . $pvTol['bruto'] . ')');
+igual($pvTol['bruto'] - $pvTol['ir'] - $pvTol['iof'], $pvTol['liquido'], 'identidade bruto - IR - IOF = liquido preservada na tolerancia', 0.005);
+
+// 2) Aplicacao pendente (efetivado=0) com data <= hoje nao duplica patrimonio (nao entra no saldo investido enquanto ainda esta na conta)
+$contaPend = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Pend S21', 'corrente', 5000]);
+$cdbPend = investimento_salvar(['nome' => 'CDB Pend S21', 'produto' => 'cdb', 'percentual_cdi' => '100']);
+rf_aplicar($contaPend, $cdbPend, 5000, date('Y-m-d'), false, 'Aplicacao pendente S21');
+$saldoContaPend = saldos_por_conta()[$contaPend];
+$invPendSaldo = rf_simular(q_one('SELECT * FROM investimentos WHERE id = ?', [$cdbPend]), rf_movs($cdbPend), date('Y-m-d'))['saldo_bruto'];
+igual($saldoContaPend, 5000.0, 'aplicacao pendente mantem 5000 na conta');
+igual($invPendSaldo, 0.0, 'aplicacao pendente (efetivado=0) nao entra no saldo do investimento (evita dupla contagem)', 0.005);
+
+// 3) Rendimento/reajuste negativo maior que o saldo nao cria lote com saldo bruto negativo
+$invNeg = investimento_salvar(['nome' => 'Manual Neg S21', 'produto' => 'outros', 'indexador' => 'manual', 'tributacao' => 'isento']);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$invNeg, '2026-01-10', 'aporte', 1000]);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$invNeg, '2026-02-10', 'rendimento', -1200]);
+$simNeg = rf_simular(q_one('SELECT * FROM investimentos WHERE id = ?', [$invNeg]), rf_movs($invNeg), '2026-03-01');
+ok($simNeg['saldo_bruto'] >= 0.0, 'rendimento negativo maior que o saldo nao gera saldo_bruto negativo (obtido ' . $simNeg['saldo_bruto'] . ')');
+
+// 4) rf_posicao_inicial consegue atingir faixa de IR de 15% (> 720 dias)
+$cdbAntigo = investimento_salvar(['nome' => 'CDB 2 anos S21', 'produto' => 'cdb', 'indexador' => 'pre', 'taxa_anual' => '12']);
+// 740 dias corridos com 12% a.a. pre-fixado => faixa 15% de IR
+$hoje21 = date('Y-m-d');
+$d740 = date('Y-m-d', strtotime($hoje21 . ' -740 day'));
+$f740 = pow(1.12, dias_uteis($d740, $hoje21) / 252);
+$bruto740 = 10000.0;
+$irAlvo15 = round(($bruto740 - $bruto740 / $f740) * 0.15, 2);
+$pos21 = rf_posicao_inicial($cdbAntigo, $bruto740, $irAlvo15, $hoje21);
+$diasPos21 = (int) round((strtotime($hoje21) - strtotime($pos21['data'])) / 86400);
+ok($diasPos21 > 720, 'rf_posicao_inicial alcanca prazo > 720 dias para faixa de IR 15% (obtido ' . $diasPos21 . ' dias)');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

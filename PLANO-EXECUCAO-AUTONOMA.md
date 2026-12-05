@@ -38,11 +38,11 @@
 ## Ponto de Parada Atual
 
 - **Onda atual:** Onda 1 (Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação)
-- **História atual:** `Story 2.1` (`alto`) — Consistência contábil de Renda Fixa e Patrimônio (`rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias).
-- **Branch da história:** `fix/o1-2-1-renda-fixa-patrimonio` (criada a partir de `feat/revisao-ponta-a-ponta`).
-- **Concluídas até aqui (Epic 1 fechado com retrospectiva + ambos críticos resolvidos):**
-  - `Story 1.1` (`crítico`, `v1.18.5`) · `Story 4.1` (`crítico`, `v1.18.6`) · `Story 1.2` (`alto`, `v1.18.7`) · `Story 1.3` (`alto`, `v1.18.8`) · `Retro Epic 1`.
-- **Próximo passo imediato:** Executar `Story 2.1` seguindo `bmad-build` (plano → teste que falha antes → implementação → CI completo → revisão independente → merge local em `feat/revisao-ponta-a-ponta`).
+- **História atual:** `Story 2.2` (`alto`) — Projeção (`aporte_mensal`), Risco (`liquidez` diária + carteira isenta), Alocação (reserva 6 meses sem transbordo, trava no teto, `VARCHAR(255)`) e Inflação pessoal (subcategorias/restante/efetivados e recorrentes no cartão).
+- **Branch da história:** `fix/o1-2-2-projecao-risco-alocacao-inflacao` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **Concluídas até aqui:**
+  - `Story 1.1` (`crítico`, `v1.18.5`) · `Story 4.1` (`crítico`, `v1.18.6`) · `Story 1.2` (`alto`, `v1.18.7`) · `Story 1.3` (`alto`, `v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`alto`, `v1.18.9`).
+- **Próximo passo imediato:** Executar `Story 2.2` seguindo `bmad-build` e, ao concluir, rodar a retrospectiva do Epic 2 (`bmad-retrospective`).
 
 ---
 
@@ -60,7 +60,7 @@
 - [ ] `Retro Epic 4` — Retrospectiva BMAD do Epic 4.
 
 ### Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação
-- [ ] `Story 2.1` (`alto`) — `rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias (faixa 15%).
+- [x] `Story 2.1` (`alto`, `v1.18.9`) — `rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias (faixa 15%).
 - [ ] `Story 2.2` (`alto`) — `aporte_mensal` na projeção respeitando saldo positivo, `RiscoService` liquidez usando apenas liquidez diária e inflação sem IR 17,5% em carteira 100% isenta, `alocacao_reserva` sem transbordo `strtotime('-6 month')`, trava da reserva no teto da faixa, proteção `VARCHAR(255)` em `alocacao_perfil_salvar`, `inflacao_pessoal_cesta` com subcategorias/`sql_sem_restante`/efetivados e `inflacao_pessoal_recorrentes` incluindo cartão.
 - [ ] `Retro Epic 2` — Retrospectiva BMAD do Epic 2.
 

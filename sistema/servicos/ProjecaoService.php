@@ -193,7 +193,7 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     $taxaPond = 0.0;
     $temIR = false;
     foreach ($ativos as $i) {
-        $movsInv = rf_movs((int) $i['id']);
+        $movsInv = rf_movs((int) $i['id'], true);
         $serieInv = rf_serie($i, $movsInv, array_merge([$fimMesAnterior], $datasMes), $cdiProj);
         $hojeBruto = (float) $i['saldo'];
         $linhas = [];
