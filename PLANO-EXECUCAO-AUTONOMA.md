@@ -31,22 +31,19 @@
 | **Onda 2** | Itens que dependiam de decisão (todos resolvidos na Onda 0: 4 bugs confirmados movidos para Onda 1, 2 regras confirmadas, 1 estacionado) | `dispensada` |
 | **Onda 3** | Demais achados médios/baixos, desempenho, usabilidade, testes e documentação — Epic 5 | `concluida` |
 | **Onda 4** | Validação módulo a módulo no ambiente dev isolado (`fin_app_dev` + `fin_db_dev`) — Epic 6 | `concluida` |
-| **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `em_andamento` |
+| **Onda 5** | Revisão total final independente (sem ler diagnósticos anteriores na 1ª passada), estresse, fluxos por perfil, backup/restauração — Epic 7 | `concluida` |
 
 ---
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 5 (`Epic 7` — Revisão Total Final Independente, Estresse, UX Desktop/Mobile, Fluxos por Perfil e Backup/Restauração)
-- **História atual:** Rodada 1 da Revisão Total Final (revisores independentes que **NÃO** leem diagnósticos anteriores na 1ª passada + testes de estresse/concorrência/sessão expirada/valores limite + teste de backup/restauração em `fin_db_dev`).
-- **Branch atual:** `feat/revisao-ponta-a-ponta` (`v1.18.16`).
-- **Ondas concluídas:**
-  - **Onda 0:** Diagnóstico 5 áreas, revalidação (`DEC-001`..`DEC-007`), `COBERTURA.md`, backlog BMAD.
-  - **Onda 1 (9 histórias + 4 retros):** `1.1` (`v1.18.5`) · `4.1` (`v1.18.6`) · `1.2` (`v1.18.7`) · `1.3` (`v1.18.8`) · `2.1` (`v1.18.9`) · `2.2` (`v1.18.10`) · `3.1` (`v1.18.11`) · `3.2` (`v1.18.12`) · `4.2` (`v1.18.13`).
-  - **Onda 2:** Dispensada (todas as pendências resolvidas/estacionadas na Onda 0).
-  - **Onda 3 (2 histórias + Retro Epic 5):** `5.1` (`v1.18.14`) · `5.2` (`v1.18.15`).
-  - **Onda 4 (1 história + Retro Epic 6):** `6.1` (`v1.18.16`) + validação ao vivo 100% telas/APIs/perfis/cron em `fin_app_dev` + `fin_db_dev`.
-- **Próximo passo imediato:** Executar a Rodada 1 da Onda 5 (3 revisores independentes cegos: Segurança/Banco/Arquitetura, Domínio Financeiro/Investimentos, UX/Frontend Desktop+Mobile; mais bateria de estresse/concorrência/valores-limite e teste de backup/restauração no `fin_db_dev`). Repetir até uma rodada completa não trazer achado crítico, alto ou médio confirmado.
+- **Status da missão:** **CONCLUÍDA** (Onda 0 → Onda 5 concluídas; Rodada 2 da Onda 5 limpa com 0 achados críticos/altos/médios confirmados).
+- **Branch de integração pronta:** `feat/revisao-ponta-a-ponta` (`v1.18.19`), aguardando autorização do responsável para merge em `develop` (e eventual promoção para `main`).
+- **Resumo de entregas (15 histórias BMAD + 7 retrospectivas):**
+  - **Onda 1 (9 histórias):** `1.1` (`v1.18.5`) · `4.1` (`v1.18.6`) · `1.2` (`v1.18.7`) · `1.3` (`v1.18.8`) · `2.1` (`v1.18.9`) · `2.2` (`v1.18.10`) · `3.1` (`v1.18.11`) · `3.2` (`v1.18.12`) · `4.2` (`v1.18.13`).
+  - **Onda 3 (2 histórias):** `5.1` (`v1.18.14`) · `5.2` (`v1.18.15`).
+  - **Onda 4 (1 história):** `6.1` (`v1.18.16`).
+  - **Onda 5 (3 histórias):** `7.1` (`v1.18.17`) · `7.2` (`v1.18.18`) · `7.3` (`v1.18.19`).
 
 ---
 
@@ -96,14 +93,12 @@
 
 ## Fila Detalhada — Onda 5 (Atual — `Epic 7`: Revisão Total Final Independente)
 
-- [ ] **Rodada 1 — Revisores independentes cegos** (não leem diagnósticos anteriores):
-  - Segurança, Sessão, Permissões e Arquitetura (`research` cego)
-  - Domínio Financeiro, Faturas, Saldos, Investimentos e Projeção (`research` cego)
-  - UX Desktop/Mobile, JS/CSS e Resiliência de Formulários (`research` cego)
-- [ ] **Estresse, Concorrência, Valores Limite e Sessão Expirada** em `fin_app_dev` + `fin_db_dev` (duplo envio paralelo, concorrência no pagamento de fatura, valores extremos `0,01` / `999999999,99` / negativos, sessão expirada em API).
-- [ ] **Teste de Backup e Restauração** em banco descartável no `fin_db_dev` (`mysqldump --single-transaction` → restauração em `financeiro_restore_test` → conferência de integridade das 21 tabelas e contagens → `DROP DATABASE financeiro_restore_test`).
-- [ ] Corrigir via histórias BMAD quaisquer achados **críticos, altos ou médios confirmados** e repetir a rodada até **zero achados críticos/altos/médios confirmados**.
-- [ ] `Retro Epic 7` — Encerramento da missão, cancelamento do cron de retomada e relatório final ao responsável.
+- [x] **Rodada 1 — Revisores independentes cegos** (3 auditores sem leitura prévia de diagnósticos anteriores).
+- [x] **Estresse, Concorrência, Valores Limite e Sessão Expirada** em `fin_app_dev` + `fin_db_dev` (`5x pagar_fatura` paralelo, `0,01` / `0,00` / `2026-02-31`, 0 warnings Apache).
+- [x] **Teste de Backup e Restauração** em banco descartável no `fin_db_dev` (`21/21` tabelas, `1051/1051` lançamentos, `28/28` faturas íntegros).
+- [x] **Histórias Onda 5:** `Story 7.1` (`v1.18.17`), `Story 7.2` (`v1.18.18`) e `Story 7.3` (`v1.18.19`) implementadas com testes e revisão independente.
+- [x] **Rodada 2 — Verificação limpa:** 3 novos auditores cegos retornaram **zero achados críticos, altos ou médios confirmados**.
+- [x] `Retro Epic 7` — Retrospectiva final (`epic-o5-revisao-total-final-retrospective.md`, ACEITO) e encerramento da missão.
 
 ---
 
