@@ -627,5 +627,23 @@ PHP
     @rmdir($tmpHttp);
 }
 
+echo "== Story 4.1: anti-duplo clique, sessao em fetch, URL segura de notificacao e SW dinamico\n";
+$appJs = $fonte('assets/js/app.js');
+$dialogsJs = $fonte('assets/js/erp_dialogs.js');
+$swPhp = $fonte('sw.php');
+$projJs = $fonte('assets/js/projecao.js');
+$cenJs = $fonte('assets/js/cenario.js');
+$invJs = $fonte('assets/js/inv_painel.js');
+$invPhp = $fonte('investimentos.php');
+
+ok(strpos($appJs, 'servidor.tail074692.ts.net') === false, 'app.js nao contem URL hardcoded Tailscale (DEC-004)');
+ok(strpos($swPhp, 'servidor.tail074692.ts.net') === false, 'sw.php nao contem URL hardcoded Tailscale (DEC-004)');
+ok(strpos($appJs, 'function urlNotificacaoSegura') !== false && strpos($appJs, 'function esc(') === false, 'app.js valida URL de notificacao e usa escapeHtml canonico sem esc() duplicado');
+ok(strpos($appJs, 'window.finFetchJson') !== false && strpos($appJs, '401') !== false && strpos($appJs, '419') !== false, 'app.js expoe finFetchJson tratando sessao expirada (401) e CSRF (419)');
+ok(strpos($appJs, 'dataset.enviando') !== false && strpos($appJs, 'ERP.btnLoading') !== false && strpos($appJs, 'setTimeout(function ()') !== false, 'app.js protege formularios POST contra duplo clique adiando disabled para preservar name=value do submitter');
+ok(strpos($dialogsJs, 'var confirmado = false;') !== false && strpos($dialogsJs, 'btn.disabled = true') !== false, 'ERP.confirm desabilita botao de confirmacao com guarda contra duplo clique');
+ok(strpos($projJs, 'finFetchJson(') !== false && strpos($cenJs, 'finFetchJson(') !== false && strpos($invJs, 'finFetchJson(') !== false && strpos($invPhp, 'finFetchJson(') !== false, 'projecao.js, cenario.js, inv_painel.js e investimentos.php usam finFetchJson');
+ok(strpos($cenJs, 'ERP.btnLoading') !== false, 'cenario.js protege #pf-salvar contra duplo clique');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

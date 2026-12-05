@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.6', 'build' => '20261205.5', 'data' => '05/12/2026', 'hora' => '15:34',
+                'titulo' => 'Proteção anti-duplo clique, tratamento de sessão em APIs e PWA dinâmico (Story 4.1)',
+                'destaque' => 'Formulários financeiros e confirmações ERP.confirm agora bloqueiam duplo clique sem perder parâmetros de botões nomeados; chamadas fetch tratam sessão expirada (401) e CSRF (419); URLs de notificações validam esquema/origem e o Service Worker usa origem dinâmica.',
+                'categorias' => array(
+                    array('nome' => 'Confiabilidade e Segurança Frontend', 'icone' => 'fa-shield-alt', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Anti-duplo clique global e ERP.confirm', 'descricao' => 'Envios POST financeiros e confirmações agora bloqueiam reenvios duplicados, preservando name=value do submitter e restaurando botões ao voltar pelo histórico.'),
+                        array('titulo' => 'Sessão expirada em fetch, URLs seguras e Service Worker dinâmico', 'descricao' => 'finFetchJson trata 401/419/HTML de login em Projeção, Cenário, Investimentos, Notificações e Push; links de notificações validam esquema e origem (/sistema/); domínio hardcoded removido de app.js e sw.php (DEC-004).'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.5', 'build' => '20261205.4', 'data' => '05/12/2026', 'hora' => '15:26',
                 'titulo' => 'Imutabilidade de faturas já pagas e reabertura atômica (Story 1.1)',
                 'destaque' => 'Faturas já pagas agora ficam protegidas contra criação, edição, exclusão individual/em lote e extensão automática de recorrências; créditos/estornos negativos preservam o sinal ao editar; reabrir fatura agora roda em transação e bloqueia quando a fatura seguinte com saldo restante já está paga.',

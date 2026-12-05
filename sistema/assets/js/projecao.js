@@ -117,8 +117,7 @@
       '&aporte=' + encodeURIComponent($('p-aporte').value || '0') +
       '&pct=' + encodeURIComponent($('p-pct').value || '100') +
       '&cdi=' + encodeURIComponent($('p-cdi').value || '');
-    fetch('api_projecao.php?' + qs, { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    window.finFetchJson('api_projecao.php?' + qs)
       .then(function (d) { renderizar(d); $('p-carregando').classList.add('hidden'); $('p-conteudo').classList.remove('hidden'); carregarRisco(qs); })
       .catch(function (e) { $('p-carregando').innerHTML = '<div class="alert alert-danger">Não foi possível calcular a projeção (' + escapeHtml(e.message) + ').</div>'; })
       .then(function () { btn.disabled = false; });
@@ -132,8 +131,7 @@
     $('p-risco-corpo').classList.add('hidden');
     $('p-risco-carregando').classList.remove('hidden');
     $('p-risco-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i> Calculando os cenários…';
-    fetch('api_projecao_risco.php?' + qs, { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    window.finFetchJson('api_projecao_risco.php?' + qs)
       .then(function (d) {
         var b = d.base;
         var baixo = d.cenarios[1], alto = d.cenarios[3];

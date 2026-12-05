@@ -140,11 +140,11 @@
     if (!window.Chart) { tela('msg', '<span class="text-danger">Não foi possível carregar a biblioteca de gráficos. Recarregue a página.</span>'); return; }
     tela('msg', '<span class="text-muted"><i class="fa fa-spinner fa-spin"></i> Carregando…</span>');
     var meu = ++pedido;
-    fetch('api_investimento_painel.php?id=' + encodeURIComponent(id), { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
+    window.finFetchJson('api_investimento_painel.php?id=' + encodeURIComponent(id), { retornarStatus: true })
+      .then(function (x) {
+        var d = x.data || {};
         if (meu !== pedido) { return; }
-        if (d.erro) { tela('msg', '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro) + '</span>'); return; }
+        if (!x.ok || d.erro) { tela('msg', '<span class="text-danger"><i class="fa fa-exclamation-triangle"></i> ' + escapeHtml(d.erro || ('HTTP ' + x.status)) + '</span>'); return; }
         d.id = Number(id);
         render(d, aba);
       })

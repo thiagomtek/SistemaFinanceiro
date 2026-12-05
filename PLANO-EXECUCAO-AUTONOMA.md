@@ -40,7 +40,9 @@
 - **Onda atual:** Onda 1 (Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos)
 - **História atual:** `Story 1.2` (`alto`) — Parcelamento e recorrência em cartão (virada de mês 28–31, periodicidade, cartão/conta inativo, edição segura de cartão e bloqueio de parcela R\$ 0,00).
 - **Branch da história:** `fix/o1-1-2-parcelamento-recorrencia-cartao` (criada a partir de `feat/revisao-ponta-a-ponta`).
-- **Última concluída:** `Story 1.1` (`crítico`, `v1.18.5`) — integrada em `feat/revisao-ponta-a-ponta` com 15/15 suítes verdes e revisão independente concluída.
+- **Últimas concluídas (ambos os achados críticos da Onda 0 liquidados!):**
+  - `Story 1.1` (`crítico`, `v1.18.5`) — integrada em `feat/revisao-ponta-a-ponta`.
+  - `Story 4.1` (`crítico`, `v1.18.6`) — integrada em `feat/revisao-ponta-a-ponta`.
 - **Próximo passo imediato:** Executar `Story 1.2` seguindo `bmad-build` (plano → teste que falha antes → implementação → CI completo → revisão independente → merge local em `feat/revisao-ponta-a-ponta`).
 
 ---
@@ -54,7 +56,7 @@
 - [ ] `Retro Epic 1` — Retrospectiva BMAD (`bmad-retrospective`) do Epic 1.
 
 ### Epic 4 — Anti-Duplo Clique, Sessão em Fetch e UX Desktop/Mobile *(priorizado logo após Epic 1 por conter bug crítico)*
-- [ ] `Story 4.1` (`crítico`) — Proteção anti-duplo clique global em formulários POST financeiros e `ERP.confirm` (`ERP.btnLoading`), wrapper `fetch` tratando `401`/`419`/login HTML, validação `http(s)` em `n.url` das notificações e remoção da URL hardcoded Tailscale (`location.origin` em `app.js`/`sw.php`).
+- [x] `Story 4.1` (`crítico`, `v1.18.6`) — Proteção anti-duplo clique global em formulários POST financeiros e `ERP.confirm` (`ERP.btnLoading`), wrapper `fetch` tratando `401`/`419`/login HTML, validação `http(s)` em `n.url` das notificações e remoção da URL hardcoded Tailscale (`location.origin` em `app.js`/`sw.php`).
 - [ ] `Story 4.2` (`alto`) — `z-index` e focus trap entre `.fin-modal` e `ERP.confirm`, badge do sino visível no mobile (`<= 640px`), dropdown de notificações dentro de `360px`, ordem CSS `erp_design_system.css`/`financeiro.css`, `categorias.php` com `.table-responsive` e estado vazio, `dataBR`/`brl` seguros, gráfico rosca mobile e `window.alert` → `ERP.toast`.
 - [ ] `Retro Epic 4` — Retrospectiva BMAD do Epic 4.
 

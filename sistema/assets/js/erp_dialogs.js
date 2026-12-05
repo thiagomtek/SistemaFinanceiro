@@ -125,8 +125,12 @@ window.ERP = window.ERP || {};
         footer: footerHtml,
         onOpen: function(el) {
           var btn = el.querySelector('#erpConfirmBtnAction');
+          var confirmado = false;
           if (btn) {
             btn.onclick = function() {
+              if (confirmado) { return; }
+              confirmado = true;
+              btn.disabled = true;
               if (window.jQuery) window.jQuery(el).modal('hide');
               if (typeof onConfirm === 'function') onConfirm();
               resolve(true);
