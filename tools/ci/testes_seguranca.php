@@ -708,5 +708,20 @@ $sigA = sessao_assinatura_senha(password_hash('SenhaAlpha!2026', PASSWORD_DEFAUL
 $sigB = sessao_assinatura_senha(password_hash('SenhaBeta!2026', PASSWORD_DEFAULT));
 ok(strlen($sigA) === 16 && $sigA !== $sigB, 'sessao_assinatura_senha() gera assinaturas distintas ao alterar senha');
 
+echo "== Story 4.2: UX mobile, z-index/focus trap, ordem CSS, categorias responsiva e dataBR/brl seguros\n";
+$finCss = $fonte('assets/css/financeiro.css');
+$erpCss = $fonte('assets/css/erp_design_system.css');
+$layPhp = $fonte('servicos/LayoutService.php');
+$catPhp = $fonte('categorias.php');
+$lancJs = $fonte('assets/js/lancamentos.js');
+$dashJs = $fonte('assets/js/dashboard.js');
+ok(strpos($finCss, 'span:not(.badge):not(.notif-badge)') !== false, 'financeiro.css preserva .notif-badge visivel no mobile <= 640px');
+ok(strpos($erpCss, '.modal.erp-modal { z-index: 2700 !important; }') !== false, 'erp_design_system.css eleva .modal.erp-modal acima de .fin-modal');
+ok(strpos($layPhp, 'erp_design_system.css') < strpos($layPhp, 'financeiro.css'), 'LayoutService carrega erp_design_system.css antes de financeiro.css');
+ok(strpos($catPhp, 'table-responsive') !== false && strpos($catPhp, 'erp-empty-state') !== false, 'categorias.php possui .table-responsive e .erp-empty-state');
+ok(strpos($lancJs, 'window.alert(') === false, 'lancamentos.js nao usa window.alert() nativo');
+ok(strpos($dashJs, 'innerWidth < 640') !== false, 'dashboard.js adapta legenda do grafico de rosca no mobile');
+ok(strpos($fonte('assets/js/app.js'), 'isFinite(') !== false, 'brl() em app.js protege contra NaN/undefined');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

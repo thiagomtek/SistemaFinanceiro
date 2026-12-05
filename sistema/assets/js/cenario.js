@@ -8,7 +8,7 @@
   function num(v, c) { return v === null || v === undefined ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
   function pc(v, c) { return v === null || v === undefined ? '—' : num(v, c === undefined ? 2 : c) + '%'; }
   function sinal(v, c) { return v === null || v === undefined ? '—' : (v > 0 ? '+' : '') + num(v, c === undefined ? 2 : c) + '%'; }
-  function dataBR(iso) { var p = String(iso).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function badge(n) {
     if (n === null || n === undefined) { return '<span class="erp-badge erp-badge-info">Sem dado</span>'; }
     return '<span class="erp-badge erp-badge-' + NV[n] + '">' + n + ' · ' + escapeHtml(rotulos[n] || '') + '</span>';

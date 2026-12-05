@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.13 — UX Desktop/Mobile, `z-index`/focus trap, ordem CSS, `categorias.php` e JS seguro (Story 4.2) (build 20261205.12) — 05/12/2026 16:14
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/financeiro.css`, `sistema/assets/css/erp_design_system.css`, `sistema/servicos/LayoutService.php`, `sistema/assets/js/app.js`, `sistema/categorias.php`, `sistema/assets/js/projecao.js`, `sistema/assets/js/cenario.js`, `sistema/assets/js/inv_painel.js`, `sistema/assets/js/dashboard.js`, `sistema/assets/js/lancamentos.js`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 7 falhas antes da correção em `tools/ci/testes_seguranca.php` (seção Story 4.2).
+- Revisão independente aprovou com 1 achado médio (especificidade `.modal.erp-modal .modal-dialog, .modal.fin-modal .modal-dialog` em `financeiro.css`) e 1 baixo (classes `.erp-empty-state-icon`/`.erp-empty-state-desc` em `categorias.php`), ambos corrigidos antes da integração.
+- `node --check` em todos os JS alterados, `validar_js_embutido.sh`, `validar_repositorio.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4.
+
 ## v1.18.12 — Importações atômicas/sem IDOR, anti-Zip Bomb, limpeza de senha PDF e anexos seguros (Story 3.2) (build 20261205.11) — 05/12/2026 16:08
 
 **Status: validada.**

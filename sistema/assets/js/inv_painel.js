@@ -12,7 +12,7 @@
   var tip = { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } };
   var ROTULO = { aporte: 'Aplicação', resgate: 'Resgate', rendimento: 'Rendimento', reajuste: 'Reajuste' };
 
-  function dataBR(iso) { var p = String(iso).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir() { Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; }
   function cor(v) { return v < -0.004 ? 'text-danger' : 'text-success'; }
   function kpi(cls, icone, rotulo, valor, detalhe, colorir) {

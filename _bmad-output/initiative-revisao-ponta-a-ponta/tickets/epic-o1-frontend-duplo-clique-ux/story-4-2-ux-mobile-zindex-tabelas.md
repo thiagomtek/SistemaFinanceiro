@@ -2,7 +2,7 @@
 id: "4.2"
 epic: "epic-o1-frontend-duplo-clique-ux"
 title: "UX Desktop/Mobile: z-index/focus trap entre modais, badge/dropdown de notificações, ordem CSS, categorias responsiva, dataBR/brl seguros e gráfico mobile"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---

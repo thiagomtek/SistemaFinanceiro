@@ -98,6 +98,7 @@
   align-items: center !important;
   justify-content: center !important;
 }
+.modal.erp-modal { z-index: 2700 !important; }
 
 .erp-modal .modal-dialog,
 .fin-modal .modal-dialog {

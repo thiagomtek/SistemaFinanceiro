@@ -49,8 +49,8 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin_layout.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/font-awesome.min.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/erp_design_system.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 <script>try{if(localStorage.getItem('finSidebarCollapsed')==='1'&&innerWidth>768)document.documentElement.classList.add('sidebar-collapsed-initial')}catch(e){}</script>
 </head>
 <?php $modPag = PAGINA_MODULO[basename($_SERVER['SCRIPT_NAME'] ?? '')] ?? null; $somenteLeitura = $modPag !== null && permissao_nivel($modPag) === 'ver'; ?>
