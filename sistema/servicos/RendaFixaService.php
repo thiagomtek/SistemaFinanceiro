@@ -371,7 +371,10 @@ function rf_aplicar(int $contaId, int $invId, $valor, string $data, bool $efetiv
     rf_validar_data($d);
     rf_exigir_espaco_mov($invId);
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         // sem conta de origem = aplicacao que ja existia (historico): registra o lote sem mexer em saldo de conta
         $lid = $contaId ? q_insert(
@@ -381,9 +384,13 @@ function rf_aplicar(int $contaId, int $invId, $valor, string $data, bool $efetiv
         ) : null;
         q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, lancamento_id, obs) VALUES (?,?,?,?,?,?)',
             [$invId, $d, 'aporte', $v, $lid, trim($obs) ?: (!$contaId ? 'Aplicação já existente (sem débito em conta)' : null)]);
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return $lid;
@@ -430,7 +437,10 @@ function rf_gravar_resgate(array $inv, int $contaId, array $p, bool $efetivada, 
 {
     rf_exigir_espaco_mov((int) $inv['id']);
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         $lid = $contaId ? q_insert(
             'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, investimento_id, sentido_invest)
@@ -439,9 +449,13 @@ function rf_gravar_resgate(array $inv, int $contaId, array $p, bool $efetivada, 
         ) : null;
         q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor, ir, iof, lancamento_id, obs) VALUES (?,?,?,?,?,?,?,?)',
             [(int) $inv['id'], $p['data'], 'resgate', $p['bruto'], $p['ir'], $p['iof'], $lid, trim($obs) ?: (!$contaId ? 'Resgate sem crédito em conta' : null)]);
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return $p + ['lancamento_id' => $lid];

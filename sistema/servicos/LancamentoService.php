@@ -140,7 +140,10 @@ function criar_lancamento_ids(array $d): array
             + ((int) substr($faturaManual, 5, 2) - (int) substr($calcIni, 5, 2));
     }
     $pdo = db();
-    $pdo->beginTransaction();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
     try {
         for ($i = 0; $i < $qtd; $i++) {
             $dt = add_periodo($data, $i, $periodo);
@@ -174,9 +177,13 @@ function criar_lancamento_ids(array $d): array
                 ]
             );
         }
-        $pdo->commit();
+        if ($iniciou) {
+            $pdo->commit();
+        }
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
     }
     return $ids;

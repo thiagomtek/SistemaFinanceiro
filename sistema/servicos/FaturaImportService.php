@@ -488,7 +488,10 @@ function fatura_importar_itens(int $cartaoId, string $ym, array $itens, string $
                 $st['duplicados']++;
                 continue;
             }
-            $cat = !empty($l['categoria_id']) && pertence_ao_perfil('categorias', (int) $l['categoria_id']) ? (int) $l['categoria_id'] : null;
+            $cat = null;
+            if (!empty($l['categoria_id']) && q_val("SELECT id FROM categorias WHERE id = ? AND perfil_id = ? AND tipo = 'despesa'", [(int) $l['categoria_id'], $pid])) {
+                $cat = (int) $l['categoria_id'];
+            }
             $pn = $l['pn'] ?? null;
             $pt = $l['pt'] ?? null;
             $grupo = $l['grupo'] ?? null;
@@ -524,13 +527,15 @@ function fatura_importar_itens(int $cartaoId, string $ym, array $itens, string $
             }
         }
         q('UPDATE importacoes SET qtd_importados = ?, qtd_duplicados = ? WHERE id = ?', [$st['importados'], $st['duplicados'], $impId]);
+        if ($totalFatura !== null) {
+            $st['ajuste'] = ajustar_fatura($cartaoId, $ym, $totalFatura)['ajuste'];
+        }
         $pdo->commit();
     } catch (Throwable $t) {
-        $pdo->rollBack();
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
         throw $t;
-    }
-    if ($totalFatura !== null) {
-        $st['ajuste'] = ajustar_fatura($cartaoId, $ym, $totalFatura)['ajuste'];
     }
     return $st;
 }

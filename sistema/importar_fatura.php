@@ -64,7 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             fatura_descartar_sessao();
             $token = bin2hex(random_bytes(16));
-            file_put_contents($tmpDir . '/' . $token . '.json', json_encode($lido, JSON_UNESCAPED_UNICODE));
+            $arqTmp = $tmpDir . '/' . $token . '.json';
+            file_put_contents($arqTmp, json_encode($lido, JSON_UNESCAPED_UNICODE));
+            @chmod($arqTmp, 0600);
             $_SESSION['import_fatura'] = ['token' => $token, 'perfil_id' => perfil_id(), 'arquivo' => basename($f['name']), 'cartao_id' => $cartaoId ?: null];
             redirect('importar_fatura.php?etapa=revisar');
         } elseif ($acao === 'cancelar') {
@@ -109,6 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($msg . '.');
             redirect('fatura.php?cartao=' . $cartaoId . '&mes=' . $ym);
         }
+    } catch (PDOException $e) {
+        flash((string) $e->getCode() === '23000' ? 'Alguns itens já foram importados em outra requisição. Revise a fatura antes de tentar novamente.' : 'Não foi possível concluir a importação.', 'danger');
+        redirect($acao === 'confirmar' ? 'importar_fatura.php?etapa=revisar' : 'importar_fatura.php');
     } catch (InvalidArgumentException | RuntimeException $e) {
         flash($e->getMessage(), 'danger');
         redirect($acao === 'confirmar' ? 'importar_fatura.php?etapa=revisar' : 'importar_fatura.php');

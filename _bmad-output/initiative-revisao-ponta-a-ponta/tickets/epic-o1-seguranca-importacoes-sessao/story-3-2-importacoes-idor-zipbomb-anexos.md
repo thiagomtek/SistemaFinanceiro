@@ -2,7 +2,7 @@
 id: "3.2"
 epic: "epic-o1-seguranca-importacoes-sessao"
 title: "Importações atômicas/sem IDOR, proteção Zip Bomb em XLSX, limpeza imediata de senha PDF e validação MIME/CSP em anexos"
-status: "ready"
+status: "done"
 severity: "alto"
 wave: "Onda 1"
 ---
