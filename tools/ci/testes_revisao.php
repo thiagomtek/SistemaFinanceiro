@@ -240,6 +240,154 @@ $it2 = [
 ok(extrato_parear($it2) === [0 => 1], 'até 3 dias pareia; 4 dias não');
 ok(extrato_parear([]) === [], 'lista vazia');
 
+echo "== Story 1.1: imutabilidade de fatura paga, credito negativo e reabertura atomica\n";
+$contaS11 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta S11', 'corrente', 5000]);
+$cartaoS11 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao S11', $contaS11, 10000, 10, 20]);
+$catDespS11 = q_insert('INSERT INTO categorias (perfil_id, tipo, nome, cor) VALUES (?,?,?,?)', [perfil_id(), 'despesa', 'Cat S11', '#cc0000']);
+
+// Compra na fatura 2026-10 e pagamento integral
+$idCompraS11 = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Compra paga S11', 'valor' => '1000',
+    'data' => '2026-10-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-10',
+])[0];
+pagar_fatura($cartaoS11, '2026-10', $contaS11, '2026-10-20');
+
+// 1) Nao permite criar novo lancamento em fatura ja paga
+$falhouCriarPaga = false;
+try {
+    criar_lancamento_ids([
+        'tipo' => 'despesa', 'descricao' => 'Intrusa S11', 'valor' => '300',
+        'data' => '2026-10-06', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-10',
+    ]);
+} catch (InvalidArgumentException $e) {
+    $falhouCriarPaga = true;
+}
+ok($falhouCriarPaga, 'criar lancamento em fatura ja paga e bloqueado');
+
+// 2) Nao permite editar lancamento de fatura ja paga
+$falhouEditarPaga = false;
+try {
+    atualizar_lancamento($idCompraS11, [
+        'tipo' => 'despesa', 'descricao' => 'Alterada S11', 'valor' => '1200',
+        'data' => '2026-10-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-10',
+    ]);
+} catch (InvalidArgumentException $e) {
+    $falhouEditarPaga = true;
+}
+ok($falhouEditarPaga, 'editar lancamento em fatura ja paga e bloqueado');
+
+// 3) Nao permite mover lancamento de fatura aberta para fatura ja paga
+$idAbertaS11 = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Aberta S11', 'valor' => '250',
+    'data' => '2026-11-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-11',
+])[0];
+$falhouMoverPaga = false;
+try {
+    atualizar_lancamento($idAbertaS11, [
+        'tipo' => 'despesa', 'descricao' => 'Aberta S11', 'valor' => '250',
+        'data' => '2026-10-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-10',
+    ]);
+} catch (InvalidArgumentException $e) {
+    $falhouMoverPaga = true;
+}
+ok($falhouMoverPaga, 'mover lancamento para fatura ja paga e bloqueado');
+
+// 4) Nao permite excluir lancamento de fatura paga (individual nem em lote)
+$falhouExcluirPaga = false;
+try {
+    excluir_lancamento($idCompraS11, 'um');
+} catch (InvalidArgumentException $e) {
+    $falhouExcluirPaga = true;
+}
+ok($falhouExcluirPaga, 'excluir lancamento em fatura ja paga e bloqueado');
+$nLoteExcl = lote_aplicar([$idCompraS11], 'excluir');
+ok($nLoteExcl === 0 && (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE id = ?', [$idCompraS11]) === 1, 'exclusao em lote nao apaga item de fatura ja paga');
+$nLoteCat = lote_aplicar([$idCompraS11], 'categoria', $catDespS11);
+ok($nLoteCat === 0, 'alteracao de categoria em lote nao altera item de fatura ja paga');
+ok(abs(fatura_total($cartaoS11, '2026-10') - 1000.0) < 0.01, 'total da fatura paga permanece exatamente 1000.00 apos tentativas bloqueadas');
+
+// 4b) Parcelamento onde parcela subsequente cai em fatura ja paga faz rollback completo
+$falhouParcPaga = false;
+try {
+    criar_lancamento_ids([
+        'tipo' => 'despesa', 'descricao' => 'Rollback S11', 'valor' => '900',
+        'data' => '2026-09-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-09',
+        'repeticao' => 'parcelado', 'qtd' => 3, // 2a parcela cai em 2026-10 (ja paga)
+    ]);
+} catch (InvalidArgumentException $e) {
+    $falhouParcPaga = true;
+}
+ok($falhouParcPaga && (int) q_val("SELECT COUNT(*) FROM lancamentos WHERE descricao LIKE 'Rollback S11%'") === 0, 'parcelamento que atinge fatura paga e recusado com rollback completo');
+
+// 5) Excluir serie com escopo futuras/todas nao apaga parcelas de faturas ja pagas
+$parcS11 = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Notebook S11', 'valor' => '600',
+    'data' => '2026-11-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-11',
+    'repeticao' => 'parcelado', 'qtd' => 3,
+]);
+// Paga 2026-11 (250 + 200 = 450), mas 2026-12 e 2027-01 seguem abertas
+pagar_fatura($cartaoS11, '2026-11', $contaS11, '2026-11-20');
+// Excluir a 2a parcela com escopo 'todas' nao pode apagar a 1a parcela (que esta em 2026-11 paga)
+excluir_lancamento($parcS11[1], 'todas');
+ok((int) q_val('SELECT COUNT(*) FROM lancamentos WHERE id = ?', [$parcS11[0]]) === 1, 'excluir serie (todas) preserva parcela em fatura ja paga');
+ok((int) q_val('SELECT COUNT(*) FROM lancamentos WHERE id IN (?,?)', [$parcS11[1], $parcS11[2]]) === 0, 'excluir serie (todas) remove parcelas em faturas abertas');
+
+// 5b) Excluir serie com escopo 'futuras' a partir de parcela anterior a fatura paga preserva a fatura paga
+$parcFut = criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Futuras S11', 'valor' => '300',
+    'data' => '2026-09-05', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-09',
+    'repeticao' => 'parcelado', 'qtd' => 1,
+]);
+// Cria serie manualmente atravessando 2026-09 (aberta) e 2026-10 (paga) via grupo_id para validar 'futuras'
+$grpFut = 'grpfuts11test001';
+q('UPDATE lancamentos SET grupo_id = ? WHERE id = ?', [$grpFut, $parcFut[0]]);
+$idNaPaga = q_insert(
+    'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, grupo_id) VALUES (?,?,?,?,?,?,?,?,?)',
+    [perfil_id(), 'despesa', 'Futuras S11 (2/2)', 150, '2026-10-05', 0, $cartaoS11, '2026-10', $grpFut]
+);
+excluir_lancamento($parcFut[0], 'futuras');
+ok((int) q_val('SELECT COUNT(*) FROM lancamentos WHERE id = ?', [$parcFut[0]]) === 0, 'excluir serie (futuras) remove parcela em fatura aberta');
+ok((int) q_val('SELECT COUNT(*) FROM lancamentos WHERE id = ?', [$idNaPaga]) === 1, 'excluir serie (futuras) preserva parcela em fatura ja paga');
+// Limpa o item sintetico inserido direto no banco para manter 2026-10 limpa
+q('DELETE FROM lancamentos WHERE id = ?', [$idNaPaga]);
+
+// 6) Edicao de credito/estorno negativo em fatura aberta preserva sinal negativo (DEC-002)
+$idCredS11 = q_insert(
+    'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes) VALUES (?,?,?,?,?,?,?,?)',
+    [perfil_id(), 'despesa', 'Estorno loja S11', -120.50, '2026-12-03', 0, $cartaoS11, '2026-12']
+);
+atualizar_lancamento($idCredS11, [
+    'tipo' => 'despesa', 'descricao' => 'Estorno loja S11 editado', 'valor' => '120,50',
+    'data' => '2026-12-03', 'cartao_id' => $cartaoS11, 'fatura_mes' => '2026-12', 'categoria_id' => $catDespS11,
+]);
+$valCredApos = (float) q_val('SELECT valor FROM lancamentos WHERE id = ?', [$idCredS11]);
+ok(abs($valCredApos - (-120.50)) < 0.001, 'editar credito/estorno negativo de cartao preserva sinal negativo (obtido ' . $valCredApos . ')');
+
+// 7) reabrir_fatura bloqueia se a fatura seguinte que recebeu o saldo restante ja estiver paga
+$cartaoParc = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao Parc S11', $contaS11, 10000, 10, 20]);
+criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Compra A S11', 'valor' => '1000',
+    'data' => '2026-08-05', 'cartao_id' => $cartaoParc, 'fatura_mes' => '2026-08',
+]);
+pagar_fatura($cartaoParc, '2026-08', $contaS11, '2026-08-20', '400'); // 600 vao como restante para 2026-09
+criar_lancamento_ids([
+    'tipo' => 'despesa', 'descricao' => 'Compra B S11', 'valor' => '500',
+    'data' => '2026-09-05', 'cartao_id' => $cartaoParc, 'fatura_mes' => '2026-09',
+]);
+pagar_fatura($cartaoParc, '2026-09', $contaS11, '2026-09-20'); // paga 1100 (600 restante + 500 compra B)
+$falhouReabrir = false;
+try {
+    reabrir_fatura($cartaoParc, '2026-08');
+} catch (InvalidArgumentException $e) {
+    $falhouReabrir = true;
+}
+ok($falhouReabrir, 'reabrir_fatura bloqueia quando fatura seguinte com saldo restante ja esta paga');
+ok(abs(fatura_total($cartaoParc, '2026-09') - 1100.0) < 0.01, 'saldo restante na fatura seguinte paga permanece intacto');
+// Reabrindo 2026-09 primeiro, 2026-08 pode ser reaberta normalmente
+reabrir_fatura($cartaoParc, '2026-09');
+reabrir_fatura($cartaoParc, '2026-08');
+ok(abs(fatura_total($cartaoParc, '2026-09') - 500.0) < 0.01, 'apos reabrir fatura seguinte, reabrir a anterior remove o saldo restante corretamente');
+
 echo "== leitor de planilhas: coluna absurda\n";
 if (!class_exists('ZipArchive')) {
     echo "  [pulado] extensao zip ausente neste PHP\n";

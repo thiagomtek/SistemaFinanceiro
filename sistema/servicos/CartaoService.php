@@ -166,18 +166,60 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
     }
 }
 
-function reabrir_fatura(int $cartao_id, string $ym): void
+/** Informa se a fatura $ym do cartao $cartao_id ja foi paga (escopado pelo perfil). */
+function fatura_esta_paga(int $cartao_id, string $ym): bool
 {
-    $f = q_one(
-        'SELECT f.id FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND f.mes = ? AND c.perfil_id = ?',
+    return (bool) q_val(
+        'SELECT f.id FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND f.mes = ? AND c.perfil_id = ? LIMIT 1',
         [$cartao_id, $ym, perfil_id()]
     );
-    if (!$f) {
-        return;
+}
+
+function reabrir_fatura(int $cartao_id, string $ym): void
+{
+    $pid = perfil_id();
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
     }
-    q('DELETE FROM lancamentos WHERE fatura_id = ? AND perfil_id = ?', [$f['id'], perfil_id()]);
-    q("DELETE FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'restante' AND observacao = ?", [perfil_id(), $cartao_id, 'restante:' . $ym]);
-    q('DELETE FROM faturas WHERE id = ?', [$f['id']]);
+    try {
+        $f = q_one(
+            'SELECT f.id FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND f.mes = ? AND c.perfil_id = ?',
+            [$cartao_id, $ym, $pid]
+        );
+        if (!$f) {
+            if ($iniciou) {
+                $pdo->commit();
+            }
+            return;
+        }
+        $fSegPaga = q_val(
+            "SELECT l.fatura_mes FROM lancamentos l
+              JOIN faturas f ON f.cartao_id = l.cartao_id AND f.mes = l.fatura_mes
+             WHERE l.perfil_id = ? AND l.cartao_id = ? AND l.ajuste = 'restante' AND l.observacao = ?
+             LIMIT 1",
+            [$pid, $cartao_id, 'restante:' . $ym]
+        );
+        if ($fSegPaga) {
+            throw new InvalidArgumentException('A fatura seguinte (' . mes_label((string) $fSegPaga) . ') que recebeu o saldo restante já está paga. Reabra-a antes de reabrir esta.');
+        }
+        $pgtoIds = array_column(q_all('SELECT id FROM lancamentos WHERE fatura_id = ? AND perfil_id = ?', [$f['id'], $pid]), 'id');
+        if ($pgtoIds && function_exists('anexos_remover_arquivos')) {
+            anexos_remover_arquivos($pgtoIds);
+        }
+        q('DELETE FROM lancamentos WHERE fatura_id = ? AND perfil_id = ?', [$f['id'], $pid]);
+        q("DELETE FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'restante' AND observacao = ?", [$pid, $cartao_id, 'restante:' . $ym]);
+        q('DELETE FROM faturas WHERE id = ?', [$f['id']]);
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
+    }
 }
 
 /** Rotulo e classe de badge para o status da fatura. @return array{0: string, 1: string} */

@@ -19,6 +19,7 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
     $marcas = implode(',', array_fill(0, count($ids), '?'));
     $base = [$pid];
     $n = 0;
+    $naoFaturaPaga = 'NOT (cartao_id IS NOT NULL AND EXISTS (SELECT 1 FROM faturas f WHERE f.cartao_id = lancamentos.cartao_id AND f.mes = lancamentos.fatura_mes))';
     switch ($op) {
         case 'efetivar':
         case 'pendente':
@@ -30,8 +31,8 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             if ($cat && !$tipoCat) {
                 throw new InvalidArgumentException('Categoria inválida.');
             }
-            // categoria de receita so vai para receitas e a de despesa so para despesas (como no cadastro do lancamento)
-            $n = q("UPDATE lancamentos SET categoria_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND tipo <> 'transferencia' AND fatura_id IS NULL"
+            // categoria de receita so vai para receitas e a de despesa so para despesas (como no cadastro do lancamento); itens de fatura paga sao imutaveis
+            $n = q("UPDATE lancamentos SET categoria_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND tipo <> 'transferencia' AND fatura_id IS NULL AND $naoFaturaPaga"
                 . ($tipoCat ? ' AND tipo = ?' : ''), array_merge([$cat], $base, $ids, $tipoCat ? [$tipoCat] : []))->rowCount();
             break;
         case 'conta':
@@ -43,10 +44,10 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             $n = q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta], $base, $ids, [$conta]))->rowCount();
             break;
         case 'excluir':
-            $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL", array_merge($base, $ids)), 'id');
+            $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids)), 'id');
             anexos_remover_arquivos($alvo);
             $fimSeries = series_fixas_fim($alvo);
-            $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL", array_merge($base, $ids))->rowCount() : 0;
+            $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids))->rowCount() : 0;
             series_fixas_encerrar_se_cortadas($fimSeries); // sem isso as ocorrencias do fim da serie voltariam sozinhas
             break;
         default:

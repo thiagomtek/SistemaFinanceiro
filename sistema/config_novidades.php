@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.5', 'build' => '20261205.4', 'data' => '05/12/2026', 'hora' => '15:26',
+                'titulo' => 'Imutabilidade de faturas já pagas e reabertura atômica (Story 1.1)',
+                'destaque' => 'Faturas já pagas agora ficam protegidas contra criação, edição, exclusão individual/em lote e extensão automática de recorrências; créditos/estornos negativos preservam o sinal ao editar; reabrir fatura agora roda em transação e bloqueia quando a fatura seguinte com saldo restante já está paga.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Faturas pagas protegidas', 'descricao' => 'Criar, editar, mover ou excluir lançamentos (individual, série ou lote) em fatura já paga é bloqueado exigindo reabrir a fatura antes; recorrências fixas também não injetam itens em faturas pagas e a tela de fatura oculta ações de ajuste quando quitada.'),
+                        array('titulo' => 'Reabertura atômica e preservação de créditos', 'descricao' => 'reabrir_fatura() executa em transação, remove anexos do lançamento de pagamento e impede reabrir uma fatura parcial se a fatura seguinte que recebeu o saldo restante já estiver paga; editar créditos/estornos negativos em fatura aberta preserva o sinal negativo.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.4', 'build' => '20261205.3', 'data' => '05/12/2026', 'hora' => '11:39',
                 'titulo' => 'Endurecimento completo dos portões de CI, CSRF em APIs e conexão PDO',
                 'destaque' => 'Fechamento de todos os achados da retrospectiva do épico de CI e segurança: respostas 419 de CSRF em JSON com no-store, limpeza de buffer no HTTP 503 de banco, validação recursiva de JS embutido (incluindo LayoutService), testes negativos automatizados e smoke test real de bd.php no MariaDB 10.5.',
