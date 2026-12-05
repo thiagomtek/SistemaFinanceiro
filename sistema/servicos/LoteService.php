@@ -23,7 +23,7 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
     switch ($op) {
         case 'efetivar':
         case 'pendente':
-            $n = q("UPDATE lancamentos SET efetivado = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL", array_merge([$op === 'efetivar' ? 1 : 0], $base, $ids))->rowCount();
+            $n = q("UPDATE lancamentos SET efetivado = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo')", array_merge([$op === 'efetivar' ? 1 : 0], $base, $ids))->rowCount();
             break;
         case 'categoria':
             $cat = (int) $valor ?: null;
@@ -40,8 +40,8 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             if (!pertence_ao_perfil('contas', $conta)) {
                 throw new InvalidArgumentException('Conta inválida.');
             }
-            // transferencias: so quando a nova conta difere do destino e nao e aplicacao/resgate de investimento
-            $n = q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND investimento_id IS NULL AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta], $base, $ids, [$conta]))->rowCount();
+            // transferencias: so quando a nova conta difere do destino e nao e aplicacao/resgate de investimento nem ajuste de sistema
+            $n = q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND investimento_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo') AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta], $base, $ids, [$conta]))->rowCount();
             break;
         case 'excluir':
             $pdo = db();
@@ -51,10 +51,10 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             }
             $arquivosAnexos = [];
             try {
-                $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids)), 'id');
+                $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND COALESCE(ajuste, '') <> 'restante' AND $naoFaturaPaga", array_merge($base, $ids)), 'id');
                 $arquivosAnexos = anexos_arquivos_de_lancamentos($alvo);
                 $fimSeries = series_fixas_fim($alvo);
-                $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND $naoFaturaPaga", array_merge($base, $ids))->rowCount() : 0;
+                $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND COALESCE(ajuste, '') <> 'restante' AND $naoFaturaPaga", array_merge($base, $ids))->rowCount() : 0;
                 series_fixas_encerrar_se_cortadas($fimSeries); // sem isso as ocorrencias do fim da serie voltariam sozinhas
                 if ($iniciou) {
                     $pdo->commit();
@@ -161,7 +161,7 @@ function saldo_investimentos_por_dia(array $datas): array
     }
     indices_garantir();
     foreach (q_all('SELECT * FROM investimentos WHERE perfil_id = ? AND ativo = 1', [perfil_id()]) as $inv) {
-        foreach (rf_serie($inv, rf_movs((int) $inv['id'], true), $datas) as $d => $x) {
+        foreach (rf_serie($inv, rf_movs((int) $inv['id'], false), $datas) as $d => $x) {
             $out[$d]['bruto'] += $x['bruto'];
             $out[$d]['liquido'] += $x['liquido'];
         }

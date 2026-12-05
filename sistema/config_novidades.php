@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.17', 'build' => '20261205.16', 'data' => '05/12/2026', 'hora' => '16:46',
+                'titulo' => 'Blindagem de fatura parcial, lançamentos de sistema, projeção de contas ativas e anexos pós-commit (Story 7.1)',
+                'destaque' => 'Pagamento parcial bloqueia se a fatura seguinte já estiver paga (dentro da transação); saldo restante e reajuste de saldo protegidos contra edição/exclusão/troca de conta indevida; reclassificação de ciclo de cartão preserva séries mensais sem colisão; projeção filtra contas ativas, ignora fatura negativa e alinha investimentos pendentes atrasados; remoção física de anexos movida para pós-commit em cartões e lançamentos.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Financeira e Projeção', 'icone' => 'fa-shield', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Faturas, séries e lançamentos de sistema', 'descricao' => 'pagar_fatura() valida fatura atual e seguinte dentro da transação; ajuste=\'restante\' e ajuste=\'saldo\' protegidos em LancamentoService e LoteService; cartao_atualizar() preserva espaçamento mensal em séries parceladas/fixas sem distorcer recorrências não-mensais.'),
+                        array('titulo' => 'Projeção e atomicidade de anexos', 'descricao' => 'ProjecaoService filtra contas ativas em pendentes/realizado/avulsos, ignora faturas negativas e alinha rf_movs(..., false) com saldo_investimentos_por_dia(); anexos em reabrir_fatura, cartao_inativar, excluir cartão e excluir_lancamento são apagados do disco apenas após commit.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.16', 'build' => '20261205.15', 'data' => '05/12/2026', 'hora' => '16:33',
                 'titulo' => 'Correção da expiração do cookie FINMANTER no logout e header Allow em api_cenario_perfil (Story 6.1)',
                 'destaque' => 'Corrigido warning de constante indefinida em logout.php garantindo a expiração real do cookie FINMANTER ao sair, e adicionado header Allow: POST na resposta HTTP 405 de api_cenario_perfil.php.',

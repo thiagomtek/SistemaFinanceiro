@@ -43,10 +43,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (cartao_tem_historico($id)) {
                 throw new InvalidArgumentException('Este cartão tem compras ou faturas pagas no passado e não pode ser excluído (isso mudaria saldos e extratos). Inative-o.');
             }
-            $it = cartao_itens_a_vencer($id);
-            anexos_remover_arquivos($it['ids']);
-            q('DELETE FROM lancamentos WHERE cartao_id = ? AND perfil_id = ?', [$id, perfil_id()]);
-            q('DELETE FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+            $pdo = db();
+            $iniciou = !$pdo->inTransaction();
+            if ($iniciou) {
+                $pdo->beginTransaction();
+            }
+            $arquivosAnexos = [];
+            try {
+                $idsTodos = array_column(q_all('SELECT id FROM lancamentos WHERE cartao_id = ? AND perfil_id = ?', [$id, perfil_id()]), 'id');
+                if ($idsTodos) {
+                    $arquivosAnexos = anexos_arquivos_de_lancamentos($idsTodos);
+                }
+                q('DELETE FROM lancamentos WHERE cartao_id = ? AND perfil_id = ?', [$id, perfil_id()]);
+                q('DELETE FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+                if ($iniciou) {
+                    $pdo->commit();
+                }
+            } catch (Throwable $t) {
+                if ($iniciou && $pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                throw $t;
+            }
+            anexos_apagar_arquivos_lista($arquivosAnexos);
             flash('Cartão excluído.');
         } elseif ($acao === 'pagar') {
             $data = parse_data($_POST['data'] ?? '') ?: date('Y-m-d');

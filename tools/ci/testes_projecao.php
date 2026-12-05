@@ -188,5 +188,21 @@ $pr2 = projetar(4, false, 0.0, null, 0.0);
 ok($pr2['serie'][2]['rendimento_mes'] > 0 && $pr2['serie'][2]['rendimento_mes'] < $pr1['serie'][2]['rendimento_mes'], 'resgate agendado reduz o saldo que rende, mas o resgate em si nao vira rendimento negativo');
 ok(isset($pr1['serie'][1]['rendimento_aportes']), 'a serie informa a parte do rendimento vinda dos aportes da sobra');
 
+echo "== Story 7.1: projecao ignora conta inativa, fatura negativa e investimento pendente atrasado\n";
+$ctInat71 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial, ativa) VALUES (?,?,?,?,0)', [perfil_id(), 'Inativa 71', 'corrente', 1000]);
+criar_lancamento(['tipo' => 'receita', 'descricao' => 'Rec Inativa 71', 'valor' => '9999', 'data' => date('Y-m-d', strtotime('+5 day')), 'conta_id' => $ctInat71, 'efetivado' => 0]);
+$ccNeg71 = q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?)', [perfil_id(), 'Card Neg 71', 1000, 10, 20]);
+$ymNeg71 = date('Y-m');
+q_insert('INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes) VALUES (?,?,?,?,?,?,?,?)', [perfil_id(), 'despesa', 'Credito 71', -500, date('Y-m-d'), 0, $ccNeg71, $ymNeg71]);
+$prAntes71 = projetar(2, false, 0.0, null, 0.0);
+ok($prAntes71['serie'][0]['receitas'] < 5000, 'projecao ignora receita pendente em conta inativa');
+ok($prAntes71['serie'][0]['faturas'] >= 0, 'projecao nao soma fatura negativa como entrada de caixa');
+// Aplicacao pendente atrasada (efetivado = 0, data <= hoje) nao entra em saldo_investimentos_por_dia(hoje)
+$invPend71 = investimento_salvar(['nome' => 'CDB Pend 71', 'produto' => 'cdb']);
+rf_aplicar($conta, $invPend71, 2500, date('Y-m-d', strtotime('-2 day')), false);
+$sInvHoje71 = saldo_investimentos_por_dia([date('Y-m-d')])[date('Y-m-d')]['bruto'];
+$totInv71 = totais_investidos()['bruto'];
+ok(abs($sInvHoje71 - $totInv71) < 0.02, 'saldo_investimentos_por_dia(hoje) bate com totais_investidos() excluindo pendente atrasado');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
