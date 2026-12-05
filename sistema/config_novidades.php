@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.2', 'build' => '20261205.1', 'data' => '05/12/2026', 'hora' => '10:58',
+                'titulo' => 'Respostas de API sem cache e validação estrutural de segurança',
+                'destaque' => 'Todas as respostas JSON agora instruem o navegador e proxies a não armazenar dados financeiros em cache, e os testes de segurança passaram a verificar automaticamente o contrato de cada API.',
+                'categorias' => array(
+                    array('nome' => 'Segurança', 'icone' => 'fa-lock', 'cor' => '#dc2626', 'itens' => array(
+                        array('titulo' => 'Cabeçalho Cache-Control: no-store em json_out()', 'descricao' => 'As respostas JSON emitidas por json_out() agora incluem Cache-Control: no-store junto ao Content-Type, evitando cache indevido de dados financeiros.'),
+                        array('titulo' => 'Regressão estrutural das APIs no CI', 'descricao' => 'A suíte de segurança agora valida automaticamente que todos os endpoints api_*.php definem $API_JSON = true antes de auth_check.php e exigem CSRF antes de qualquer escrita em mutações.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.1', 'build' => '20261118.1', 'data' => '18/11/2026', 'hora' => '13:30',
                 'titulo' => 'Outras abas não travam mais durante a importação por IA',
                 'destaque' => 'Enquanto uma fatura ou extrato era lido pela IA (1 a 2 minutos), abrir outra aba ficava esperando. Agora o sistema segue funcionando normalmente nas outras abas.',

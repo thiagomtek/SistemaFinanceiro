@@ -720,3 +720,18 @@ Verificado:
 Pendências / ressalvas:
 - **Publicado em produção em 18/11/2026**: só os arquivos desta versão foram copiados para a pasta do serviço, a imagem anterior ficou com a tag `rollback-1.18.0`, `fin_app` trocado com `up -d --no-deps` (`fin_db` intacto), login responde 200 e a versão 1.18.1 está no contêiner. Ainda não testado com uma fatura real (Apache + sessão longa `FINMANTER` em pasta própria) nem com um PDF real lido pela IA; o mecanismo foi provado com um script de teste, não com a tela de importação de ponta a ponta.
 - Outras requisições longas (por exemplo a rotina diária do cenário disparada fora do "Atualizar agora") não foram alteradas por estarem fora do escopo.
+
+## v1.18.2 — Cache-Control no-store e regressão estrutural de APIs (build 20261205.1) — 05/12/2026 10:58
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/FormatoService.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh`: `Sintaxe PHP OK.` (0 erros).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_seguranca.php`: `TODOS OS TESTES PASSARAM`, incluindo emissão de `Cache-Control: no-store` junto a `Content-Type: application/json; charset=utf-8` em `json_out()`, preservação do HTTP `419` em `csrf_exigir()`, validação estrutural `AD-2` nos 9 arquivos `sistema/api_*.php` (`$API_JSON = true` antes de `auth_check.php` e `csrf_exigir()` antes de escrita nos 4 endpoints mutantes) e 5 testes negativos com fixtures citando o arquivo ofensor (incluindo escrita com verbo prefixado e escrita em ramo condicional sem CSRF).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php`: `TODOS OS TESTES PASSARAM`.
+
+Pendências / ressalvas:
+- Ainda não publicado na VM de produção; alteração pronta na branch `feat/1-2-seguranca-apis-cache-control`.
+

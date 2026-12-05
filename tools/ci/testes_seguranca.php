@@ -376,5 +376,165 @@ ok(PAGINA_MODULO['importar_fatura.php'] === 'importacoes' && PAGINA_MODULO['impo
 ok(strpos($fonte('cadastro.php'), '$PAGINA_PUBLICA = true') !== false && strpos($fonte('cadastro.php'), 'csrf_exigir()') !== false, 'a página de cadastro é pública e exige o token CSRF');
 ok(substr_count($fonte('usuarios.php'), 'csrf_exigir()') >= 1 && strpos($fonte('usuarios.php'), "'usuarios.php' => 'usuarios'") === false, 'a gestão de usuários está atrás do módulo "usuarios" (só o administrador do sistema tem)');
 
+echo "== contrato AD-2: Cache-Control no-store em json_out() e regressao estrutural de api_*.php\n";
+function corpo_funcao_php(string $nome): string
+{
+    $ref = new ReflectionFunction($nome);
+    $linhas = file((string) $ref->getFileName());
+    if (!is_array($linhas)) {
+        return '';
+    }
+    return implode('', array_slice($linhas, $ref->getStartLine() - 1, $ref->getEndLine() - $ref->getStartLine() + 1));
+}
+
+function validar_estrutura_api(string $caminho, string $codigo): array
+{
+    $brutos = token_get_all($codigo);
+    $tokens = [];
+    foreach ($brutos as $t) {
+        if (is_array($t)) {
+            if ($t[0] === T_WHITESPACE || $t[0] === T_COMMENT || $t[0] === T_DOC_COMMENT) {
+                continue;
+            }
+            $tokens[] = [$t[0], $t[1], $t[2]];
+        } else {
+            $tokens[] = [0, $t, 0];
+        }
+    }
+
+    $erros = [];
+    $posApiJson = null;
+    $posAuthCheck = null;
+    $temCsrf = false;
+    $ehMutante = false;
+    $escritasSemCsrf = [];
+    $pilhaCsrf = [false];
+    $n = count($tokens);
+
+    for ($i = 0; $i < $n; $i++) {
+        [$id, $texto, $linha] = $tokens[$i];
+
+        if ($texto === '{' || $id === T_CURLY_OPEN || $id === T_DOLLAR_OPEN_CURLY_BRACES) {
+            $pilhaCsrf[] = $pilhaCsrf[count($pilhaCsrf) - 1];
+            continue;
+        }
+        if ($texto === '}' && count($pilhaCsrf) > 1) {
+            array_pop($pilhaCsrf);
+            continue;
+        }
+
+        $csrfAtivo = $pilhaCsrf[count($pilhaCsrf) - 1];
+
+        // $API_JSON = true
+        if ($posApiJson === null && $id === T_VARIABLE && $texto === '$API_JSON'
+            && isset($tokens[$i + 1], $tokens[$i + 2])
+            && $tokens[$i + 1][1] === '='
+            && $tokens[$i + 2][0] === T_STRING && strtolower($tokens[$i + 2][1]) === 'true') {
+            $posApiJson = $i;
+        }
+
+        // require/include auth_check.php
+        if ($posAuthCheck === null && in_array($id, [T_REQUIRE, T_REQUIRE_ONCE, T_INCLUDE, T_INCLUDE_ONCE], true)) {
+            for ($j = $i + 1; $j < $n && $tokens[$j][1] !== ';'; $j++) {
+                if ($tokens[$j][0] === T_CONSTANT_ENCAPSED_STRING && strpos($tokens[$j][1], 'auth_check.php') !== false) {
+                    $posAuthCheck = $i;
+                    break;
+                }
+            }
+        }
+
+        // deteccao de metodo HTTP mutante ou payload de mutacao
+        if ($id === T_VARIABLE && $texto === '$_POST') {
+            $ehMutante = true;
+        }
+        if ($id === T_CONSTANT_ENCAPSED_STRING) {
+            $valorStr = trim($texto, "'\"");
+            if (in_array(strtoupper($valorStr), ['POST', 'PUT', 'PATCH', 'DELETE'], true) || $valorStr === 'php://input') {
+                $ehMutante = true;
+            }
+            if (preg_match('/\b(INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i', $valorStr) === 1) {
+                $ehMutante = true;
+                if (!$csrfAtivo) {
+                    $escritasSemCsrf[] = 'SQL de escrita';
+                }
+            }
+        }
+
+        // chamadas de funcao
+        if ($id === T_STRING && isset($tokens[$i + 1]) && $tokens[$i + 1][1] === '(') {
+            $fn = strtolower($texto);
+            if ($fn === 'csrf_exigir') {
+                $temCsrf = true;
+                $pilhaCsrf[count($pilhaCsrf) - 1] = true;
+            } elseif (in_array($fn, ['q', 'q_insert', 'parametro_set'], true)
+                || preg_match('/(^|_)(salvar|criar|atualizar|excluir|remover|deletar|inserir|registrar|cancelar|pagar|reabrir|reajustar|ajustar|aplicar|resgatar|anexar|importar|marcar_lida|alternar|aprovar|recusar|definir|inativar|enviar_usuario|gravar)($|_)/', $fn) === 1) {
+                $ehMutante = true;
+                if (!$csrfAtivo) {
+                    $escritasSemCsrf[] = $texto . '()';
+                }
+            }
+        }
+    }
+
+    if ($posAuthCheck === null) {
+        $erros[] = $caminho . ': nao inclui auth_check.php';
+    }
+    if ($posApiJson === null) {
+        $erros[] = $caminho . ': omite $API_JSON = true';
+    } elseif ($posAuthCheck !== null && $posApiJson > $posAuthCheck) {
+        $erros[] = $caminho . ': define $API_JSON = true apos auth_check.php';
+    }
+
+    if ($ehMutante) {
+        if (!$temCsrf) {
+            $erros[] = $caminho . ': endpoint mutante sem chamada a csrf_exigir()';
+        } else {
+            foreach ($escritasSemCsrf as $op) {
+                $erros[] = $caminho . ': operacao de escrita ' . $op . ' sem protecao previa de csrf_exigir()';
+            }
+        }
+    }
+
+    return $erros;
+}
+
+$corpoJsonOut = corpo_funcao_php('json_out');
+$posCt = strpos($corpoJsonOut, "header('Content-Type: application/json; charset=utf-8')");
+$posCc = strpos($corpoJsonOut, "header('Cache-Control: no-store')");
+$posEcho = strpos($corpoJsonOut, 'echo json_encode(');
+ok($posCt !== false && $posCc !== false && $posEcho !== false && $posCt < $posEcho && $posCc < $posEcho, 'json_out() emite Content-Type JSON e Cache-Control: no-store antes de enviar o corpo (E01-REQ-05)');
+ok(strpos(corpo_funcao_php('csrf_exigir'), 'http_response_code(419)') !== false, 'csrf_exigir() preserva HTTP 419');
+
+$apis = glob(__DIR__ . '/../../sistema/api_*.php');
+sort($apis);
+ok(count($apis) >= 9, 'encontrados todos os arquivos sistema/api_*.php (' . count($apis) . ')');
+$apisMutantes = 0;
+foreach ($apis as $arqAbs) {
+    $rel = 'sistema/' . basename($arqAbs);
+    $cod = (string) file_get_contents($arqAbs);
+    if (strpos($cod, 'csrf_exigir()') !== false) {
+        $apisMutantes++;
+    }
+    $errosApi = validar_estrutura_api($rel, $cod);
+    ok($errosApi === [], $rel . ' cumpre contrato AD-2' . ($errosApi !== [] ? ' -> ' . implode('; ', $errosApi) : ''));
+}
+ok($apisMutantes >= 4, 'todos os endpoints mutantes possuem protecao CSRF verificada (' . $apisMutantes . ')');
+
+// Testes negativos (E01-REQ-07): violacoes estruturais devem falhar citando o arquivo ofensor
+$negSemFlag = validar_estrutura_api('sistema/api_fake_sem_flag.php', "<?php\nrequire_once __DIR__ . '/auth_check.php';\njson_out(['ok' => true]);\n");
+ok(count($negSemFlag) > 0 && strpos(implode(' ', $negSemFlag), 'sistema/api_fake_sem_flag.php') !== false, 'fixture sem $API_JSON = true falha citando o arquivo');
+
+$negOrdemFlag = validar_estrutura_api('sistema/api_fake_ordem_flag.php', "<?php\nrequire_once __DIR__ . '/auth_check.php';\n\$API_JSON = true;\njson_out(['ok' => true]);\n");
+ok(count($negOrdemFlag) > 0 && strpos(implode(' ', $negOrdemFlag), 'sistema/api_fake_ordem_flag.php') !== false, 'fixture com $API_JSON = true apos auth_check.php falha citando o arquivo');
+
+$negSemCsrf = validar_estrutura_api('sistema/api_fake_sem_csrf.php', "<?php\n\$API_JSON = true;\nrequire_once __DIR__ . '/auth_check.php';\nif (\$_SERVER['REQUEST_METHOD'] === 'POST') { parametro_set('k', 'v'); }\n");
+ok(count($negSemCsrf) > 0 && strpos(implode(' ', $negSemCsrf), 'sistema/api_fake_sem_csrf.php') !== false, 'fixture mutante sem csrf_exigir() falha citando o arquivo');
+
+$negEscritaAntesCsrf = validar_estrutura_api('sistema/api_fake_escrita_antes.php', "<?php\n\$API_JSON = true;\nrequire_once __DIR__ . '/auth_check.php';\ncriar_lancamento([]);\ncsrf_exigir();\n");
+ok(count($negEscritaAntesCsrf) > 0 && strpos(implode(' ', $negEscritaAntesCsrf), 'sistema/api_fake_escrita_antes.php') !== false, 'fixture com escrita (verbo prefixado) antes de csrf_exigir() falha citando o arquivo');
+
+$negRamoSemCsrf = validar_estrutura_api('sistema/api_fake_ramo_sem_csrf.php', "<?php\n\$API_JSON = true;\nrequire_once __DIR__ . '/auth_check.php';\nif (\$_SERVER['REQUEST_METHOD'] === 'POST') { csrf_exigir(); parametro_set('k', 'v'); } elseif (\$_SERVER['REQUEST_METHOD'] === 'DELETE') { excluir_lancamento(1); }\n");
+ok(count($negRamoSemCsrf) > 0 && strpos(implode(' ', $negRamoSemCsrf), 'sistema/api_fake_ramo_sem_csrf.php') !== false, 'fixture com escrita em ramo condicional sem csrf_exigir() falha citando o arquivo');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
