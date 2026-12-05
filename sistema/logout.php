@@ -19,7 +19,7 @@ if (!headers_sent()) {
         'httponly' => true,
         'samesite' => 'Lax',
     ];
-    setcookie(SESSAO_COOKIE_MANTER, '', $opcoesCookie);
+    setcookie('FINMANTER', '', $opcoesCookie);
     setcookie(session_name(), '', $opcoesCookie);
 }
 redirect('login.php');

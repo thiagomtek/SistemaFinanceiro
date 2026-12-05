@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.16', 'build' => '20261205.15', 'data' => '05/12/2026', 'hora' => '16:33',
+                'titulo' => 'Correção da expiração do cookie FINMANTER no logout e header Allow em api_cenario_perfil (Story 6.1)',
+                'destaque' => 'Corrigido warning de constante indefinida em logout.php garantindo a expiração real do cookie FINMANTER ao sair, e adicionado header Allow: POST na resposta HTTP 405 de api_cenario_perfil.php.',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Sessão', 'icone' => 'fa-sign-out', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Expiração real do cookie FINMANTER no logout', 'descricao' => 'Substituída constante indefinida por \'FINMANTER\' em logout.php, eliminando warning no log do servidor e garantindo limpeza do marcador de sessão longa.'),
+                        array('titulo' => 'Header Allow em HTTP 405', 'descricao' => 'api_cenario_perfil.php envia Allow: POST ao rejeitar requisições fora de POST.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.15', 'build' => '20261205.14', 'data' => '05/12/2026', 'hora' => '16:28',
                 'titulo' => 'Resiliência de notificações/push, HTTP 405 em APIs, logout seguro e Apache (Story 5.2)',
                 'destaque' => 'Cron de notificações/push isola falhas por usuário e trata colisões concorrentes; assinaturas push limitadas a 10 aparelhos por usuário com hosts FCM restritos e rate limit 429; APIs validam método HTTP com 405 + Allow; permissões tratam PUT/PATCH/DELETE como escrita; logout migra para POST+CSRF expirando cookies sem 419 em sessão expirada; Apache bloqueia sistema/certs/ e chaves/certificados.',

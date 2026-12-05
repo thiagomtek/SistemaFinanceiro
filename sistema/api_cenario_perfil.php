@@ -4,6 +4,7 @@ require_once __DIR__ . '/auth_check.php';
 
 // Salva o perfil de alocacao (tolerancia, reserva de emergencia em meses e faixas por classe). POST com CSRF; campo "dados" em JSON.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: POST');
     json_out(['erro' => 'Use POST.'], 405);
 }
 csrf_exigir();

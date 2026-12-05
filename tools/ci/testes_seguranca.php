@@ -743,5 +743,9 @@ ok(strpos($apacheConf, 'certs') !== false && strpos($apacheConf, 'pem') !== fals
 ok(strpos($fonte('servicos/NotificacaoService.php'), '23000') !== false, 'NotificacaoService trata colisao concorrente SQLSTATE 23000');
 ok(strpos($fonte('servicos/PushService.php'), 'try {') !== false && strpos($fonte('servicos/PushService.php'), 'finally') !== false, 'push_notificar_pendentes() isola falha por usuario e restaura sessao em finally');
 
+echo "== Story 6.1: logout.php expira FINMANTER sem constante indefinida e api_cenario_perfil envia Allow: POST\n";
+ok(strpos($logoutSrc, "'FINMANTER'") !== false && strpos($logoutSrc, 'SESSAO_COOKIE_MANTER') === false, 'logout.php expira cookie FINMANTER sem usar constante indefinida');
+ok(strpos($fonte('api_cenario_perfil.php'), 'Allow: POST') !== false, 'api_cenario_perfil.php envia header Allow: POST em HTTP 405');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
