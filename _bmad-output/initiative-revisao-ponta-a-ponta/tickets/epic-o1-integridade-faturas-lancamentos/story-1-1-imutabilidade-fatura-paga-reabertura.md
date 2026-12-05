@@ -2,7 +2,7 @@
 id: "1.1"
 epic: "epic-o1-integridade-faturas-lancamentos"
 title: "Imutabilidade de fatura já paga, preservação de sinal em créditos negativos e reabertura atômica"
-status: "ready"
+status: "done"
 severity: "crítico"
 wave: "Onda 1"
 ---

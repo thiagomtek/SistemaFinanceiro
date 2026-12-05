@@ -38,16 +38,17 @@
 ## Ponto de Parada Atual
 
 - **Onda atual:** Onda 1 (Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos)
-- **História atual:** `Story 1.1` (`crítico`) — Imutabilidade de fatura já paga, preservação de sinal em créditos negativos e reabertura atômica.
-- **Branch da história:** `fix/o1-1-1-fatura-paga-reabertura` (a criar a partir de `feat/revisao-ponta-a-ponta`).
-- **Próximo passo imediato:** Executar `Story 1.1` seguindo `bmad-build`: (1) plano, (2) teste que falha antes da correção, (3) implementação mínima e segura, (4) CI completo verde, (5) revisão independente (subagente sem contexto), (6) merge local em `feat/revisao-ponta-a-ponta` e atualização deste plano.
+- **História atual:** `Story 1.2` (`alto`) — Parcelamento e recorrência em cartão (virada de mês 28–31, periodicidade, cartão/conta inativo, edição segura de cartão e bloqueio de parcela R\$ 0,00).
+- **Branch da história:** `fix/o1-1-2-parcelamento-recorrencia-cartao` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **Última concluída:** `Story 1.1` (`crítico`, `v1.18.5`) — integrada em `feat/revisao-ponta-a-ponta` com 15/15 suítes verdes e revisão independente concluída.
+- **Próximo passo imediato:** Executar `Story 1.2` seguindo `bmad-build` (plano → teste que falha antes → implementação → CI completo → revisão independente → merge local em `feat/revisao-ponta-a-ponta`).
 
 ---
 
 ## Fila Detalhada — Onda 1 (Atual)
 
 ### Epic 1 — Integridade de Faturas, Cartões, Lançamentos e Saldos
-- [ ] `Story 1.1` (`crítico`) — Imutabilidade de fatura já paga (CRUD + lote), preservação de sinal em créditos negativos e `reabrir_fatura()` atômico com bloqueio se fatura seguinte estiver paga.
+- [x] `Story 1.1` (`crítico`, `v1.18.5`) — Imutabilidade de fatura já paga (CRUD + lote + recorrências), preservação de sinal em créditos negativos e `reabrir_fatura()` atômico com bloqueio se fatura seguinte estiver paga.
 - [ ] `Story 1.2` (`alto`) — Parcelamento/recorrência em cartão sem duplicar/pular fatura (28–31), fatura manual respeitando periodicidade, encerramento de séries fixas ao inativar cartão/conta, edição segura de cartão (`cartoes.php`) e bloqueio de parcela R\$ 0,00.
 - [ ] `Story 1.3` (`alto`) — Fatura negativa sem somar saldo fictício nem travar vencida, consistência de saldo previsto com efetivados futuros (`CadastroService` vs `LoteService`), arredondamento `round(2)` (fim `-R$ 0,00`), `AjusteService` atômico e `pagar_fatura()` robusto.
 - [ ] `Retro Epic 1` — Retrospectiva BMAD (`bmad-retrospective`) do Epic 1.

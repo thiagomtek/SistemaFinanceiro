@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.5 — Imutabilidade de faturas pagas, preservação de créditos negativos e reabertura atômica (Story 1.1) (build 20261205.4) — 05/12/2026 15:26
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/CartaoService.php`, `sistema/servicos/LancamentoService.php`, `sistema/servicos/LoteService.php`, `sistema/fatura.php`, `tools/ci/testes_revisao.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 9 falhas antes da correção em `tools/ci/testes_revisao.php` (seção Story 1.1).
+- Após a correção e ajustes da revisão independente: `validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4 (`docker run php:7.4-cli`).
+- Coberto por testes: bloqueio de criar/editar/mover/excluir (individual, lote, séries `todas`/`futuras` e rollback de parcelamento) em fatura já paga, preservação de sinal negativo ao editar créditos/estornos (DEC-002), `reabrir_fatura()` atômico bloqueando quando a fatura seguinte com saldo restante já está paga, e `recorrencias_gerar()` pulando faturas pagas.
+
 ## v1.15.0 — risco do patrimônio frente à Selic, fase 1 (RN-44) (build 20261103.8) — 03/11/2026 14:08
 
 **Status: validada com ressalvas.**

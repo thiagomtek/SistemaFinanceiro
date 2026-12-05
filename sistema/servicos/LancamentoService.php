@@ -134,6 +134,12 @@ function criar_lancamento_ids(array $d): array
     try {
         for ($i = 0; $i < $qtd; $i++) {
             $dt = add_periodo($data, $i, $periodo);
+            $faturaMesI = $cartaoRow
+                ? ($faturaManual ? substr(add_meses($faturaManual . '-01', $i), 0, 7) : fatura_mes_da_compra($cartaoRow, $dt))
+                : null;
+            if ($cartaoRow && $faturaMesI !== null && fatura_esta_paga($cartao, $faturaMesI)) {
+                throw new InvalidArgumentException('A fatura de ' . mes_label($faturaMesI) . ' já está paga. Reabra-a antes de lançar compras nela.');
+            }
             $descI = $desc;
             if ($rep === 'parcelado' && $qtd > 1 && !preg_match('/\(\d+\/\d+\)\s*$/', $desc)) {
                 $descI = sprintf('%s (%d/%d)', $desc, $i + 1, $qtd);
@@ -144,7 +150,7 @@ function criar_lancamento_ids(array $d): array
                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [
                     perfil_id(), $tipo, $descI, $valores[$i], $dt, $i === 0 ? $efetivado : 0, $conta, $destino, $cartao,
-                    $cartaoRow ? ($faturaManual ? substr(add_meses($faturaManual . '-01', $i), 0, 7) : fatura_mes_da_compra($cartaoRow, $dt)) : null, $cat, $tags, $grupo,
+                    $faturaMesI, $cat, $tags, $grupo,
                     $rep === 'parcelado' && $qtd > 1 ? $i + 1 : null, $rep === 'parcelado' && $qtd > 1 ? $qtd : null,
                     $infinita ? 'fixa' : null, $infinita ? $periodo : null, $obs,
                 ]
@@ -208,11 +214,16 @@ function recorrencias_gerar(int $meses): int
             if ($dt > $limite) {
                 break;
             }
+            $faturaMes = $cartao ? fatura_mes_da_compra($cartao, $dt) : null;
+            if ($cartao && $faturaMes !== null && fatura_esta_paga((int) $ult['cartao_id'], $faturaMes)) {
+                $n++;
+                continue;
+            }
             q_insert(
                 'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, conta_destino_id, cartao_id, fatura_mes,
                     categoria_id, tags, grupo_id, recorrencia, periodo, observacao) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                 [$pid, $ult['tipo'], $ult['descricao'], $ult['valor'], $dt, 0, $ult['conta_id'], $ult['conta_destino_id'], $ult['cartao_id'],
-                    $cartao ? fatura_mes_da_compra($cartao, $dt) : null, $ult['categoria_id'], $ult['tags'], $g['grupo_id'], 'fixa', $periodo, $ult['observacao']]
+                    $faturaMes, $ult['categoria_id'], $ult['tags'], $g['grupo_id'], 'fixa', $periodo, $ult['observacao']]
             );
             $n++;
             $criadas++;
@@ -234,12 +245,23 @@ function atualizar_lancamento(int $id, array $d): void
     if ($atual['investimento_id']) {
         throw new InvalidArgumentException('Esta transferência é uma aplicação/resgate de investimento. Exclua-a e refaça pela tela de Investimentos.');
     }
+    if (!empty($atual['cartao_id']) && !empty($atual['fatura_mes']) && fatura_esta_paga((int) $atual['cartao_id'], (string) $atual['fatura_mes'])) {
+        throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para alterar seus itens.');
+    }
     $v = validar_lancamento($d);
+    $faturaNova = $v['cartao'] ? ($v['fatura_mes'] ?: fatura_mes_da_compra($v['cartao'], $v['data'])) : null;
+    if ($v['cartao'] && $faturaNova !== null && fatura_esta_paga((int) $v['cartao_id'], $faturaNova)) {
+        throw new InvalidArgumentException('A fatura de ' . mes_label($faturaNova) . ' já está paga. Reabra-a antes de mover este item para ela.');
+    }
+    // DEC-002: preserva o sinal negativo ao editar creditos/estornos ou reajustes negativos de cartao
+    $valorGravar = ((float) $atual['valor'] < 0 && !empty($atual['cartao_id']) && $v['cartao_id'] && $v['tipo'] === 'despesa')
+        ? -$v['valor']
+        : $v['valor'];
     q(
         'UPDATE lancamentos SET tipo=?, descricao=?, valor=?, data=?, efetivado=?, conta_id=?, conta_destino_id=?, cartao_id=?,
             fatura_mes=?, categoria_id=?, tags=?, observacao=? WHERE id = ? AND perfil_id = ?',
-        [$v['tipo'], $v['descricao'], $v['valor'], $v['data'], $v['efetivado'], $v['conta_id'], $v['conta_destino_id'], $v['cartao_id'],
-            $v['cartao'] ? ($v['fatura_mes'] ?: fatura_mes_da_compra($v['cartao'], $v['data'])) : null, $v['categoria_id'], $v['tags'], $v['observacao'], $id, perfil_id()]
+        [$v['tipo'], $v['descricao'], $valorGravar, $v['data'], $v['efetivado'], $v['conta_id'], $v['conta_destino_id'], $v['cartao_id'],
+            $faturaNova, $v['categoria_id'], $v['tags'], $v['observacao'], $id, perfil_id()]
     );
 }
 
@@ -264,14 +286,18 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
         }
         return 1;
     }
+    if (!empty($l['cartao_id']) && !empty($l['fatura_mes']) && fatura_esta_paga((int) $l['cartao_id'], (string) $l['fatura_mes'])) {
+        throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para excluir seus itens.');
+    }
     $pid = perfil_id();
+    $naoFaturaPaga = 'NOT (cartao_id IS NOT NULL AND EXISTS (SELECT 1 FROM faturas f WHERE f.cartao_id = lancamentos.cartao_id AND f.mes = lancamentos.fatura_mes))';
     if ($l['grupo_id'] && in_array($escopo, ['futuras', 'todas'], true)) {
         if ($escopo === 'todas') {
-            $where = 'perfil_id = ? AND grupo_id = ?';
+            $where = "perfil_id = ? AND grupo_id = ? AND $naoFaturaPaga";
             $par = [$pid, $l['grupo_id']];
         } else {
-            // este (confirmado ou nao) + os seguintes ainda nao confirmados; itens de cartao nao tem situacao
-            $where = 'perfil_id = ? AND grupo_id = ? AND ((id = ?) OR (data >= ? AND efetivado = 0))';
+            // este (confirmado ou nao) + os seguintes ainda nao confirmados; itens de fatura paga nunca sao apagados
+            $where = "perfil_id = ? AND grupo_id = ? AND ((id = ?) OR (data >= ? AND efetivado = 0)) AND $naoFaturaPaga";
             $par = [$pid, $l['grupo_id'], $id, $l['data']];
         }
         anexos_remover_arquivos(array_column(q_all("SELECT id FROM lancamentos WHERE $where", $par), 'id'));
