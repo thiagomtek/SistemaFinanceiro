@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.11', 'build' => '20261205.10', 'data' => '05/12/2026', 'hora' => '16:01',
+                'titulo' => 'Endurecimento de sessão, política de senhas e cota de IA anti-DoS (Story 3.1)',
+                'destaque' => 'Troca/redefinição de senha agora invalida imediatamente outras sessões ativas (inclusive sessões longas); troca de senha exige a mesma política forte do cadastro; cota individual de IA é validada antes da global; sessao_configurar(false) restaura save_path; X-Forwarded-Proto normalizado; rate limit contra enumeração de e-mails e JSON_HEX_TAG em flash().',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Sessão', 'icone' => 'fa-shield-alt', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Invalidação de sessões e política de senha unificada', 'descricao' => 'auth_check.php exige assinatura senha_sig e aprovacao=\'aprovado\' (invalidando sessões antigas após troca/redefinição de senha); perfil_trocar_senha() aplica cadastro_senha_valida() (mínimo 10 caracteres, DEC-005).'),
+                        array('titulo' => 'Cota de IA anti-DoS, rate limit e XSS em flash()', 'descricao' => 'ia_cota_consumir() valida a cota individual antes da global; perfil_salvar_dados() limita trocas repetidas de e-mail; LayoutService usa JSON_HEX_TAG em flash(); bootstrap.php normaliza X-Forwarded-Proto e restaura session_save_path.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.10', 'build' => '20261205.9', 'data' => '05/12/2026', 'hora' => '15:56',
                 'titulo' => 'Correções de Risco, Alocação e Inflação pessoal (Story 2.2)',
                 'destaque' => 'Risco de liquidez agora considera apenas investimentos de liquidez diária; carteiras 100% isentas não sofrem IR fictício de 17,5%; reserva de 6 meses não sofre transbordo em dias 29–31; trava de reserva vale no teto da faixa e cesta/recorrentes de inflação consideram subcategorias e despesas fixas no cartão.',

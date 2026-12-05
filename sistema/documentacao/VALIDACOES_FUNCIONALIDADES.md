@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.11 — Segurança de sessão, senhas, cota IA anti-DoS, aprovação estrita e `JSON_HEX_TAG` (Story 3.1) (build 20261205.10) — 05/12/2026 16:01
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/LimiteService.php`, `sistema/bootstrap.php`, `sistema/auth_check.php`, `sistema/login.php`, `sistema/perfil.php`, `sistema/servicos/PermissaoService.php`, `sistema/servicos/LayoutService.php`, `sistema/servicos/PushService.php`, `docker/php.ini`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 9 falhas antes da correção em `tools/ci/testes_seguranca.php` (seção Story 3.1).
+- Revisão independente apontou brecha de sessões pré-deploy sem `senha_sig`, redefinição da própria senha em `usuario_salvar()`, retorno `void` de `cadastro_senha_valida()` e `minlength="8"` em `perfil.php`: todos corrigidos antes da integração.
+- `validar_repositorio.sh`, `validar_js_embutido.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4 sob `E_ALL`.
+
 ## v1.18.10 — Risco (liquidez diária e carteira isenta), Alocação (reserva 6m, trava e VARCHAR 255) e Inflação pessoal (Story 2.2) (build 20261205.9) — 05/12/2026 15:56
 
 **Status: validada.**

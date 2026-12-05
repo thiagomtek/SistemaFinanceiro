@@ -208,7 +208,7 @@ function push_notificar_pendentes(?string $hoje = null): array
         return $res;
     }
     $guarda = $_SESSION;
-    foreach (q_all('SELECT DISTINCT u.id FROM usuarios u INNER JOIN push_assinaturas p ON p.usuario_id = u.id WHERE u.ativo = 1 ORDER BY u.id') as $row) {
+    foreach (q_all("SELECT DISTINCT u.id FROM usuarios u INNER JOIN push_assinaturas p ON p.usuario_id = u.id WHERE u.ativo = 1 AND u.aprovacao = 'aprovado' ORDER BY u.id") as $row) {
         $uid = (int) $row['id'];
         $_SESSION = ['usuario_id' => $uid]; // as regras de aviso e permissao trabalham sobre o usuario da sessao
         garantir_perfil();

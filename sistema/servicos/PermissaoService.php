@@ -208,7 +208,14 @@ function usuario_salvar(array $d, int $id, int $donoId): int
         }
         q('UPDATE usuarios SET nome = ?, email = ?, papel = ?, ativo = ? WHERE id = ?', [$nome, $email, $papel, $ativo, $id]);
         if ($senha !== '') {
-            q('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [password_hash($senha, PASSWORD_DEFAULT), $id]);
+            $novoHashAdmin = password_hash($senha, PASSWORD_DEFAULT);
+            q('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [$novoHashAdmin, $id]);
+            if ((int) usuario_id() === $id) {
+                $_SESSION['senha_sig'] = sessao_assinatura_senha($novoHashAdmin);
+                if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+                    session_regenerate_id(true);
+                }
+            }
         }
     } else {
         $id = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, ativo, dono_id) VALUES (?,?,?,?,?,?)',
@@ -258,26 +265,35 @@ function perfil_salvar_dados(int $uid, string $nome, string $email): void
     if ($nome === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         throw new InvalidArgumentException('Informe nome e um e-mail válido.');
     }
+    $atualEmail = mb_strtolower((string) q_val('SELECT email FROM usuarios WHERE id = ?', [$uid]));
+    if ($email !== $atualEmail && !limite_consumir('perfil:email:' . $uid, 10, 3600)) {
+        throw new InvalidArgumentException('Muitas tentativas de alteração de e-mail. Aguarde antes de tentar novamente.');
+    }
     if (q_val('SELECT id FROM usuarios WHERE email = ? AND id <> ?', [$email, $uid])) {
         throw new InvalidArgumentException('Já existe um usuário com esse e-mail.');
     }
     q('UPDATE usuarios SET nome = ?, email = ? WHERE id = ?', [$nome, $email, $uid]);
 }
 
-/** Meu perfil: troca de senha exigindo a senha atual. */
+/** Meu perfil: troca de senha exigindo a senha atual, politica forte (DEC-005) e invalidacao das demais sessoes. */
 function perfil_trocar_senha(int $uid, string $atual, string $nova, string $confirma): void
 {
-    $u = q_one('SELECT senha_hash FROM usuarios WHERE id = ?', [$uid]);
+    $u = q_one('SELECT nome, email, senha_hash FROM usuarios WHERE id = ?', [$uid]);
     if (!$u || !password_verify($atual, $u['senha_hash'])) {
         throw new InvalidArgumentException('A senha atual está incorreta.');
-    }
-    if (strlen($nova) < 8) {
-        throw new InvalidArgumentException('A nova senha deve ter ao menos 8 caracteres.');
     }
     if ($nova !== $confirma) {
         throw new InvalidArgumentException('A confirmação não confere com a nova senha.');
     }
-    q('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [password_hash($nova, PASSWORD_DEFAULT), $uid]);
+    cadastro_senha_valida($nova, (string) $u['nome'], (string) $u['email']);
+    $novoHash = password_hash($nova, PASSWORD_DEFAULT);
+    q('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [$novoHash, $uid]);
+    if ((int) usuario_id() === $uid) {
+        $_SESSION['senha_sig'] = sessao_assinatura_senha($novoHash);
+        if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+    }
 }
 
 // ------------------------------------------------------------------ tentativas de login

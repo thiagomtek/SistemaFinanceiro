@@ -645,5 +645,68 @@ ok(strpos($dialogsJs, 'var confirmado = false;') !== false && strpos($dialogsJs,
 ok(strpos($projJs, 'finFetchJson(') !== false && strpos($cenJs, 'finFetchJson(') !== false && strpos($invJs, 'finFetchJson(') !== false && strpos($invPhp, 'finFetchJson(') !== false, 'projecao.js, cenario.js, inv_painel.js e investimentos.php usam finFetchJson');
 ok(strpos($cenJs, 'ERP.btnLoading') !== false, 'cenario.js protege #pf-salvar contra duplo clique');
 
+echo "== Story 3.1: anti-DoS cota IA, politica/invalidacao de senha, sessao_configurar, X-Forwarded-Proto, rate limit email e JSON_HEX_TAG\n";
+// 1) Anti-DoS na cota global de IA: usuario comum excedendo 15 nao pode inflar ia:global:<dia>
+$diaS31 = date('Y-m-d');
+q("DELETE FROM parametros WHERE chave LIKE 'rl:%'");
+$uidComum31 = q_insert(
+    "INSERT INTO usuarios (nome, email, senha_hash, papel, sistema_admin, cadastro, aprovacao, ativo) VALUES (?,?,?,?,?,?,?,?)",
+    ['Comum S31', 'comum.s31@teste.local', password_hash('SenhaForte!S31#', PASSWORD_DEFAULT), 'editor', 0, 'publico', 'aprovado', 1]
+);
+$_SESSION['usuario_id'] = $uidComum31;
+for ($i = 0; $i < IA_COTA_USUARIO_DIA; $i++) {
+    ia_cota_consumir(true);
+}
+$bloqueouInd = 0;
+for ($i = 0; $i < 20; $i++) {
+    try { ia_cota_consumir(true); } catch (RuntimeException $e) { $bloqueouInd++; }
+}
+ok($bloqueouInd === 20, 'usuario comum e bloqueado apos ' . IA_COTA_USUARIO_DIA . ' leituras');
+$globalLido = limite_ler('ia:global:' . $diaS31, time());
+$globalUsado = $globalLido ? (int) $globalLido[1] : 0;
+ok($globalUsado === IA_COTA_USUARIO_DIA, 'tentativas bloqueadas do usuario comum nao inflam a cota global de IA (obtido ' . $globalUsado . ', esperado ' . IA_COTA_USUARIO_DIA . ')');
+
+// 2) perfil_trocar_senha exige politica forte (DEC-005) e muda assinatura de sessao
+$recusouFraca = false;
+try {
+    perfil_trocar_senha($uidComum31, 'SenhaForte!S31#', '12345678', '12345678');
+} catch (InvalidArgumentException $e) {
+    $recusouFraca = true;
+}
+ok($recusouFraca, 'perfil_trocar_senha recusa senha fraca de 8 caracteres (DEC-005)');
+ok(function_exists('sessao_assinatura_senha'), 'funcao sessao_assinatura_senha() existe para invalidar sessoes apos troca de senha');
+
+// 3) perfil_salvar_dados aplica rate limit contra enumeracao de e-mail
+$bloqueouEnum = false;
+for ($i = 0; $i < 15; $i++) {
+    try {
+        perfil_salvar_dados($uidComum31, 'Comum S31', 'chute' . $i . '@naoexiste.local');
+    } catch (InvalidArgumentException $e) {
+        if (strpos($e->getMessage(), 'Muitas') !== false) {
+            $bloqueouEnum = true;
+            break;
+        }
+    }
+}
+ok($bloqueouEnum, 'perfil_salvar_dados aplica rate limit em trocas repetidas de e-mail (anti-enumeracao)');
+
+// 4) Verificacoes estruturais: JSON_HEX_TAG em LayoutService, aprovacao='aprovado' em auth_check e PushService, X-Forwarded-Proto e session.use_only_cookies
+ok(strpos($fonte('servicos/LayoutService.php'), 'JSON_HEX_TAG') !== false, 'LayoutService.php usa JSON_HEX_TAG em flash()');
+ok(strpos($fonte('auth_check.php'), 'aprovacao') !== false && strpos($fonte('auth_check.php'), 'senha_sig') !== false, 'auth_check.php valida aprovacao e senha_sig da sessao');
+ok(strpos($fonte('servicos/PushService.php'), "u.aprovacao = 'aprovado'") !== false, 'PushService.php filtra u.aprovacao = aprovado');
+ok(strpos($fonte('bootstrap.php'), 'explode(') !== false && strpos($fonte('bootstrap.php'), 'SESSAO_SAVE_PATH_PADRAO') !== false, 'bootstrap.php normaliza X-Forwarded-Proto e restaura session_save_path');
+ok(strpos((string) file_get_contents(__DIR__ . '/../../docker/php.ini'), 'session.use_only_cookies = 1') !== false, 'docker/php.ini declara session.use_only_cookies = 1');
+
+// 5) Testes funcionais de requisicao_https(), sessao_assinatura_senha() e sessao_configurar(false)
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = ' https , http ';
+unset($_SERVER['HTTPS']);
+ok(requisicao_https() === true, 'requisicao_https() normaliza X-Forwarded-Proto com multiplos proxies e espacos');
+$_SERVER['HTTP_X_FORWARDED_PROTO'] = 'http, https';
+ok(requisicao_https() === false, 'requisicao_https() retorna false quando primeiro proxy e http');
+unset($_SERVER['HTTP_X_FORWARDED_PROTO']);
+$sigA = sessao_assinatura_senha(password_hash('SenhaAlpha!2026', PASSWORD_DEFAULT));
+$sigB = sessao_assinatura_senha(password_hash('SenhaBeta!2026', PASSWORD_DEFAULT));
+ok(strlen($sigA) === 16 && $sigA !== $sigB, 'sessao_assinatura_senha() gera assinaturas distintas ao alterar senha');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
