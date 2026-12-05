@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.17 — Blindagem de fatura parcial, ajustes de sistema, Projeção e anexos pós-commit (Story 7.1) (build 20261205.16) — 05/12/2026 16:46
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/CartaoService.php`, `sistema/cartoes.php`, `sistema/servicos/LancamentoService.php`, `sistema/servicos/LoteService.php`, `sistema/servicos/ProjecaoService.php`, `tools/ci/testes_dominio.php`, `tools/ci/testes_projecao.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 8 falhas antes da correção (`5` em `tools/ci/testes_dominio.php` e `3` em `tools/ci/testes_projecao.php`).
+- Revisão independente apontou 1 achado alto (`cartao_atualizar` em séries não-mensais/buracos), 2 médios (`cartoes.php` coleta de anexos e simetria de transferências pendentes atrasadas em `ProjecaoService`) e 2 baixos (`atualizar_lancamento` em `ajuste='saldo'` e avulsos efetivados de conta inativa), todos corrigidos antes da integração.
+- `bash tools/ci/validar_repositorio.sh`, `bash tools/ci/validar_js_embutido.sh`, `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` e 15/15 `tools/ci/testes_*.php` (com `testes_dominio.php` e `testes_projecao.php` sob `E_ALL`) verdes.
+
+---
+
 ## v1.18.16 — Expiração de `FINMANTER` em `logout.php` e `Allow: POST` em `api_cenario_perfil.php` (Story 6.1) (build 20261205.15) — 05/12/2026 16:33
 
 **Status: validada.**

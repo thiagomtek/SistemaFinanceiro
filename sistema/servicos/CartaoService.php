@@ -135,21 +135,6 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
     if (!$dataNorm) {
         throw new InvalidArgumentException('Data de pagamento inválida.');
     }
-    if (fatura_esta_paga($cartao_id, $ym)) {
-        throw new InvalidArgumentException('Esta fatura já está paga.');
-    }
-    $total = round(fatura_total($cartao_id, $ym), 2);
-    if ($total <= 0) {
-        throw new InvalidArgumentException('Fatura sem valor a pagar.');
-    }
-    $pago = ($valor === null || $valor === '') ? $total : round(parse_valor($valor), 2);
-    if ($pago <= 0) {
-        throw new InvalidArgumentException('Informe um valor de pagamento maior que zero.');
-    }
-    if ($pago > $total + 0.005) {
-        throw new InvalidArgumentException('O valor (' . brl($pago) . ') é maior que a fatura (' . brl($total) . '). Para antecipar a próxima fatura, pague-a depois que ela existir.');
-    }
-    $restante = round($total - $pago, 2);
     $pdo = db();
     $iniciou = !$pdo->inTransaction();
     if ($iniciou) {
@@ -157,13 +142,33 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
     }
     $fid = null;
     try {
+        if (fatura_esta_paga($cartao_id, $ym)) {
+            throw new InvalidArgumentException('Esta fatura já está paga.');
+        }
+        $total = round(fatura_total($cartao_id, $ym), 2);
+        if ($total <= 0) {
+            throw new InvalidArgumentException('Fatura sem valor a pagar.');
+        }
+        $pago = ($valor === null || $valor === '') ? $total : round(parse_valor($valor), 2);
+        if ($pago <= 0) {
+            throw new InvalidArgumentException('Informe um valor de pagamento maior que zero.');
+        }
+        if ($pago > $total + 0.005) {
+            throw new InvalidArgumentException('O valor (' . brl($pago) . ') é maior que a fatura (' . brl($total) . '). Para antecipar a próxima fatura, pague-a depois que ela existir.');
+        }
+        $restante = round($total - $pago, 2);
+        if ($restante > 0.004) {
+            $prox = substr(add_meses($ym . '-01', 1), 0, 7);
+            if (fatura_esta_paga($cartao_id, $prox)) {
+                throw new InvalidArgumentException('Não é possível fazer pagamento parcial porque a fatura seguinte (' . mes_label($prox) . ') já está paga. Reabra-a antes.');
+            }
+        }
         $fid = q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartao_id, $ym, $pago, $dataNorm, $conta_id]);
         q_insert(
             'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, fatura_id) VALUES (?,?,?,?,?,?,?,?)',
             [$pid, 'despesa', 'Fatura ' . $cartao['nome'] . ' ' . mes_label($ym) . ($restante > 0.004 ? ' (pagamento parcial)' : ''), $pago, $dataNorm, 1, $conta_id, $fid]
         );
         if ($restante > 0.004) {
-            $prox = substr(add_meses($ym . '-01', 1), 0, 7);
             q_insert(
                 'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, cartao_id, fatura_mes, ajuste, observacao) VALUES (?,?,?,?,?,?,?,?,?,?)',
                 [$pid, 'despesa', 'Saldo restante da fatura ' . mes_label($ym), $restante, fatura_vencimento($cartao, $ym), 0, $cartao_id, $prox, 'restante', 'restante:' . $ym]
@@ -205,6 +210,7 @@ function reabrir_fatura(int $cartao_id, string $ym): void
     if ($iniciou) {
         $pdo->beginTransaction();
     }
+    $arquivosAnexos = [];
     try {
         $f = q_one(
             'SELECT f.id FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND f.mes = ? AND c.perfil_id = ?',
@@ -227,8 +233,8 @@ function reabrir_fatura(int $cartao_id, string $ym): void
             throw new InvalidArgumentException('A fatura seguinte (' . mes_label((string) $fSegPaga) . ') que recebeu o saldo restante já está paga. Reabra-a antes de reabrir esta.');
         }
         $pgtoIds = array_column(q_all('SELECT id FROM lancamentos WHERE fatura_id = ? AND perfil_id = ?', [$f['id'], $pid]), 'id');
-        if ($pgtoIds && function_exists('anexos_remover_arquivos')) {
-            anexos_remover_arquivos($pgtoIds);
+        if ($pgtoIds && function_exists('anexos_arquivos_de_lancamentos')) {
+            $arquivosAnexos = anexos_arquivos_de_lancamentos($pgtoIds);
         }
         q('DELETE FROM lancamentos WHERE fatura_id = ? AND perfil_id = ?', [$f['id'], $pid]);
         q("DELETE FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'restante' AND observacao = ?", [$pid, $cartao_id, 'restante:' . $ym]);
@@ -241,6 +247,9 @@ function reabrir_fatura(int $cartao_id, string $ym): void
             $pdo->rollBack();
         }
         throw $t;
+    }
+    if ($arquivosAnexos && function_exists('anexos_apagar_arquivos_lista')) {
+        anexos_apagar_arquivos_lista($arquivosAnexos);
     }
 }
 
@@ -304,7 +313,17 @@ function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $
         if ($mudouCiclo) {
             $c = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, $pid]);
             $pagas = array_column(q_all('SELECT f.mes FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND c.perfil_id = ?', [$id, $pid]), 'mes');
-            foreach (q_all('SELECT id, data, fatura_mes FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IS NULL AND importacao_id IS NULL', [$id, $pid]) as $l) {
+            $ymParaInt = static function (string $ym): int {
+                return ((int) substr($ym, 0, 4)) * 12 + (int) substr($ym, 5, 2);
+            };
+            $gruposMensais = [];
+            foreach (q_all('SELECT id, data, fatura_mes, grupo_id, recorrencia, parcela_num FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IS NULL AND importacao_id IS NULL ORDER BY data, parcela_num, id', [$id, $pid]) as $l) {
+                $mensal = ($l['grupo_id'] !== null && $l['grupo_id'] !== '')
+                    && ($l['recorrencia'] === 'parcelada' || $l['recorrencia'] === 'fixa' || $l['parcela_num'] !== null);
+                if ($mensal) {
+                    $gruposMensais[$l['grupo_id']][] = $l;
+                    continue;
+                }
                 if (in_array($l['fatura_mes'], $pagas, true)) {
                     continue;
                 }
@@ -313,6 +332,27 @@ function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $
                     continue;
                 }
                 q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $l['id'], $pid]);
+            }
+            foreach ($gruposMensais as $itensGrupo) {
+                $prim = $itensGrupo[0];
+                if (empty($prim['fatura_mes'])) {
+                    continue;
+                }
+                $novoMesPrim = fatura_mes_da_compra($c, $prim['data']);
+                $delta = $ymParaInt($novoMesPrim) - $ymParaInt((string) $prim['fatura_mes']);
+                if ($delta === 0) {
+                    continue;
+                }
+                foreach ($itensGrupo as $l) {
+                    if (empty($l['fatura_mes']) || in_array($l['fatura_mes'], $pagas, true)) {
+                        continue;
+                    }
+                    $novoMes = substr(add_meses($l['fatura_mes'] . '-01', $delta), 0, 7);
+                    if ($novoMes === $l['fatura_mes'] || in_array($novoMes, $pagas, true)) {
+                        continue;
+                    }
+                    q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $l['id'], $pid]);
+                }
             }
         }
         if ($iniciou) {
@@ -337,9 +377,10 @@ function cartao_inativar(int $cartaoId): int
     if ($iniciou) {
         $pdo->beginTransaction();
     }
+    $arquivosAnexos = [];
     try {
         if ($it['ids']) {
-            anexos_remover_arquivos($it['ids']);
+            $arquivosAnexos = anexos_arquivos_de_lancamentos($it['ids']);
             q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($it['ids']), '?')) . ')', array_merge([$pid], $it['ids']));
         }
         // Encerra series fixas do cartao para que recorrencias_estender() nao recrie cobrancas futuras
@@ -354,5 +395,6 @@ function cartao_inativar(int $cartaoId): int
         }
         throw $t;
     }
+    anexos_apagar_arquivos_lista($arquivosAnexos);
     return count($it['ids']);
 }

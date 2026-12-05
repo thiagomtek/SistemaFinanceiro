@@ -94,6 +94,9 @@ function criar_lancamento(array $d): int
 function criar_lancamento_ids(array $d): array
 {
     $v = validar_lancamento($d);
+    if ($atual['ajuste'] === 'saldo' && ((int) $v['conta_id'] !== (int) $atual['conta_id'] || $v['cartao_id'] !== null || (int) $v['efetivado'] !== 1)) {
+        throw new InvalidArgumentException('Reajuste de saldo não pode mudar de conta nem ficar pendente.');
+    }
     ['tipo' => $tipo, 'descricao' => $desc, 'valor' => $valor, 'data' => $data, 'conta_id' => $conta,
         'conta_destino_id' => $destino, 'cartao_id' => $cartao, 'cartao' => $cartaoRow, 'categoria_id' => $cat,
         'tags' => $tags, 'efetivado' => $efetivado, 'fatura_mes' => $faturaManual, 'observacao' => $obs] = $v;
@@ -297,6 +300,9 @@ function atualizar_lancamento(int $id, array $d): void
     if ($atual['fatura_id']) {
         throw new InvalidArgumentException('Este lançamento é o pagamento de uma fatura. Reabra a fatura para alterá-lo.');
     }
+    if ($atual['ajuste'] === 'restante') {
+        throw new InvalidArgumentException('Este lançamento é um saldo restante de fatura. Reabra a fatura de origem para alterá-lo.');
+    }
     if ($atual['investimento_id']) {
         throw new InvalidArgumentException('Esta transferência é uma aplicação/resgate de investimento. Exclua-a e refaça pela tela de Investimentos.');
     }
@@ -304,6 +310,9 @@ function atualizar_lancamento(int $id, array $d): void
         throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para alterar seus itens.');
     }
     $v = validar_lancamento($d);
+    if ($atual['ajuste'] === 'saldo' && ((int) $v['conta_id'] !== (int) $atual['conta_id'] || $v['cartao_id'] !== null || (int) $v['efetivado'] !== 1)) {
+        throw new InvalidArgumentException('Reajuste de saldo não pode mudar de conta nem ficar pendente.');
+    }
     $faturaNova = $v['cartao'] ? ($v['fatura_mes'] ?: fatura_mes_da_compra($v['cartao'], $v['data'])) : null;
     if ($v['cartao'] && $faturaNova !== null && fatura_esta_paga((int) $v['cartao_id'], $faturaNova)) {
         throw new InvalidArgumentException('A fatura de ' . mes_label($faturaNova) . ' já está paga. Reabra-a antes de mover este item para ela.');
@@ -341,6 +350,9 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
         }
         return 1;
     }
+    if ($l['ajuste'] === 'restante') {
+        throw new InvalidArgumentException('Este lançamento é um saldo restante de fatura. Reabra a fatura de origem para excluí-lo.');
+    }
     if (!empty($l['cartao_id']) && !empty($l['fatura_mes']) && fatura_esta_paga((int) $l['cartao_id'], (string) $l['fatura_mes'])) {
         throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para excluir seus itens.');
     }
@@ -351,6 +363,7 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
     if ($iniciou) {
         $pdo->beginTransaction();
     }
+    $arquivosAnexos = [];
     try {
         if ($l['grupo_id'] && in_array($escopo, ['futuras', 'todas'], true)) {
             if ($escopo === 'todas') {
@@ -362,7 +375,7 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
                 $par = [$pid, $l['grupo_id'], $id, $l['data']];
             }
             $idsDel = array_column(q_all("SELECT id FROM lancamentos WHERE $where", $par), 'id');
-            anexos_remover_arquivos($idsDel);
+            $arquivosAnexos = anexos_arquivos_de_lancamentos($idsDel);
             $n = q("DELETE FROM lancamentos WHERE $where", $par)->rowCount();
             if ($l['recorrencia'] === 'fixa' && in_array($escopo, ['futuras', 'todas'], true)) {
                 // a serie terminou aqui: o que sobrou (passado/confirmado ou fatura paga) nao deve ser estendido de novo
@@ -371,15 +384,17 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
             if ($iniciou) {
                 $pdo->commit();
             }
+            anexos_apagar_arquivos_lista($arquivosAnexos);
             return $n;
         }
         $fimSeries = series_fixas_fim([$id]);
-        anexos_remover_arquivos([$id]);
+        $arquivosAnexos = anexos_arquivos_de_lancamentos([$id]);
         $n = q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$id, $pid])->rowCount();
         series_fixas_encerrar_se_cortadas($fimSeries);
         if ($iniciou) {
             $pdo->commit();
         }
+        anexos_apagar_arquivos_lista($arquivosAnexos);
         return $n;
     } catch (Throwable $t) {
         if ($iniciou && $pdo->inTransaction()) {
@@ -440,5 +455,5 @@ function lancamentos_totais(string $where, array $params, int $contaId = 0): arr
 
 function alternar_efetivado(int $id): void
 {
-    q('UPDATE lancamentos SET efetivado = 1 - efetivado WHERE id = ? AND perfil_id = ? AND cartao_id IS NULL AND fatura_id IS NULL', [$id, perfil_id()]);
+    q("UPDATE lancamentos SET efetivado = 1 - efetivado WHERE id = ? AND perfil_id = ? AND cartao_id IS NULL AND fatura_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo')", [$id, perfil_id()]);
 }
