@@ -5,3 +5,8 @@
 tests
 uploads/tmp
 README.md
+.agents
+_bmad
+_bmad-output
+skills-lock.json
+AGENTS.md
