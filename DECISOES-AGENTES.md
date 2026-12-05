@@ -86,3 +86,15 @@ Toda classificação não trivial (bug confirmado vs. regra de negócio), decis�
 - **Decisão:** **Opção 2 — Bug confirmado (alocado em Onda 1, Story 2.2).**
 - **Motivo e evidência:** `RN-46(b)` (`03_cenario_risco_e_sugestoes.md:16`) inclui todas as despesas recorrentes (`grupo_id`, `recorrencia` preenchida, sem parcela) sem excluir cartão; `inflacao_pessoal_cesta()` logo abaixo já inclui cartão usando `fatura_id IS NULL`.
 - **Como reverter:** Reverter o commit da Story 2.2.
+
+---
+
+## DEC-008 — `aporte_mensal` (aporte extra fixo) na Projeção debitando conta mesmo ficando negativa (Onda 1 / Story 2.2)
+- **Agente:** Build + Regressão de testes (`tools/ci/testes_projecao.php`)
+- **Pergunta:** `ProjecaoService::projetar()` debitar `$aporteExtra = $aporte_mensal` da conta mesmo quando o saldo fica negativo é bug ou regra de negócio?
+- **Opções:**
+  1. Limitar `$aporteExtra` ao saldo positivo disponível.
+  2. Preservar o comportamento atual conforme testado explicitamente em `tools/ci/testes_projecao.php` (`== aporte extra fixo (opcional)`: *"o extra sai da conta (esperado -400)"*).
+- **Decisão:** **Opção 2 — Regra de negócio confirmada (comportamento preservado intacto).**
+- **Motivo e evidência:** `tools/ci/testes_projecao.php` valida explicitamente que o aporte extra fixo opcional sai da conta mesmo levando o saldo a `-400`, servindo justamente como simulação de viabilidade (mostrar se o caixa aguenta o compromisso mensal). Seguindo a política "Bug x regra de negócio" e "nada que já funciona pode quebrar", o código de `ProjecaoService.php` foi mantido inalterado.
+- **Como reverter:** Não aplicável (comportamento original preservado).

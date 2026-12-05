@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.10 — Risco (liquidez diária e carteira isenta), Alocação (reserva 6m, trava e VARCHAR 255) e Inflação pessoal (Story 2.2) (build 20261205.9) — 05/12/2026 15:56
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/RiscoService.php`, `sistema/servicos/AlocacaoService.php`, `sistema/servicos/InflacaoService.php`, `tools/ci/testes_alocacao.php`, `tools/ci/testes_cenario.php`, `DECISOES-AGENTES.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 8 falhas antes da correção em `testes_alocacao.php` e `testes_cenario.php`.
+- `DEC-008`: `aporte_mensal` em `ProjecaoService.php` confirmado como regra de negócio pelo teste pré-existente `testes_projecao.php` e mantido intacto.
+- Revisão independente identificou uso de chave `$i['saldo_liquido']` (inexistente) em `RiscoService.php:320`, corrigida para `$i['liquido']` e coberta com teste positivo de cobertura diária (nível 3) validado sob `error_reporting=E_ALL`.
+- `validar_repositorio.sh`, `validar_php.sh` e todas as 15 suítes `tools/ci/testes_*.php` passaram 100% em PHP 7.4.
+
 ## v1.18.9 — Consistência contábil de Renda Fixa e Patrimônio (Story 2.1) (build 20261205.8) — 05/12/2026 15:49
 
 **Status: validada.**

@@ -64,8 +64,8 @@ function alocacao_perfil_salvar(string $tolerancia, int $reservaMeses, array $fa
     $somaMin = 0.0;
     foreach (ALOC_CLASSES as $k => [$rotulo]) {
         $f = $faixas[$k] ?? $padrao[$k];
-        $min = (float) $f[0];
-        $max = (float) $f[1];
+        $min = round((float) $f[0], 1);
+        $max = round((float) $f[1], 1);
         if ($min < 0 || $max > 100 || $min > $max) {
             throw new InvalidArgumentException('Faixa inválida em "' . $rotulo . '": use valores de 0 a 100 e o mínimo não pode passar do máximo.');
         }
@@ -109,8 +109,8 @@ function alocacao_classe(array $i): string
 function alocacao_reserva(?string $hoje = null): array
 {
     $hoje = $hoje ?: date('Y-m-d');
-    $ini = date('Y-m-01', strtotime($hoje . ' -6 month'));
-    $fim = date('Y-m-01', strtotime($hoje));
+    $fim = substr($hoje, 0, 7) . '-01';
+    $ini = add_meses($fim, -6);
     $total = (float) q_val(
         "SELECT COALESCE(SUM(valor),0) FROM lancamentos WHERE perfil_id = ? AND tipo = 'despesa' AND data >= ? AND data < ? AND fatura_id IS NULL AND ajuste IS NULL
            AND (efetivado = 1 OR cartao_id IS NOT NULL) AND " . sql_sem_restante() . ' AND ' . sql_sem_historico(),
@@ -144,7 +144,7 @@ function alocacao_imovel_minimo(array $resumo): ?array
 function alocacao_sinal(float $pct, array $faixa, int $pontos, bool $reservaBaixa, string $classe): array
 {
     $arriscada = !in_array($classe, ['pos'], true);
-    if ($reservaBaixa && $arriscada && $pct < $faixa[1]) {
+    if ($reservaBaixa && $arriscada && $pct <= $faixa[1] + 0.05) {
         return ['sinal' => 'priorizar_reserva', 'rotulo' => 'Antes, reforçar a reserva de emergência'];
     }
     if ($pct > $faixa[1] + 0.05) {

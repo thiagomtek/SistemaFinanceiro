@@ -353,12 +353,12 @@ function inflacao_itens(): array
 function inflacao_pessoal_recorrentes(?string $hoje = null): array
 {
     $hoje = $hoje ?: date('Y-m-d');
-    $ini = date('Y-m-d', strtotime($hoje . ' -24 month'));
+    $ini = add_meses($hoje, -24);
     $porGrupo = [];
     foreach (q_all(
         "SELECT grupo_id, descricao, valor, data FROM lancamentos
          WHERE perfil_id = ? AND tipo = 'despesa' AND grupo_id IS NOT NULL AND parcela_num IS NULL AND recorrencia IS NOT NULL
-           AND data >= ? AND data <= ? AND (ajuste IS NULL) AND cartao_id IS NULL ORDER BY data",
+           AND data >= ? AND data <= ? AND (ajuste IS NULL) AND fatura_id IS NULL ORDER BY data",
         [perfil_id(), $ini, $hoje]
     ) as $r) {
         $porGrupo[$r['grupo_id']][] = $r;
@@ -398,12 +398,19 @@ function inflacao_normalizar(string $nome): string
 function inflacao_pessoal_cesta(?string $hoje = null): array
 {
     $hoje = $hoje ?: date('Y-m-d');
-    $ini = date('Y-m-d', strtotime($hoje . ' -12 month'));
+    $ini = add_meses($hoje, -12);
     $porGrupo = [];
     $total = 0.0;
     foreach (q_all(
-        "SELECT c.nome AS categoria, SUM(l.valor) AS t FROM lancamentos l LEFT JOIN categorias c ON c.id = l.categoria_id
-         WHERE l.perfil_id = ? AND l.tipo = 'despesa' AND l.data > ? AND l.data <= ? AND l.fatura_id IS NULL AND l.ajuste IS NULL GROUP BY c.nome",
+        "SELECT COALESCE(p.nome, c.nome) AS categoria, SUM(l.valor) AS t
+           FROM lancamentos l
+           LEFT JOIN categorias c ON c.id = l.categoria_id
+           LEFT JOIN categorias p ON p.id = c.pai_id
+          WHERE l.perfil_id = ? AND l.tipo = 'despesa' AND l.data > ? AND l.data <= ?
+            AND l.fatura_id IS NULL AND l.ajuste IS NULL
+            AND (l.efetivado = 1 OR l.cartao_id IS NOT NULL)
+            AND " . sql_sem_restante('l') . "
+          GROUP BY COALESCE(p.nome, c.nome)",
         [perfil_id(), $ini, $hoje]
     ) as $r) {
         $total += (float) $r['t'];

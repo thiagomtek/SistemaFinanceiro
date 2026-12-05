@@ -244,17 +244,22 @@ function risco_consolidar(?string $hoje = null): array
 
     // 2) inflacao: retorno real liquido esperado da carteira
     $ativos = array_values(array_filter(investimentos_com_saldo(), function ($i) { return (int) $i['ativo'] === 1 && (float) $i['saldo'] > 0.004; }));
-    $peso = $taxaPond = $ir = $rend = 0.0;
+    $peso = $taxaPond = $ir = $rend = $pesoTributavel = 0.0;
     foreach ($ativos as $i) {
-        $peso += (float) $i['saldo'];
-        $taxaPond += (float) $i['saldo'] * rf_taxa_anual_efetiva($i, $res['cdi']);
+        $sInv = (float) $i['saldo'];
+        $peso += $sInv;
+        $taxaPond += $sInv * rf_taxa_anual_efetiva($i, $res['cdi']);
         $ir += (float) $i['ir'] + (float) $i['iof'];
-        $rend += max(0.0, (float) $i['saldo'] - (float) $i['principal']);
+        $rend += max(0.0, $sInv - (float) $i['principal']);
+        if (($i['tributacao'] ?? 'nenhuma') === 'ir_regressivo') {
+            $pesoTributavel += $sInv;
+        }
     }
     $ipcaEsp = $res['ipca_esperado_12m'] ?? ($res['ipca_12m']['valor'] ?? null);
     if ($peso > 0 && $ipcaEsp !== null) {
         $brutoAno = $taxaPond / $peso;
-        $aliq = $rend > 1 ? max(0.0, min(0.225, $ir / $rend)) : 0.175;
+        $aliqFallback = $peso > 0 ? 0.175 * ($pesoTributavel / $peso) : 0.0;
+        $aliq = $rend > 1 ? max(0.0, min(0.225, $ir / $rend)) : $aliqFallback;
         $liqAno = $brutoAno * (1 - $aliq);
         $real = juro_real($liqAno, $ipcaEsp);
         $nivel = $real >= 4 ? 1 : ($real >= 2 ? 2 : ($real >= 0.5 ? 3 : ($real >= -1 ? 4 : 5)));
@@ -307,16 +312,19 @@ function risco_consolidar(?string $hoje = null): array
     // 5) liquidez e caixa
     $alerta = $proj['alerta_negativo'];
     $trava = 0.0;
+    $liquidezDiariaLiq = 0.0;
     foreach ($ativos as $i) {
         if ($i['liquidez'] === 'vencimento') {
             $trava += (float) $i['saldo'];
+        } elseif ($i['tipo'] === 'renda_fixa' && $i['liquidez'] === 'diaria') {
+            $liquidezDiariaLiq += (float) $i['liquido'];
         }
     }
     $travaPct = $totInv > 0 ? $trava / $totInv * 100 : 0.0;
     if ($alerta) {
-        $cobre = $alerta['investido_liquido'] >= abs($alerta['saldo']);
+        $cobre = $liquidezDiariaLiq >= abs($alerta['saldo']);
         $nivel = $cobre ? 3 : 5;
-        $texto = 'A conta corrente fica negativa em ' . data_br($alerta['data']) . ' (' . brl($alerta['saldo']) . ')' . ($cobre ? ', coberta se você resgatar investimentos de liquidez diária.' : ' e os investimentos não cobrem.');
+        $texto = 'A conta corrente fica negativa em ' . data_br($alerta['data']) . ' (' . brl($alerta['saldo']) . ')' . ($cobre ? ', coberta se você resgatar investimentos de liquidez diária.' : ' e os investimentos de liquidez diária não cobrem.');
     } else {
         $nivel = 1;
         $texto = 'A conta corrente não fica negativa nos próximos 12 meses.';

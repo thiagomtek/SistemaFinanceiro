@@ -37,12 +37,12 @@
 
 ## Ponto de Parada Atual
 
-- **Onda atual:** Onda 1 (Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação)
-- **História atual:** `Story 2.2` (`alto`) — Projeção (`aporte_mensal`), Risco (`liquidez` diária + carteira isenta), Alocação (reserva 6 meses sem transbordo, trava no teto, `VARCHAR(255)`) e Inflação pessoal (subcategorias/restante/efetivados e recorrentes no cartão).
-- **Branch da história:** `fix/o1-2-2-projecao-risco-alocacao-inflacao` (criada a partir de `feat/revisao-ponta-a-ponta`).
-- **Concluídas até aqui:**
-  - `Story 1.1` (`crítico`, `v1.18.5`) · `Story 4.1` (`crítico`, `v1.18.6`) · `Story 1.2` (`alto`, `v1.18.7`) · `Story 1.3` (`alto`, `v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`alto`, `v1.18.9`).
-- **Próximo passo imediato:** Executar `Story 2.2` seguindo `bmad-build` e, ao concluir, rodar a retrospectiva do Epic 2 (`bmad-retrospective`).
+- **Onda atual:** Onda 1 (Epic 3 — Segurança, Sessão, Limites, Importações e Anexos)
+- **História atual:** `Story 3.1` (`alto`) — Segurança de sessão, senhas e limites (`ia_cota_consumir` individual antes da global, invalidação de sessões ao trocar/redefinir senha + `cadastro_senha_valida()`, `sessao_configurar(false)` restaurando `session_save_path`, `X-Forwarded-Proto` normalizado, `auth_check`/push validando `aprovacao='aprovado'`, rate limit em `perfil_salvar_dados` e `JSON_HEX_TAG` em `flash()`).
+- **Branch da história:** `fix/o1-3-1-seguranca-sessao-limites` (criada a partir de `feat/revisao-ponta-a-ponta`).
+- **Concluídas até aqui (Epics 1 e 2 fechados com retrospectivas + ambos críticos resolvidos):**
+  - `Story 1.1` (`v1.18.5`) · `Story 4.1` (`v1.18.6`) · `Story 1.2` (`v1.18.7`) · `Story 1.3` (`v1.18.8`) · `Retro Epic 1` · `Story 2.1` (`v1.18.9`) · `Story 2.2` (`v1.18.10`) · `Retro Epic 2`.
+- **Próximo passo imediato:** Executar `Story 3.1` seguindo `bmad-build` (com `E_ALL` nos testes e revisão independente).
 
 ---
 
@@ -61,8 +61,8 @@
 
 ### Epic 2 — Investimentos, Projeção, Risco, Inflação e Alocação
 - [x] `Story 2.1` (`alto`, `v1.18.9`) — `rf_previa_resgate_liquido` dentro da tolerância mantendo `bruto = liq + IR + IOF`, `rf_movs` respeitando `efetivado = 1`, piso `0.0` em lote negativo e `rf_posicao_inicial` até 721+ dias (faixa 15%).
-- [ ] `Story 2.2` (`alto`) — `aporte_mensal` na projeção respeitando saldo positivo, `RiscoService` liquidez usando apenas liquidez diária e inflação sem IR 17,5% em carteira 100% isenta, `alocacao_reserva` sem transbordo `strtotime('-6 month')`, trava da reserva no teto da faixa, proteção `VARCHAR(255)` em `alocacao_perfil_salvar`, `inflacao_pessoal_cesta` com subcategorias/`sql_sem_restante`/efetivados e `inflacao_pessoal_recorrentes` incluindo cartão.
-- [ ] `Retro Epic 2` — Retrospectiva BMAD do Epic 2.
+- [x] `Story 2.2` (`alto`, `v1.18.10`) — `RiscoService` liquidez usando apenas liquidez diária (`$i['liquido']`) e inflação sem IR 17,5% em carteira 100% isenta, `alocacao_reserva` sem transbordo `strtotime('-6 month')`, trava da reserva no teto da faixa, proteção `VARCHAR(255)` em `alocacao_perfil_salvar`, `inflacao_pessoal_cesta` com subcategorias/efetivados e `inflacao_pessoal_recorrentes` incluindo cartão (`DEC-007`). *(`aporte_mensal` preservado como regra de negócio — `DEC-008`.)*
+- [x] `Retro Epic 2` — Retrospectiva BMAD (`epic-o1-investimentos-projecao-risco-retrospective.md`, ACEITO).
 
 ### Epic 3 — Segurança, Sessão, Limites, Importações e Anexos
 - [ ] `Story 3.1` (`alto`) — `ia_cota_consumir` checando cota individual antes da global (anti-DoS), invalidação de sessões ativas ao trocar/redefinir senha + `cadastro_senha_valida()` em `perfil_trocar_senha()`, `sessao_configurar(false)` restaurando `session_save_path`, `X-Forwarded-Proto` normalizado, `auth_check`/push validando `aprovacao = 'aprovado'`, rate limit em `perfil_salvar_dados` e `json_encode` com `JSON_HEX_TAG` em `flash()`.
