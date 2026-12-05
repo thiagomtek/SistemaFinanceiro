@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.15 — Resiliência de notificações/push, HTTP 405 em APIs, logout seguro e Apache (Story 5.2) (build 20261205.14) — 05/12/2026 16:28
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/NotificacaoService.php`, `sistema/servicos/PushService.php`, `sistema/servicos/PermissaoService.php`, `sistema/servicos/LayoutService.php`, `sistema/logout.php`, `sistema/api_cenario.php`, `sistema/api_projecao.php`, `sistema/api_projecao_risco.php`, `sistema/api_investimento_painel.php`, `sistema/api_resgate_previa.php`, `sistema/api_notificacoes.php`, `sistema/api_push.php`, `docker/apache-financeiro.conf`, `tools/ci/testes_push.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- Reproduzidas 18 falhas antes da correção (`3` em `tools/ci/testes_push.php` e `15` em `tools/ci/testes_seguranca.php`).
+- Revisão independente identificou 1 achado alto (`logout.php` retornando 419 em POST com sessão expirada), 4 médios (`sessao_reiniciar` emitindo `Set-Cookie` duplicado, header `Allow:` em respostas 405, HTTP 429 via `limite_exigir_api` em `api_push.php` e testes comportamentais de resiliência do cron e isolamento do limite de 10 dispositivos) e 1 baixo (`(?i)` + `.key/.crt/.p12/.pfx` no Apache), todos corrigidos antes da integração.
+- `bash tools/ci/validar_repositorio.sh`, `bash tools/ci/validar_js_embutido.sh`, `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` e 15/15 `tools/ci/testes_*.php` (com `testes_push.php` e `testes_seguranca.php` sob `E_ALL`) verdes.
+
+---
+
 ## v1.18.14 — Lote atômico/travas, agrupamento de cartão, escopo `perfil_id`, `FormatoService` e documentação (Story 5.1) (build 20261205.13) — 05/12/2026 16:20
 
 **Status: validada.**

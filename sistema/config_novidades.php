@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.15', 'build' => '20261205.14', 'data' => '05/12/2026', 'hora' => '16:28',
+                'titulo' => 'Resiliência de notificações/push, HTTP 405 em APIs, logout seguro e Apache (Story 5.2)',
+                'destaque' => 'Cron de notificações/push isola falhas por usuário e trata colisões concorrentes; assinaturas push limitadas a 10 aparelhos por usuário com hosts FCM restritos e rate limit 429; APIs validam método HTTP com 405 + Allow; permissões tratam PUT/PATCH/DELETE como escrita; logout migra para POST+CSRF expirando cookies sem 419 em sessão expirada; Apache bloqueia sistema/certs/ e chaves/certificados.',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Resiliência', 'icone' => 'fa-lock', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Notificações e Web Push resilientes', 'descricao' => 'NotificacaoService trata colisão SQLSTATE 23000; push_notificar_pendentes() isola exceções por usuário e restaura $_SESSION em finally; PUSH_HOSTS_PERMITIDOS restrito a fcm/android.googleapis.com; limite de 10 aparelhos por usuário e rate limit 429 em api_push.php.'),
+                        array('titulo' => 'HTTP 405, permissões e logout seguro', 'descricao' => 'Endpoints api_*.php retornam HTTP 405 com header Allow para métodos não suportados; permissao_exigir_pagina() cobre PUT/PATCH/DELETE; botão Sair convertido em formulário POST com CSRF expirando FINSESSID e FINMANTER; Apache bloqueia sistema/certs/ e extensões .pem/.key/.crt/.p12/.pfx.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.14', 'build' => '20261205.13', 'data' => '05/12/2026', 'hora' => '16:20',
                 'titulo' => 'Travas e atomicidade em lote, agrupamento de cartão, escopo perfil_id e FormatoService (Story 5.1)',
                 'destaque' => 'Ações em lote agora protegem transferências de investimento e categorias de ajuste, com exclusão atômica reentrante e remoção de anexos apenas após commit; agrupamento de cartão em Lançamentos alinha total ao KPI com sql_sem_restante; escopo perfil_id reforçado em subqueries/auxiliares; mes_label e add_dias endurecidos; documentação alinhada à regra de créditos/ajustes negativos de fatura.',

@@ -9,7 +9,8 @@ declare(strict_types=1);
    ========================================================================= */
 
 /** Servicos de push dos navegadores. O servidor so envia para enderecos destes dominios (evita usar o sistema para chamar outros enderecos). */
-const PUSH_HOSTS_PERMITIDOS = ['googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+const PUSH_HOSTS_PERMITIDOS = ['fcm.googleapis.com', 'android.googleapis.com', 'push.services.mozilla.com', 'push.apple.com', 'notify.windows.com'];
+const PUSH_MAX_DISPOSITIVOS = 10;
 
 /** Carrega o autoload do Composer (fora do DocumentRoot na imagem: /var/www/vendor). */
 function push_autoload(): bool
@@ -92,6 +93,12 @@ function push_registrar(int $uid, array $s, string $userAgent = ''): void
         q('UPDATE push_assinaturas SET usuario_id = ?, p256dh = ?, auth = ?, user_agent = ?, atualizada_em = ? WHERE endpoint_hash = ?', [$uid, $p256dh, $auth, $ua, $agora, $hash]);
     } else {
         q_insert('INSERT INTO push_assinaturas (usuario_id, endpoint, endpoint_hash, p256dh, auth, user_agent, atualizada_em) VALUES (?,?,?,?,?,?,?)', [$uid, $endpoint, $hash, $p256dh, $auth, $ua, $agora]);
+    }
+    $todos = q_all('SELECT id FROM push_assinaturas WHERE usuario_id = ? ORDER BY atualizada_em DESC, id DESC', [$uid]);
+    if (count($todos) > PUSH_MAX_DISPOSITIVOS) {
+        $excedentes = array_map('intval', array_column(array_slice($todos, PUSH_MAX_DISPOSITIVOS), 'id'));
+        $marcas = implode(',', array_fill(0, count($excedentes), '?'));
+        q("DELETE FROM push_assinaturas WHERE usuario_id = ? AND id IN ($marcas)", array_merge([$uid], $excedentes));
     }
 }
 
@@ -208,19 +215,27 @@ function push_notificar_pendentes(?string $hoje = null): array
         return $res;
     }
     $guarda = $_SESSION;
-    foreach (q_all("SELECT DISTINCT u.id FROM usuarios u INNER JOIN push_assinaturas p ON p.usuario_id = u.id WHERE u.ativo = 1 AND u.aprovacao = 'aprovado' ORDER BY u.id") as $row) {
-        $uid = (int) $row['id'];
-        $_SESSION = ['usuario_id' => $uid]; // as regras de aviso e permissao trabalham sobre o usuario da sessao
-        garantir_perfil();
-        $res['usuarios']++;
-        foreach (array_slice(notificacoes_sincronizar_itens($hoje), 0, 5) as $n) {
-            $r = push_enviar_usuario($uid, $n);
-            $res['avisos']++;
-            $res['enviadas'] += $r['enviadas'];
-            $res['falhas'] += $r['falhas'];
-            $res['removidas'] += $r['removidas'];
+    try {
+        foreach (q_all("SELECT DISTINCT u.id FROM usuarios u INNER JOIN push_assinaturas p ON p.usuario_id = u.id WHERE u.ativo = 1 AND u.aprovacao = 'aprovado' ORDER BY u.id") as $row) {
+            $uid = (int) $row['id'];
+            try {
+                $_SESSION = ['usuario_id' => $uid]; // as regras de aviso e permissao trabalham sobre o usuario da sessao
+                garantir_perfil();
+                $res['usuarios']++;
+                foreach (array_slice(notificacoes_sincronizar_itens($hoje), 0, 5) as $n) {
+                    $r = push_enviar_usuario($uid, $n);
+                    $res['avisos']++;
+                    $res['enviadas'] += $r['enviadas'];
+                    $res['falhas'] += $r['falhas'];
+                    $res['removidas'] += $r['removidas'];
+                }
+            } catch (Throwable $e) {
+                error_log('[push] erro ao notificar usuario ' . $uid . ': ' . $e->getMessage());
+                $res['falhas']++;
+            }
         }
+    } finally {
+        $_SESSION = $guarda;
     }
-    $_SESSION = $guarda;
     return $res;
 }

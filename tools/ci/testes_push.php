@@ -148,5 +148,41 @@ $amanha = date('Y-m-d', strtotime('+1 day'));
 $res3 = push_notificar_pendentes($amanha);
 ok($res3['avisos'] >= 1, 'no dia seguinte há avisos novos (chave inclui a data)');
 
+echo "== Story 5.2: hosts restritos, limite 10 aparelhos e resiliencia do cron\n";
+ok(!push_endpoint_valido('https://storage.googleapis.com/bucket/x'), 'googleapis.com generico e recusado (apenas fcm/android.googleapis.com)');
+ok(push_endpoint_valido('https://fcm.googleapis.com/fcm/send/abc') && push_endpoint_valido('https://android.googleapis.com/gcm/send/xyz'), 'fcm.googleapis.com e android.googleapis.com continuam aceitos');
+q('DELETE FROM push_assinaturas');
+push_registrar($outro, assinatura('https://fcm.googleapis.com/outro-keep'), 'Outro');
+for ($i = 1; $i <= 12; $i++) {
+    push_registrar($admin, assinatura('https://fcm.googleapis.com/dev-' . $i), 'Dev ' . $i);
+}
+ok(push_dispositivos($admin) === 10, 'push_registrar limita a 10 aparelhos ativos por usuario (remove os mais antigos)');
+ok(push_dispositivos($outro) === 1, 'limite de 10 aparelhos do admin nao remove dispositivos de outro usuario');
+ok(!q_val('SELECT id FROM push_assinaturas WHERE endpoint_hash = ?', [hash('sha256', 'https://fcm.googleapis.com/dev-1')]), 'dispositivo mais antigo foi removido ao exceder o limite');
+ok((bool) q_val('SELECT id FROM push_assinaturas WHERE endpoint_hash = ?', [hash('sha256', 'https://fcm.googleapis.com/dev-12')]), 'dispositivo mais recente foi mantido');
+
+// Resiliencia: colisao em notificacoes + erro no 1o usuario nao impede envio ao 2o e restaura sessao
+q('DELETE FROM push_assinaturas');
+q('DELETE FROM notificacoes');
+$diaResil = date('Y-m-d', strtotime('+5 days'));
+push_registrar($admin, assinatura('https://fcm.googleapis.com/resil-1'), 'Admin');
+push_registrar($outro, assinatura('https://fcm.googleapis.com/resil-2'), 'Outro');
+$recebeuOutro = false;
+$GLOBALS['FIN_PUSH_MOCK'] = function (array $subs, string $payload) use (&$recebeuOutro): array {
+    foreach ($subs as $s) {
+        if (strpos($s['endpoint'], 'resil-1') !== false) {
+            throw new RuntimeException('falha simulada no 1o usuario');
+        }
+        if (strpos($s['endpoint'], 'resil-2') !== false) {
+            $recebeuOutro = true;
+        }
+    }
+    return array_map(function ($s) { return ['endpoint' => $s['endpoint'], 'ok' => true, 'expirada' => false, 'motivo' => '']; }, $subs);
+};
+$_SESSION = ['usuario_id' => $admin, 'perfil_id' => perfil_id()];
+$resResil = push_notificar_pendentes($diaResil);
+ok($resResil['usuarios'] >= 2 && $resResil['falhas'] >= 1 && $recebeuOutro, 'push_notificar_pendentes isola falha de um usuario e continua enviando para os demais');
+ok(($_SESSION['usuario_id'] ?? null) === $admin, 'push_notificar_pendentes restaura a sessao original mesmo apos falha');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
