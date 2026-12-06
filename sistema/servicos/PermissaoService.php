@@ -184,11 +184,8 @@ function usuario_salvar(array $d, int $id, int $donoId): int
     if ($papel === 'admin' && !usuario_admin_sistema($id)) {
         throw new InvalidArgumentException('Somente o administrador do sistema pode ter o papel de administrador.');
     }
-    if ($id === 0 && strlen($senha) < 8) {
-        throw new InvalidArgumentException('A senha deve ter ao menos 8 caracteres.');
-    }
-    if ($senha !== '' && strlen($senha) < 8) {
-        throw new InvalidArgumentException('A senha deve ter ao menos 8 caracteres.');
+    if ($id === 0 || $senha !== '') {
+        cadastro_senha_valida($senha, $nome, $email);
     }
     if (q_val('SELECT id FROM usuarios WHERE email = ? AND id <> ?', [$email, $id])) {
         throw new InvalidArgumentException('Já existe um usuário com esse e-mail.');
@@ -297,6 +294,9 @@ function perfil_salvar_dados(int $uid, string $nome, string $email): void
 /** Meu perfil: troca de senha exigindo a senha atual, politica forte (DEC-005) e invalidacao das demais sessoes. */
 function perfil_trocar_senha(int $uid, string $atual, string $nova, string $confirma): void
 {
+    if (!limite_consumir('troca_senha:' . $uid, 5, 900)) {
+        throw new InvalidArgumentException('Muitas tentativas de troca de senha. Aguarde alguns minutos e tente novamente.');
+    }
     $u = q_one('SELECT nome, email, senha_hash FROM usuarios WHERE id = ?', [$uid]);
     if (!$u || !password_verify($atual, $u['senha_hash'])) {
         throw new InvalidArgumentException('A senha atual está incorreta.');
@@ -409,7 +409,7 @@ function login_autenticar(string $email, string $senha): array
         login_limpar_falhas($email);
         return ['ok' => true, 'usuario' => $u];
     }
-    if ($senhaOk && ($u['aprovacao'] ?? '') === 'pendente') {
+    if ($senhaOk && ($u['cadastro'] ?? '') === 'publico' && ($u['aprovacao'] ?? '') === 'pendente') {
         return ['ok' => false, 'motivo' => 'pendente', 'espera' => 0];
     }
     login_registrar_falha($email);

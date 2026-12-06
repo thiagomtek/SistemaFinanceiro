@@ -21,7 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (q_val('SELECT id FROM cartoes WHERE perfil_id = ? AND nome = ? AND id <> ?', [perfil_id(), $nome, $id])) {
                 throw new InvalidArgumentException('Já existe um cartão com esse nome.');
             }
-            if ($id && pertence_ao_perfil('cartoes', $id)) {
+            if ($id > 0) {
+                if (!pertence_ao_perfil('cartoes', $id)) {
+                    throw new InvalidArgumentException('Cartão não encontrado.');
+                }
                 $reclassificou = cartao_atualizar($id, $nome, $limite, $fech, $venc, $conta);
                 flash($reclassificou
                     ? 'Cartão atualizado. Compras comuns de faturas em aberto foram reclassificadas.'
@@ -31,7 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fechamento, dia_vencimento, conta_pagamento_id) VALUES (?,?,?,?,?,?)', [perfil_id(), $nome, $limite, $fech, $venc, $conta]);
                 flash('Cartão cadastrado.');
             }
-        } elseif ($acao === 'alternar' && pertence_ao_perfil('cartoes', $id)) {
+        } elseif ($acao === 'alternar') {
+            if (!pertence_ao_perfil('cartoes', $id)) {
+                throw new InvalidArgumentException('Cartão não encontrado.');
+            }
             if (q_val('SELECT ativo FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, perfil_id()])) {
                 $n = cartao_inativar($id);
                 flash('Cartão inativado.' . ($n ? ' ' . $n . ' item(ns) de faturas ainda a vencer foram excluídos.' : ''));
@@ -39,7 +45,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 q('UPDATE cartoes SET ativo = 1 WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
                 flash('Cartão reativado.');
             }
-        } elseif ($acao === 'excluir' && pertence_ao_perfil('cartoes', $id)) {
+        } elseif ($acao === 'excluir') {
+            if (!pertence_ao_perfil('cartoes', $id)) {
+                throw new InvalidArgumentException('Cartão não encontrado.');
+            }
             if (cartao_tem_historico($id)) {
                 throw new InvalidArgumentException('Este cartão tem compras ou faturas pagas no passado e não pode ser excluído (isso mudaria saldos e extratos). Inative-o.');
             }

@@ -64,15 +64,31 @@ function extrato_ler_escolhas(array $post, int $nArquivos): array
         if (!preg_match('/^\d+_\d+$/', (string) $k)) {
             continue;
         }
-        $over[$k] = ['acao' => (string) $acao, 'cp' => (string) ($post['cp'][$k] ?? '')];
+        $cp = (string) ($post['cp'][$k] ?? '');
+        if ($cp !== '') {
+            $cpValido = (preg_match('/^c:(\d+)$/', $cp, $m) && pertence_ao_perfil('contas', (int) $m[1]))
+                || (preg_match('/^i:(\d+)$/', $cp, $m) && pertence_ao_perfil('investimentos', (int) $m[1]))
+                || (preg_match('/^f:(\d+):(\d{4}-\d{2})$/', $cp, $m) && pertence_ao_perfil('cartoes', (int) $m[1]));
+            if (!$cpValido) {
+                $cp = '';
+            }
+        }
+        $over[$k] = ['acao' => (string) $acao, 'cp' => $cp];
         if (isset($post['cat'][$k])) {
-            $over[$k]['cat'] = (int) $post['cat'][$k];
+            $catId = (int) $post['cat'][$k];
+            if ($catId === 0 || ($catId > 0 && pertence_ao_perfil('categorias', $catId))) {
+                $over[$k]['cat'] = $catId;
+            }
         }
     }
     $pos = [];
     foreach ((array) ($post['pos_inv'] ?? []) as $k => $inv) {
         if (preg_match('/^\d+_\d+$/', (string) $k)) {
-            $pos[$k] = ['inv' => (string) $inv, 'pct' => (string) ($post['pos_pct'][$k] ?? ''), 'sel' => in_array((string) $k, array_map('strval', (array) ($post['pos_sel'] ?? [])), true)];
+            $invStr = (string) $inv;
+            if ($invStr !== 'novo' && (!ctype_digit($invStr) || !pertence_ao_perfil('investimentos', (int) $invStr))) {
+                $invStr = '';
+            }
+            $pos[$k] = ['inv' => $invStr, 'pct' => (string) ($post['pos_pct'][$k] ?? ''), 'sel' => in_array((string) $k, array_map('strval', (array) ($post['pos_sel'] ?? [])), true)];
         }
     }
     $corte = parse_data($post['corte'] ?? '') ?: '';

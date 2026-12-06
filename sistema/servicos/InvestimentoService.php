@@ -238,7 +238,10 @@ function investimento_salvar(array $d, int $id = 0): int
     $inst = trim((string) ($d['instituicao'] ?? '')) ?: null;
     $tipo = inv_tipo_legado($produto);
     $moeda = ($d['moeda'] ?? 'BRL') === 'USD' ? 'USD' : 'BRL';
-    if ($id && pertence_ao_perfil('investimentos', $id)) {
+    if ($id > 0) {
+        if (!pertence_ao_perfil('investimentos', $id)) {
+            throw new InvalidArgumentException('Investimento não encontrado.');
+        }
         q('UPDATE investimentos SET nome=?, tipo=?, instituicao=?, taxa_anual=?, indexador=?, percentual_cdi=?, tributacao=?, data_vencimento=?, liquidez=?, moeda=? WHERE id=? AND perfil_id=?',
             [$nome, $tipo, $inst, $taxa, $indexador, $pct, $trib, $venc, $liq, $moeda, $id, perfil_id()]);
         return $id;
