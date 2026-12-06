@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## Auditoria e reforço de validação nas suítes de módulos (Story 3.2) — 06/12/2026 14:42
+
+**Status: validada.**
+
+Arquivos: `tools/ci/testes_investimentos.php`, `tools/ci/testes_projecao.php`, `tools/ci/testes_cenario.php`, `tools/ci/testes_risco.php`, `tools/ci/testes_alocacao.php`, `sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md`. Sem alteração em `sistema/servicos/`, `sql/` ou `docker/` (dispensado incremento de `config_versao.php`).
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- Execução individual sob `E_ALL` em `php:7.4-cli` das 5 suítes reforçadas (`testes_investimentos.php`, `testes_projecao.php`, `testes_cenario.php`, `testes_risco.php`, `testes_alocacao.php`) cobrindo limites/clamps, caminhos de erro, mocks malformados, carteiras vazias e isolamento `perfil_id()` nos serviços `InvestimentoService`, `ProjecaoService`, `CenarioService`, `InflacaoService`, `RiscoService` e `AlocacaoService` — 100% aprovadas sem chamadas de rede externa.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash -c 'for f in tools/ci/testes_*.php; do echo "=== $f ==="; php "$f" || exit 1; done'` — todas as 16 suítes `tools/ci/testes_*.php` aprovadas com código de saída `0`.
+
+---
+
 ## v1.18.24 — Modularização de ExtratoService em submódulos coesos (Story 3.1) (build 20261206.5) — 06/12/2026 13:45
 
 **Status: validada.**

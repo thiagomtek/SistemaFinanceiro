@@ -209,5 +209,32 @@ criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Mes 2', 'valor' => '2
 $resDoisAloc = alocacao_reserva('2031-08-15');
 igual($resDoisAloc['media_despesas'], 1500.0, 'alocacao_reserva com despesas em 2 de 6 meses divide por 2', 0.01);
 
+echo "== Story 3.2: AlocacaoService validacoes, carteira vazia, cenario_dia null e isolamento perfil_id\n";
+// alocacao_perfil_salvar: reservaMeses > 36, $faixas malformado, min < 0
+lanca(function () { alocacao_perfil_salvar('moderado', 37, []); }, 'alocacao_perfil_salvar recusa reservaMeses > 36');
+lanca(function () { alocacao_perfil_salvar('moderado', 6, ['pos' => 'invalido']); }, 'alocacao_perfil_salvar recusa faixa nao-array');
+lanca(function () { alocacao_perfil_salvar('moderado', 6, ['pos' => [10]]); }, 'alocacao_perfil_salvar recusa faixa com apenas 1 elemento');
+lanca(function () { alocacao_perfil_salvar('moderado', 6, ['pos' => ['abc', 30]]); }, 'alocacao_perfil_salvar recusa faixa nao numerica');
+lanca(function () { alocacao_perfil_salvar('moderado', 6, ['pos' => [-1, 50]]); }, 'alocacao_perfil_salvar recusa min < 0');
+
+// alocacao_imovel_minimo sem CDI
+ok(alocacao_imovel_minimo(['ipca_esperado_12m' => 4.5, 'cdi' => 0]) === null, 'alocacao_imovel_minimo sem CDI (0) retorna null');
+ok(alocacao_imovel_minimo(['ipca_esperado_12m' => 4.5]) === null, 'alocacao_imovel_minimo sem chave cdi retorna null');
+
+// Isolamento perfil_id() + carteira vazia + cenario_dia() === null em alocacao_sugestoes()
+$perfilOrigAloc = perfil_id();
+$uidVazioAloc = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES ('Aloc Vazio', 'aloc_vazio32@teste.local', 'x', 'usuario', 1)");
+$perfilVazioAloc = criar_perfil($uidVazioAloc, 'Aloc Vazio', 'PF', null);
+$_SESSION['perfil_id'] = $perfilVazioAloc;
+
+$resVazioAloc = alocacao_reserva();
+ok($resVazioAloc['liquido'] === 0.0 && $resVazioAloc['media_despesas'] === 0.0 && $resVazioAloc['meses'] === null, 'alocacao_reserva isolado por perfil_id (perfil B zerado)');
+
+// Forca cenario_dia() === null usando data antiga '1990-01-01'
+$sugVazia = alocacao_sugestoes('1990-01-01');
+ok($sugVazia['total_investido'] === 0.0 && $sugVazia['perfil']['tolerancia'] === 'moderado' && $sugVazia['perfil']['personalizado'] === false, 'alocacao_sugestoes isolado por perfil_id e com carteira vazia');
+ok(count($sugVazia['classes']) === 6 && array_sum(array_column($sugVazia['classes'], 'pct')) === 0.0, 'alocacao_sugestoes com carteira vazia e cenario_dia null retorna 6 classes zeradas sem warnings');
+$_SESSION['perfil_id'] = $perfilOrigAloc;
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
