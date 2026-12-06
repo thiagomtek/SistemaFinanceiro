@@ -5,7 +5,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_exigir();
     $acao = $_POST['acao'] ?? '';
     $id = (int) ($_POST['id'] ?? 0);
-    $volta = 'lancamentos.php' . (!empty($_POST['volta']) && preg_match('/^[\w=&%.\-]*$/', $_POST['volta']) ? '?' . $_POST['volta'] : '');
+    $voltaRaw = (string) ($_POST['volta'] ?? '');
+    $volta = 'lancamentos.php';
+    if ($voltaRaw !== '' && preg_match('/^[\w=&%.\-+]*$/', $voltaRaw)) {
+        $voltaLimpa = preg_replace('/(?:^|&)novo=1(?=&|$)/', '', $voltaRaw);
+        $voltaLimpa = ltrim((string) $voltaLimpa, '&');
+        if ($voltaLimpa !== '') {
+            $volta .= '?' . $voltaLimpa;
+        }
+    }
     try {
         if (!empty($_POST['anexo_excluir'])) {
             anexo_excluir((int) $_POST['anexo_excluir']);
@@ -152,8 +160,10 @@ if ($grupos) {
         $par
     );
     $linhas = array_merge($todas, $grupos);
+    $agrupadoTruncado = count($todas) >= 5000;
     usort($linhas, function ($a, $b) {
-        return strcmp($b['data'], $a['data']);
+        $cmp = strcmp($b['data'], $a['data']);
+        return $cmp !== 0 ? $cmp : ((int) ($b['id'] ?? 0) <=> (int) ($a['id'] ?? 0));
     });
     $linhas = array_slice($linhas, ($pagina - 1) * $porPagina, $porPagina);
 }
@@ -246,6 +256,10 @@ require __DIR__ . '/header.php';
     <button class="btn btn-danger btn-sm" name="op" value="excluir" data-confirmar-click="Excluir os lançamentos selecionados? Esta ação não pode ser desfeita."><i class="fa fa-trash"></i> Excluir</button>
     <input type="hidden" name="op_valor_alvo" value="">
   </div>
+
+<?php if (!empty($agrupadoTruncado)): ?>
+<div class="alert alert-warning" style="margin-bottom:10px"><i class="fa fa-exclamation-triangle"></i> A visualização agrupada foi limitada aos 5.000 lançamentos mais recentes. Refine os filtros para ver itens mais antigos.</div>
+<?php endif; ?>
 
 <div class="table-responsive">
 <table class="table table-striped table-hover m-0" id="t-lanc">

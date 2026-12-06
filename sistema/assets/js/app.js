@@ -180,9 +180,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function preencherModal(modal, dados) {
   limparModal(modal);
+  if (!dados || typeof dados !== 'object') { return; }
   Object.keys(dados).forEach(function (k) {
     var el = modal.querySelector('[name="' + k + '"]');
-    if (!el) { return; }
+    if (!el || el.type === 'file') { return; }
     if (el.type === 'checkbox') { el.checked = !!Number(dados[k]); }
     else {
       if (el.tagName === 'SELECT' && dados[k] !== null && dados[k] !== '' && !Array.prototype.some.call(el.options, function (o) { return o.value === String(dados[k]); })) {
@@ -268,8 +269,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 // Sino de notificacoes (avisos do dia) + notificacao do navegador quando permitida
 (function () {
   var sino = document.getElementById('btn-notif-sino');
-  if (!sino) { return; }
   var menu = document.getElementById('notif-menu'), lista = document.getElementById('notif-lista'), badge = document.getElementById('notif-badge');
+  if (!sino || !menu || !lista || !badge) { return; }
   var vistas = [];
   try { vistas = JSON.parse(localStorage.getItem('finNotifVistas') || '[]'); } catch (e) {}
   function urlNotificacaoSegura(url) {
@@ -324,7 +325,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     e.preventDefault(); var href = urlNotificacaoSegura(a.getAttribute('href'));
     marcar(a.dataset.id, function () { if (href !== '#') { window.location.href = href; } });
   });
-  document.getElementById('notif-ler-todas').addEventListener('click', function (e) { e.preventDefault(); marcar(0, carregar); });
+  var btnLerTodas = document.getElementById('notif-ler-todas');
+  if (btnLerTodas) { btnLerTodas.addEventListener('click', function (e) { e.preventDefault(); marcar(0, carregar); }); }
   carregar();
 
   // Web Push: assina este aparelho (aviso com o aplicativo fechado). O servidor so aceita enderecos dos servicos de push dos navegadores.

@@ -71,9 +71,26 @@ if [ "$falhas" -gt 0 ]; then
   exit 1
 fi
 
+if [ "$#" -eq 0 ]; then
+  js_files=0
+  for js_ext in sistema/assets/js/*.js; do
+    [ -f "$js_ext" ] || continue
+    js_files=$((js_files + 1))
+    if ! saida="$(node --check "$js_ext" 2>&1)"; then
+      echo "ERRO de sintaxe JS em ${js_ext}:"
+      echo "$saida"
+      falhas=$((falhas + 1))
+    fi
+  done
+  if [ "$falhas" -gt 0 ]; then
+    echo "Falha na validacao de JS embutido/assets: $falhas arquivo(s) com erro." >&2
+    exit 1
+  fi
+fi
+
 if [ "$#" -eq 0 ] && [ "$blocos" -eq 0 ]; then
   echo "ERRO: nenhum bloco <script> inline foi extraido." >&2
   exit 1
 fi
 
-echo "JS embutido OK ($blocos bloco(s) em ${#arquivos_vistos[@]} arquivo(s))."
+echo "JS embutido OK ($blocos bloco(s) em ${#arquivos_vistos[@]} arquivo(s); assets JS validados)."

@@ -47,7 +47,17 @@ function cenario_buscar_manchetes(?array &$descartes = null): array
         $vistos = [];
         foreach ($consultas as $q) {
             try {
-                $xml = @simplexml_load_string(cenario_http_get('https://news.google.com/rss/search?q=' . rawurlencode($q . ' when:2d') . '&hl=pt-BR&gl=BR&ceid=BR:pt-419', 25));
+                $rss = cenario_http_get('https://news.google.com/rss/search?q=' . rawurlencode($q . ' when:2d') . '&hl=pt-BR&gl=BR&ceid=BR:pt-419', 25);
+                $prev = libxml_use_internal_errors(true);
+                $prevLoader = PHP_VERSION_ID < 80000 ? @libxml_disable_entity_loader(true) : null;
+                try {
+                    $xml = @simplexml_load_string($rss, SimpleXMLElement::class, LIBXML_NONET | LIBXML_COMPACT);
+                } finally {
+                    if ($prevLoader !== null) {
+                        @libxml_disable_entity_loader($prevLoader);
+                    }
+                    libxml_use_internal_errors($prev);
+                }
             } catch (Throwable $t) {
                 continue;
             }
@@ -62,10 +72,12 @@ function cenario_buscar_manchetes(?array &$descartes = null): array
                 }
                 $url = trim((string) $it->link);
                 $chave = mb_strtolower(mb_substr($titulo, 0, 60));
-                if ($titulo === '' || !preg_match('#^https?://#', $url) || isset($vistos[$chave])) {
+                $chaveUrl = sha1(mb_substr($url, 0, 700));
+                if ($titulo === '' || !preg_match('#^https?://#', $url) || isset($vistos[$chave]) || isset($vistos['u:' . $chaveUrl])) {
                     continue;
                 }
                 $vistos[$chave] = true;
+                $vistos['u:' . $chaveUrl] = true;
                 $motivo = cenario_manchete_recusada($titulo, $fonte, cenario_host(isset($it->source['url']) ? (string) $it->source['url'] : null), $tema);
                 if ($motivo !== null) {
                     $descartes[$motivo]++;
@@ -208,27 +220,33 @@ function cenario_gerar_dia(?string $data = null): array
     try {
         q('DELETE FROM cenario_noticias WHERE data = ?', [$data]);
         $idsPorTema = [];
+        $urlsVistas = [];
         foreach ($manchetes as $tema => $lista) {
             foreach ($lista as $i => $m) {
                 if ($ia && in_array([$tema, $i], $ia['descartadas'], true)) {
                     $descartes['ia'] = ($descartes['ia'] ?? 0) + 1; // a IA marcou como fora do tema
                     continue;
                 }
+                $urlHash = sha1($m['url']);
+                if (isset($urlsVistas[$tema . ':' . $urlHash])) {
+                    continue;
+                }
+                $urlsVistas[$tema . ':' . $urlHash] = true;
                 $dest = $ia && in_array($i, $ia['temas'][$tema]['destaques'] ?? [], true) ? 1 : 0;
                 $id = q_insert('INSERT INTO cenario_noticias (data, tema, titulo, fonte, url, url_hash, publicada_em, destaque) VALUES (?,?,?,?,?,?,?,?)',
-                    [$data, $tema, $m['titulo'], $m['fonte'] ?: null, $m['url'], sha1($m['url']), $m['publicada_em'], $dest]);
+                    [$data, $tema, $m['titulo'], $m['fonte'] ?: null, $m['url'], $urlHash, $m['publicada_em'], $dest]);
                 $idsPorTema[$tema][$i] = $id;
             }
         }
         $temasJson = [];
         foreach (CENARIO_TEMAS as $tema => [$rotulo]) {
-            if (empty($manchetes[$tema])) {
+            if (empty($idsPorTema[$tema])) {
                 continue;
             }
             $t = $ia['temas'][$tema] ?? null;
             $temasJson[$tema] = ['rotulo' => $rotulo, 'tom' => $t['tom'] ?? null, 'nivel_risco' => $t['nivel_risco'] ?? null, 'resumo' => $t['resumo'] ?? null,
-                'destaques' => array_map(function ($i) use ($idsPorTema, $tema) { return $idsPorTema[$tema][$i] ?? null; }, $t['destaques'] ?? []),
-                'manchetes' => count($manchetes[$tema])];
+                'destaques' => array_values(array_filter(array_map(function ($i) use ($idsPorTema, $tema) { return $idsPorTema[$tema][$i] ?? null; }, $t['destaques'] ?? []))),
+                'manchetes' => count($idsPorTema[$tema])];
         }
         $resumo = $ia ? $ia['resumo'] : 'A leitura por IA não ficou disponível hoje; as manchetes e os indicadores oficiais foram guardados e o risco usa apenas os dados oficiais.';
         q('REPLACE INTO cenario_diario (data, resumo, temas_json, indicadores_json, origem, modelo) VALUES (?,?,?,?,?,?)',
@@ -275,17 +293,40 @@ function cenario_gerar_mensal(string $mes, bool $forcar = false): ?array
     if (!$dias) {
         return null;
     }
-    $primeiro = json_decode((string) $dias[0]['indicadores_json'], true) ?: [];
-    $ultimo = json_decode((string) $dias[count($dias) - 1]['indicadores_json'], true) ?: [];
+    $indicadoresDias = array_map(function ($d) {
+        return json_decode((string) $d['indicadores_json'], true) ?: [];
+    }, $dias);
+    $primeiro = $indicadoresDias[0];
+    $ultimo = $indicadoresDias[count($indicadoresDias) - 1];
     $variacao = [];
     foreach (['selic' => 'Selic', 'cdi' => 'CDI', 'ipca_12m' => 'IPCA em 12 meses', 'dolar' => 'Dólar', 'juro_real_12m' => 'Juro real'] as $k => $rot) {
-        if (isset($primeiro[$k], $ultimo[$k])) {
-            $variacao[] = $rot . ': ' . number_format((float) $primeiro[$k], 2, ',', '.') . ' → ' . number_format((float) $ultimo[$k], 2, ',', '.');
+        $vIni = null;
+        $vFim = null;
+        foreach ($indicadoresDias as $indDia) {
+            if (isset($indDia[$k])) {
+                if ($vIni === null) {
+                    $vIni = (float) $indDia[$k];
+                }
+                $vFim = (float) $indDia[$k];
+            }
+        }
+        if ($vIni !== null && $vFim !== null) {
+            $variacao[] = $rot . ': ' . number_format($vIni, 2, ',', '.') . ' → ' . number_format($vFim, 2, ',', '.');
         }
     }
     $anterior = q_one('SELECT perspectiva FROM cenario_mensal WHERE mes = ?', [substr(add_meses($mes . '-01', -1), 0, 7)]);
     $leituras = [];
-    foreach (array_slice($dias, -12) as $d) { // ate 12 leituras do mes, as mais recentes
+    $totalDias = count($dias);
+    if ($totalDias <= 12) {
+        $amostra = $dias;
+    } else {
+        $amostra = [];
+        for ($idx = 0; $idx < 12; $idx++) {
+            $pos = (int) round($idx * ($totalDias - 1) / 11);
+            $amostra[] = $dias[$pos];
+        }
+    }
+    foreach ($amostra as $d) { // ate 12 leituras distribuidas ao longo do mes
         $leituras[] = substr((string) $d['data'], 8, 2) . '/' . substr((string) $d['data'], 5, 2) . ': ' . mb_substr((string) $d['resumo'], 0, 600);
     }
     $ia = null;
@@ -317,8 +358,12 @@ function cenario_meses_pendentes(?string $hoje = null): array
 {
     $atual = substr($hoje ?: date('Y-m-d'), 0, 7);
     $out = [];
-    foreach (q_all('SELECT DISTINCT ' . sql_mes('data') . ' AS ym FROM cenario_diario ORDER BY 1') as $r) {
-        if ($r['ym'] < $atual && !q_val('SELECT mes FROM cenario_mensal WHERE mes = ?', [$r['ym']])) {
+    foreach (q_all('SELECT ' . sql_mes('data') . ' AS ym, MAX(CASE WHEN origem = \'ia\' THEN 1 ELSE 0 END) AS tem_ia FROM cenario_diario GROUP BY 1 ORDER BY 1') as $r) {
+        if ($r['ym'] >= $atual) {
+            continue;
+        }
+        $mensal = q_one('SELECT origem FROM cenario_mensal WHERE mes = ?', [$r['ym']]);
+        if (!$mensal || ($mensal['origem'] === 'sem_ia' && (int) $r['tem_ia'] === 1)) {
             $out[] = $r['ym'];
         }
     }
@@ -370,7 +415,7 @@ function cenario_atualizar_tudo(bool $forcar = false, ?string $hoje = null): arr
     try {
         $res['mensal'] = [];
         foreach (cenario_meses_pendentes($hoje) as $mes) {
-            $r = cenario_gerar_mensal($mes);
+            $r = cenario_gerar_mensal($mes, true);
             if ($r) {
                 $res['mensal'][] = $r;
             }

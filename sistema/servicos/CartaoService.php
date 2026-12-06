@@ -16,6 +16,9 @@ function fatura_mes_da_compra(array $cartao, string $data): string
 
 function fatura_vencimento(array $cartao, string $ym): string
 {
+    if (mes_valido($ym, '') === '') {
+        throw new InvalidArgumentException('Competência de fatura inválida.');
+    }
     $ultimo = (int) date('t', strtotime($ym . '-01'));
     return sprintf('%s-%02d', $ym, min((int) $cartao['dia_vencimento'], $ultimo));
 }
@@ -23,6 +26,9 @@ function fatura_vencimento(array $cartao, string $ym): string
 /** Data de fechamento da fatura que vence em $ym (YYYY-MM). */
 function fatura_fechamento(array $cartao, string $ym): string
 {
+    if (mes_valido($ym, '') === '') {
+        throw new InvalidArgumentException('Competência de fatura inválida.');
+    }
     $fech = (int) $cartao['dia_fechamento'];
     $mesFech = (int) $cartao['dia_vencimento'] > $fech ? $ym : substr(add_meses($ym . '-01', -1), 0, 7);
     $ultimo = (int) date('t', strtotime($mesFech . '-01'));
@@ -295,6 +301,13 @@ function cartao_itens_a_vencer(int $cartaoId): array
 /** Atualiza cadastro do cartao; reclassifica compras abertas apenas se fechamento/vencimento mudarem, nunca movendo para fatura paga. */
 function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $venc, ?int $conta): bool
 {
+    if ($fech < 1 || $fech > 31 || $venc < 1 || $venc > 31) {
+        throw new InvalidArgumentException('Dias de fechamento e vencimento devem estar entre 1 e 31.');
+    }
+    if ($conta !== null && $conta > 0 && !pertence_ao_perfil('contas', $conta)) {
+        throw new InvalidArgumentException('Conta de pagamento inválida.');
+    }
+    $conta = ($conta !== null && $conta > 0) ? $conta : null;
     $pid = perfil_id();
     $antes = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, $pid]);
     if (!$antes) {
@@ -344,15 +357,41 @@ function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $
                 if ($delta === 0) {
                     continue;
                 }
+                $updates = [];
+                $mesesFinais = [];
+                $conflito = false;
                 foreach ($itensGrupo as $l) {
-                    if (empty($l['fatura_mes']) || in_array($l['fatura_mes'], $pagas, true)) {
+                    $mesAtual = (string) ($l['fatura_mes'] ?? '');
+                    if ($mesAtual === '' || in_array($mesAtual, $pagas, true)) {
+                        if ($mesAtual !== '') {
+                            if (isset($mesesFinais[$mesAtual])) {
+                                $conflito = true;
+                                break;
+                            }
+                            $mesesFinais[$mesAtual] = true;
+                        }
                         continue;
                     }
-                    $novoMes = substr(add_meses($l['fatura_mes'] . '-01', $delta), 0, 7);
-                    if ($novoMes === $l['fatura_mes'] || in_array($novoMes, $pagas, true)) {
-                        continue;
+                    $novoMes = substr(add_meses($mesAtual . '-01', $delta), 0, 7);
+                    $mesDestino = in_array($novoMes, $pagas, true) ? $mesAtual : $novoMes;
+                    if (isset($mesesFinais[$mesDestino])) {
+                        $conflito = true;
+                        break;
                     }
-                    q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $l['id'], $pid]);
+                    $mesesFinais[$mesDestino] = true;
+                    if ($mesDestino !== $mesAtual) {
+                        $updates[(int) $l['id']] = $mesDestino;
+                    }
+                }
+                if (!$conflito) {
+                    foreach ($updates as $lid => $novoMes) {
+                        q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $lid, $pid]);
+                    }
+                }
+            }
+            foreach (q_all("SELECT id, fatura_mes FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IN ('fatura', 'restante') AND fatura_mes IS NOT NULL", [$id, $pid]) as $aj) {
+                if (!in_array($aj['fatura_mes'], $pagas, true)) {
+                    q('UPDATE lancamentos SET data = ? WHERE id = ? AND perfil_id = ?', [fatura_vencimento($c, (string) $aj['fatura_mes']), (int) $aj['id'], $pid]);
                 }
             }
         }

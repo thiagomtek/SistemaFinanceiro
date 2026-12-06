@@ -118,15 +118,15 @@ function importar_extrair_linhas(array $abas): array
                 continue;
             }
             $valor = parse_valor($bruto);
+            if ($valor == 0.0) {
+                continue;
+            }
             if ($ehTransf) {
                 $linhas[] = [
                     'tipo' => 'transferencia', 'data' => $data, 'descricao' => 'Transferência', 'valor' => abs($valor),
                     'conta' => $col($r, 'origem'), 'destino' => $col($r, 'destino'), 'efetivado' => 1,
                     'categoria' => '', 'subcategoria' => '', 'tags' => $col($r, 'tags'), 'aba' => $nomeAba, 'linha' => $numero,
                 ];
-                continue;
-            }
-            if ($valor == 0.0) {
                 continue;
             }
             $tipo = $dica ?? ($valor < 0 ? 'despesa' : 'receita');
@@ -329,8 +329,20 @@ function importar_aplicar(array $linhas, array $mapContas, array $mapCats, strin
             if (!array_key_exists($k, $cacheCat)) {
                 $m = $mapCats[$k] ?? 'nenhuma';
                 if ($m === 'novo') {
-                    $cacheCat[$k] = q_insert('INSERT INTO categorias (perfil_id, nome, tipo) VALUES (?,?,?)', [$pid, mb_substr($nome, 0, 80), $tipo]);
-                    $stats['categorias_criadas']++;
+                    $existente = null;
+                    $normNome = norm_texto($nome);
+                    foreach (q_all('SELECT id, nome FROM categorias WHERE perfil_id = ? AND tipo = ? AND pai_id IS NULL', [$pid, $tipo]) as $ec) {
+                        if (norm_texto($ec['nome']) === $normNome) {
+                            $existente = (int) $ec['id'];
+                            break;
+                        }
+                    }
+                    if ($existente !== null) {
+                        $cacheCat[$k] = $existente;
+                    } else {
+                        $cacheCat[$k] = q_insert('INSERT INTO categorias (perfil_id, nome, tipo) VALUES (?,?,?)', [$pid, mb_substr($nome, 0, 80), $tipo]);
+                        $stats['categorias_criadas']++;
+                    }
                 } elseif (ctype_digit($m) && q_val('SELECT id FROM categorias WHERE id = ? AND perfil_id = ? AND tipo = ?', [(int) $m, $pid, $tipo])) {
                     $cacheCat[$k] = (int) $m;
                 } else {

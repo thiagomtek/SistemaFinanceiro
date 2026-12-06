@@ -155,7 +155,7 @@ function extrato_ia_texto(string $texto, array $ctx): array
 }
 
 /** Converte CSV/Excel em texto tabular para a IA (limitado). */
-function extrato_tabela_como_texto(string $caminho, string $ext): string
+function extrato_tabela_como_texto(string $caminho, string $ext, array &$avisos = []): string
 {
     if ($ext === 'xlsx') {
         $linhas = [];
@@ -167,6 +167,9 @@ function extrato_tabela_como_texto(string $caminho, string $ext): string
     } else {
         $linhas = importar_ler_csv($caminho);
     }
+    if (count($linhas) > 2500) {
+        $avisos[] = 'O arquivo possui mais de 2.500 linhas; apenas as primeiras 2.500 foram consideradas.';
+    }
     $out = [];
     foreach (array_slice($linhas, 0, 2500) as $r) {
         $l = trim(implode(' | ', array_map('trim', $r)), " |\t");
@@ -177,6 +180,9 @@ function extrato_tabela_como_texto(string $caminho, string $ext): string
     $txt = implode("\n", $out);
     if ($txt === '') {
         throw new InvalidArgumentException('O arquivo está vazio.');
+    }
+    if (mb_strlen($txt) > 250000) {
+        $avisos[] = 'O conteúdo do arquivo excedeu o limite de texto e foi truncado.';
     }
     return mb_substr($txt, 0, 250000);
 }
@@ -196,20 +202,25 @@ function extrato_parse_ofx(string $texto): array
     if ($meta['instituicao'] === '') {
         $meta['instituicao'] = $campo($texto, 'BANKID');
     }
-    if (preg_match('/<LEDGERBAL>(.*?)(<\/LEDGERBAL>|$)/is', $texto, $m) && $campo($m[1], 'BALAMT') !== '') {
-        $meta['saldo_final'] = (float) str_replace(',', '.', $campo($m[1], 'BALAMT'));
+    if (preg_match('/<LEDGERBAL>(.*?)(?:<\/LEDGERBAL>|(?=<AVAILBAL>|<\/BANKMSGSRSV1>|<\/CCSTMTRS>|<\/STMTRS>|$))/is', $texto, $m) && $campo($m[1], 'BALAMT') !== '') {
+        $meta['saldo_final'] = round(parse_valor($campo($m[1], 'BALAMT')), 2);
     }
     $itens = [];
-    if (preg_match_all('/<STMTTRN>(.*?)<\/STMTTRN>/is', $texto, $blocos)) {
+    if (preg_match_all('/<STMTTRN>(.*?)(?:<\/STMTTRN>|(?=<STMTTRN>|<\/BANKTRANLIST>|<\/INVTRANLIST>|$))/is', $texto, $blocos)) {
         foreach ($blocos[1] as $b) {
             $dt = preg_replace('/\D/', '', $campo($b, 'DTPOSTED'));
             $data = strlen($dt) >= 8 ? substr($dt, 0, 4) . '-' . substr($dt, 4, 2) . '-' . substr($dt, 6, 2) : '';
-            $valor = round((float) str_replace(',', '.', $campo($b, 'TRNAMT')), 2);
+            $valor = round(parse_valor($campo($b, 'TRNAMT')), 2);
             $desc = $campo($b, 'MEMO') !== '' ? $campo($b, 'MEMO') : $campo($b, 'NAME');
+            $fitid = $campo($b, 'FITID');
             if ($data === '' || $valor == 0.0) {
                 continue;
             }
-            $itens[] = ['data' => $data, 'descricao' => $desc, 'valor' => $valor, 'natureza' => $valor > 0 ? 'receita' : 'despesa', 'contraparte' => null, 'categoria' => null];
+            $itens[] = [
+                'data' => $data, 'descricao' => $desc, 'valor' => $valor,
+                'natureza' => $valor > 0 ? 'receita' : 'despesa', 'contraparte' => null, 'categoria' => null,
+                'fitid' => $fitid !== '' ? $fitid : null,
+            ];
         }
     }
     if (!$itens) {
@@ -258,7 +269,11 @@ function extrato_normalizar(array $d): array
 {
     $avisos = [];
     $itens = [];
-    foreach (array_slice((array) ($d['lancamentos'] ?? $d['itens'] ?? []), 0, EXTRATO_MAX_ITENS) as $n => $x) {
+    $brutos = (array) ($d['lancamentos'] ?? $d['itens'] ?? []);
+    if (count($brutos) > EXTRATO_MAX_ITENS) {
+        $avisos[] = 'O extrato possui mais de ' . EXTRATO_MAX_ITENS . ' lançamentos; apenas os primeiros ' . EXTRATO_MAX_ITENS . ' foram considerados.';
+    }
+    foreach (array_slice($brutos, 0, EXTRATO_MAX_ITENS) as $n => $x) {
         $data = parse_data($x['data'] ?? '');
         $valor = round((float) ($x['valor'] ?? 0), 2);
         $desc = trim((string) ($x['descricao'] ?? ''));
@@ -345,7 +360,11 @@ function extrato_ler_arquivo(string $caminho, string $nomeOriginal, string $senh
         $avisoIa = extrato_classificar($o['itens'], $o['meta'], $ctx);
         $r = extrato_normalizar(['meta' => $o['meta'], 'itens' => $o['itens']]);
     } elseif (in_array($ext, ['csv', 'txt', 'xlsx'], true)) {
-        $r = extrato_normalizar(extrato_ia_texto(extrato_tabela_como_texto($caminho, $ext), $ctx));
+        $avisosTxt = [];
+        $r = extrato_normalizar(extrato_ia_texto(extrato_tabela_como_texto($caminho, $ext, $avisosTxt), $ctx));
+        if ($avisosTxt) {
+            $r['avisos'] = array_merge($avisosTxt, $r['avisos']);
+        }
     } elseif ($ext === 'xls') {
         throw new InvalidArgumentException('Arquivos .xls (Excel antigo) não são lidos. Salve como .xlsx ou .csv.');
     } else {
@@ -1117,17 +1136,24 @@ function extrato_aplicar(array $linhas): array
             continue;
         }
         try {
+            $chave = null;
+            $arqAtual = $r['arquivo'] ?? null;
             if (in_array($op['op'] ?? '', ['transferir', 'aplicar', 'resgatar'], true)) {
                 // a mesma movimentacao entre dois lugares aparece nos dois extratos: nao lancar duas vezes
                 $chave = implode('|', [$op['op'], $op['de'] ?? $op['conta'] ?? 0, $op['para'] ?? $op['inv'] ?? 0, $op['op'] === 'resgatar' ? ($op['conta'] ?? 0) : 0, round((float) ($op['valor'] ?? $op['liquido'] ?? $op['bruto'] ?? 0), 2)]);
-                foreach ($mov[$chave] ?? [] as $dt) {
-                    if (extrato_dias_entre($dt, $r['data']) <= 3) {
+                foreach ($mov[$chave] ?? [] as $reg) {
+                    if ($arqAtual !== null && $reg['arquivo'] !== null && $arqAtual === $reg['arquivo']) {
+                        continue; // duas movimentacoes identicas no mesmo arquivo sao distintas
+                    }
+                    if (extrato_dias_entre($reg['data'], $r['data']) <= 3) {
                         throw new InvalidArgumentException('Já lançado nesta importação (a mesma movimentação aparece nos dois extratos).');
                     }
                 }
-                $mov[$chave][] = $r['data'];
             }
             $rot = extrato_executar($r);
+            if ($chave !== null) {
+                $mov[$chave][] = ['data' => $r['data'], 'arquivo' => $arqAtual];
+            }
             $res['feitos']++;
             $res['resumo'][$rot] = ($res['resumo'][$rot] ?? 0) + 1;
         } catch (Throwable $e) {

@@ -9,6 +9,20 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.23 — Robustez em serviços, telas/JS, índices SQL, Apache e suíte HTTP (Story 5.4) (build 20261206.4) — 06/12/2026 13:17
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/AjusteService.php`, `CartaoService.php`, `CadastroService.php`, `LancamentoService.php`, `LoteService.php`, `ExtratoService.php`, `FaturaImportService.php`, `FaturaPdfService.php`, `AnexoService.php`, `ImportacaoService.php`, `XlsxReaderService.php`, `CenarioService.php`, `CenarioFiltroService.php`, `InflacaoService.php`, `IndiceService.php`, `NotificacaoService.php`, `ProjecaoService.php`, `AlocacaoService.php`, `PushService.php`, `LayoutService.php`, `sistema/sw.php`, `lancamentos.php`, `cartoes.php`, `fatura.php`, `contas.php`, `index.php`, `importar_extrato.php`, `importar_fatura.php`, `categorias.php`, `investimentos.php`, `usuarios.php`, `assets/js/app.js`, `assets/js/inv_painel.js`, `sql/schema.sql`, `sql/alteracoes/20261206_02_indices_lancamentos_relacoes.sql`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `docker/apache-financeiro.conf`, `tools/ci/validar_js_embutido.sh`, `tools/ci/testes_http.php`, `.github/workflows/ci.yml`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Alteração de banco: índices `ix_lanc_investimento`, `ix_lanc_fatura_id` e `ix_lanc_importacao` em `lancamentos`, pendentes de aplicação em produção com backup prévio. Observação: `PermissaoService::login_autenticar()` preservou a resposta `'pendente'` para cadastro público aguardando aprovação (conta nasce `ativo = 0`) e `IndiceService` preservou `idx_tentativa` antes da chamada ao BCB para manter o throttle anti-rajada entre páginas (RN-51/testes_seguranca).
+
+Verificado:
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/validar_js_embutido.sh` (0 erros de sintaxe JS em blocos inline e `sistema/assets/js/*.js`).
+- `tools/ci/validar_repositorio.sh` e `tools/ci/testes_ci_gates.sh` 100% aprovados.
+- Todas as 16 suítes `tools/ci/testes_*.php` (incluindo `tools/ci/testes_http.php` com servidor `php -S` real) 100% aprovadas em `php:7.4-cli` com SQLite.
+
+---
+
 ## v1.18.22 — Integridade de extratos, importações, crons CLI e PWA (Story 5.3) (build 20261206.3) — 06/12/2026 12:59
 
 **Status: validada.**

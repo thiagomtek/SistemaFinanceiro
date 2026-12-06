@@ -29,6 +29,9 @@ final class XlsxReader
             foreach ($abas as $nome => $caminho) {
                 self::conferirTamanho($zip, $caminho, $bytesAcumulados);
                 $xml = $zip->getFromName($caminho);
+                if ($xml !== false) {
+                    self::conferirTamanhoReal($xml, $bytesAcumulados);
+                }
                 $out[$nome] = $xml === false ? [] : self::linhas($xml, $compartilhadas);
             }
             return $out;
@@ -45,8 +48,16 @@ final class XlsxReader
             if ($tam > self::MAX_BYTES_XML || ($bytesAcumulados + $tam) > self::MAX_BYTES_TOTAL) {
                 throw new RuntimeException('A planilha é grande demais para importar (divida em arquivos menores).');
             }
-            $bytesAcumulados += $tam;
         }
+    }
+
+    private static function conferirTamanhoReal(string $conteudo, int &$bytesAcumulados): void
+    {
+        $tam = strlen($conteudo);
+        if ($tam > self::MAX_BYTES_XML || ($bytesAcumulados + $tam) > self::MAX_BYTES_TOTAL) {
+            throw new RuntimeException('A planilha é grande demais para importar (divida em arquivos menores).');
+        }
+        $bytesAcumulados += $tam;
     }
 
     private static function xml(string $conteudo): SimpleXMLElement
@@ -74,6 +85,7 @@ final class XlsxReader
         if ($c === false) {
             return [];
         }
+        self::conferirTamanhoReal($c, $bytesAcumulados);
         $out = [];
         foreach (self::xml($c)->si as $si) {
             $t = '';
@@ -94,12 +106,28 @@ final class XlsxReader
     {
         self::conferirTamanho($zip, 'xl/workbook.xml', $bytesAcumulados);
         self::conferirTamanho($zip, 'xl/_rels/workbook.xml.rels', $bytesAcumulados);
-        $wb = self::xml((string) $zip->getFromName('xl/workbook.xml'));
-        $relXml = self::xml((string) $zip->getFromName('xl/_rels/workbook.xml.rels'));
+        $wbStr = (string) $zip->getFromName('xl/workbook.xml');
+        $relStr = (string) $zip->getFromName('xl/_rels/workbook.xml.rels');
+        self::conferirTamanhoReal($wbStr, $bytesAcumulados);
+        self::conferirTamanhoReal($relStr, $bytesAcumulados);
+        $wb = self::xml($wbStr);
+        $relXml = self::xml($relStr);
         $rels = [];
         foreach ($relXml->Relationship as $r) {
-            $alvo = (string) $r['Target'];
-            $rels[(string) $r['Id']] = ltrim(str_starts_with($alvo, '/') ? $alvo : 'xl/' . $alvo, '/');
+            $alvo = str_replace('\\', '/', (string) $r['Target']);
+            $bruto = strncmp($alvo, '/', 1) === 0 ? ltrim($alvo, '/') : 'xl/' . $alvo;
+            $partes = [];
+            foreach (explode('/', $bruto) as $seg) {
+                if ($seg === '' || $seg === '.') {
+                    continue;
+                }
+                if ($seg === '..') {
+                    array_pop($partes);
+                } else {
+                    $partes[] = $seg;
+                }
+            }
+            $rels[(string) $r['Id']] = implode('/', $partes);
         }
         $out = [];
         foreach ($wb->sheets->sheet as $s) {
@@ -130,7 +158,8 @@ final class XlsxReader
                 }
                 $tipo = (string) $c['t'];
                 if ($tipo === 's') {
-                    $v = $compartilhadas[(int) $c->v] ?? '';
+                    $idxStr = isset($c->v) ? trim((string) $c->v) : '';
+                    $v = ($idxStr !== '' && ctype_digit($idxStr)) ? ($compartilhadas[(int) $idxStr] ?? '') : '';
                 } elseif ($tipo === 'inlineStr') {
                     if (isset($c->is->t)) {
                         $v = (string) $c->is->t;

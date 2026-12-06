@@ -38,6 +38,7 @@ jobs:
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_revisao.php
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_push.php
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_bd.php
+      - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_http.php
       - run: docker run --rm -v "$PWD:/app" -w /app composer:2.2 validate --no-check-publish
 
   mariadb-10-5:

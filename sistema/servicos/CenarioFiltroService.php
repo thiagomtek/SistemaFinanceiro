@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/InflacaoService.php';
+
 /* =========================================================================
    CenarioFiltroService: so entra no cenario a manchete que passa por quatro filtros, nesta ordem (RN-48a):
    1) fonte: veiculo da lista de fontes confiaveis (por nome ou pelo dominio informado no feed);
@@ -75,8 +77,8 @@ function cenario_manchete_recusada(string $titulo, string $fonte, ?string $domin
     if (preg_match('/' . CENARIO_TERMOS_RUIDO . '/u', $t)) {
         return 'ruido';
     }
-    $fora = preg_match('/' . CENARIO_TERMOS_FORA . '/u', $t) || strpos($t, 'us$') !== false; // dolar americano: sinal de assunto estrangeiro
-    $br = preg_match('/' . CENARIO_TERMOS_BR . '/u', $t) || strpos($t, 'r$') !== false; // real: sinal de assunto brasileiro
+    $fora = preg_match('/' . CENARIO_TERMOS_FORA . '/u', $t) || preg_match('/(?<![\p{L}\d])us\$/u', $t); // dolar americano: sinal de assunto estrangeiro
+    $br = preg_match('/' . CENARIO_TERMOS_BR . '/u', $t) || preg_match('/(?<![\p{L}\d])r\$/u', $t); // real: sinal de assunto brasileiro
     if ($tema !== 'internacional' && $fora && !$br) {
         return 'fora_do_pais';
     }

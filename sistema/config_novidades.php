@@ -11,6 +11,21 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.23', 'build' => '20261206.4', 'data' => '06/12/2026', 'hora' => '13:17',
+                'titulo' => 'Robustez em serviços, telas/JS, índices SQL, Apache e suíte HTTP (Story 5.4)',
+                'destaque' => 'Corrigidos os achados médios/baixos remanescentes nos serviços transacionais, importações/PDF/anexos/XLSX, módulos avançados/crons/PWA e telas/JS; adicionados índices de relação em lancamentos (investimento_id, fatura_id, importacao_id), bloqueio de dotfiles e composer.* no Apache, validação de assets JS e nova suíte de testes HTTP reais.',
+                'categorias' => array(
+                    array('nome' => 'Serviços e Importações', 'icone' => 'fa-cogs', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Núcleo financeiro e validação', 'descricao' => 'AjusteService valida valores numéricos/competência e usa FOR UPDATE/transação; CadastroService aplica whitelist em limite_entidade_exigir() e filtra cartao_id IS NULL em saldos_por_conta(); CartaoService valida faixa 1..31, posse de conta e evita colisões no deslocamento de parcelas; LancamentoService e LoteService preservam "0", validam rep/fatura_mes/categoria e operam em chunks de 400.'),
+                        array('titulo' => 'Importação, PDF, Anexos e XLSX', 'descricao' => 'ExtratoService suporta OFX 1.x SGML com FITID e parse_valor(), emite avisos de truncamento e registra $mov após sucesso; FaturaImportService protege mes_label((string)...) e filtra ignorar=0/ajuste IS NULL; FaturaPdfService checa tempnam/json_encode e limite de 20 MB; AnexoService rejeita arquivo vazio, trava cota em transação e usa basename(); XlsxReaderService resolve ../ e confere tamanho descomprimido real.'),
+                    )),
+                    array('nome' => 'Módulos Avançados, UI/JS e Infra', 'icone' => 'fa-desktop', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Cenário, Inflação, Índices, Notificações, Projeção e Push', 'descricao' => 'CenarioService usa LIBXML_NONET, deduplica URLs e amostra leituras do mês; InflacaoService guarda divisão por zero/-100% e valores <= 0; IndiceService grava idx_tentativa após sucesso e detecta gaps; NotificacaoService filtra contas ativas e fatura fechada ontem; ProjecaoService remove escrita em leitura; PushService valida 65/16 bytes decodificados e envia todos os avisos.'),
+                        array('titulo' => 'Telas, JS, Banco e CI', 'descricao' => 'Corrigidos $volta em lancamentos, % e foco em cartoes/fatura, texto/modo em contas, 5 atrasados + horizonte 60m em index, remover/PDOException em importar_extrato, max() vazio em importar_fatura, limite de 80 chars em categorias, resgate/movs em investimentos, guarda admin em usuarios, guardas DOM em app.js/LayoutService/inv_painel.js, índices em lancamentos, hardening Apache e nova suíte testes_http.php.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.22', 'build' => '20261206.3', 'data' => '06/12/2026', 'hora' => '12:59',
                 'titulo' => 'Integridade de extratos, importações, crons CLI e PWA (Story 5.3)',
                 'destaque' => 'Criada a tabela extrato_hashes para indexar todos os hashes de operações de extrato (pares entre arquivos, pagamento de fatura, resgate sem conta e rendimento); criação de investimento + posição inicial em extrato_aplicar_posicoes() agora roda em transação PDO; ImportacaoService alinha a contagem de ocorrências de hash entre análise e aplicação; crons CLI protegem $_SESSION sem notices e restauram em finally; manifest.php deriva a URL base dinamicamente e sw.php retorna Response 503 válida offline.',

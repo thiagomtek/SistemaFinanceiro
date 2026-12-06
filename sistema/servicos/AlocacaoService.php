@@ -64,6 +64,9 @@ function alocacao_perfil_salvar(string $tolerancia, int $reservaMeses, array $fa
     $somaMin = 0.0;
     foreach (ALOC_CLASSES as $k => [$rotulo]) {
         $f = $faixas[$k] ?? $padrao[$k];
+        if (!is_array($f) || !isset($f[0], $f[1]) || !is_numeric($f[0]) || !is_numeric($f[1])) {
+            throw new InvalidArgumentException('Faixa inválida em "' . $rotulo . '".');
+        }
         $min = round((float) $f[0], 1);
         $max = round((float) $f[1], 1);
         if ($min < 0 || $max > 100 || $min > $max) {
@@ -224,8 +227,9 @@ function alocacao_sugestoes(?string $hoje = null): array
     if ($selicQueda) {
         $add('prazo', 1, 'Com a Selic esperada em queda, travar uma taxa por mais tempo protege o rendimento.');
     }
-    if (!empty($tes['ipca_6']) && $tes['ipca_6']['taxa'] >= 6.0) {
-        $add('prazo', 1, 'O Tesouro IPCA+ de ' . substr((string) $tes['ipca_6']['vencimento'], 0, 4) . ' paga ' . $f1($tes['ipca_6']['taxa']) . '% ao ano acima da inflação.');
+    if (!empty($tes['ipca_6']) && isset($tes['ipca_6']['taxa']) && $tes['ipca_6']['taxa'] >= 6.0) {
+        $vencIpca = !empty($tes['ipca_6']['vencimento']) ? substr((string) $tes['ipca_6']['vencimento'], 0, 4) : 'longo prazo';
+        $add('prazo', 1, 'O Tesouro IPCA+ de ' . $vencIpca . ' paga ' . $f1($tes['ipca_6']['taxa']) . '% ao ano acima da inflação.');
     }
     $fiscal = $nv('fiscal');
     if ($fiscal !== null && $fiscal >= 4) {

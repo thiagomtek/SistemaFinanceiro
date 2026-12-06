@@ -14,6 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($nome === '') {
                 throw new InvalidArgumentException('Informe o nome da categoria.');
             }
+            if (mb_strlen($nome) > 80) {
+                throw new InvalidArgumentException('O nome da categoria deve ter no máximo 80 caracteres.');
+            }
             if ($pai) {
                 $paiRow = q_one('SELECT * FROM categorias WHERE id = ? AND perfil_id = ? AND pai_id IS NULL', [$pai, perfil_id()]);
                 if (!$paiRow || $paiRow['id'] == $id) {

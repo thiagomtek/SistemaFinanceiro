@@ -146,7 +146,10 @@ function inflacao_atualizar_tesouro(): int
             $melhor[$k] = [$base, (float) $taxa];
         }
     }
-    $maxBase = $melhor ? max(array_column($melhor, 0)) : null;
+    if (!$melhor) {
+        throw new RuntimeException('O arquivo do Tesouro não trouxe taxas.');
+    }
+    $maxBase = max(array_column($melhor, 0));
     $info = [];
     $n = 0;
     foreach (TESOURO_SERIES as $serie => [$tipo, $anos]) {
@@ -188,7 +191,10 @@ function tesouro_taxas(): array
     };
     $r = ['data_base' => $info['data_base'] ?? null, 'ipca_3' => $le('TIPC3'), 'ipca_6' => $le('TIPC6'), 'pre_3' => $le('TPRE3'), 'pre_6' => $le('TPRE6'), 'breakeven_6' => null];
     if ($r['ipca_6'] && $r['pre_6']) {
-        $r['breakeven_6'] = round(((1 + $r['pre_6']['taxa'] / 100) / (1 + $r['ipca_6']['taxa'] / 100) - 1) * 100, 2);
+        $denom = 1 + $r['ipca_6']['taxa'] / 100;
+        if ($denom > 0) {
+            $r['breakeven_6'] = round(((1 + $r['pre_6']['taxa'] / 100) / $denom - 1) * 100, 2);
+        }
     }
     return $r;
 }
@@ -280,7 +286,11 @@ function dolar_variacao(int $dias = 365): ?float
 /** Juro real (% a.a.) de um juro nominal e uma inflacao (% a.a.). */
 function juro_real(float $nominalAnual, float $inflacaoAnual): float
 {
-    return round(((1 + $nominalAnual / 100) / (1 + $inflacaoAnual / 100) - 1) * 100, 2);
+    $denom = 1 + $inflacaoAnual / 100;
+    if ($denom <= 0) {
+        return 0.0;
+    }
+    return round(((1 + $nominalAnual / 100) / $denom - 1) * 100, 2);
 }
 
 /** IPCA esperado para os proximos 12 meses: media ponderada do Focus do ano corrente e do seguinte (peso = meses que faltam no ano). */
@@ -357,8 +367,8 @@ function inflacao_pessoal_recorrentes(?string $hoje = null): array
     $porGrupo = [];
     foreach (q_all(
         "SELECT grupo_id, descricao, valor, data FROM lancamentos
-         WHERE perfil_id = ? AND tipo = 'despesa' AND grupo_id IS NOT NULL AND parcela_num IS NULL AND recorrencia IS NOT NULL
-           AND data >= ? AND data <= ? AND (ajuste IS NULL) AND fatura_id IS NULL ORDER BY data",
+         WHERE perfil_id = ? AND tipo = 'despesa' AND (efetivado = 1 OR cartao_id IS NOT NULL) AND grupo_id IS NOT NULL AND parcela_num IS NULL AND recorrencia IS NOT NULL
+           AND data >= ? AND data <= ? AND (ajuste IS NULL) AND fatura_id IS NULL AND " . sql_sem_restante() . " ORDER BY data",
         [perfil_id(), $ini, $hoje]
     ) as $r) {
         $porGrupo[$r['grupo_id']][] = $r;
@@ -370,14 +380,20 @@ function inflacao_pessoal_recorrentes(?string $hoje = null): array
         }
         $a = $linhas[0];
         $b = $linhas[count($linhas) - 1];
-        if ((float) $a['valor'] <= 0 || abs((float) $b['valor'] - (float) $a['valor']) < 0.005) {
+        $va = (float) $a['valor'];
+        $vb = (float) $b['valor'];
+        if ($va <= 0 || $vb <= 0 || abs($vb - $va) < 0.005) {
             continue;
         }
         $meses = (int) round((strtotime($b['data']) - strtotime($a['data'])) / (86400 * 30.44));
-        $var = ((float) $b['valor'] / (float) $a['valor'] - 1) * 100;
-        $out[] = ['descricao' => (string) $b['descricao'], 'desde' => (string) $a['data'], 'valor_inicial' => round((float) $a['valor'], 2),
-            'valor_atual' => round((float) $b['valor'], 2), 'var_pct' => round($var, 2), 'meses' => $meses,
-            'anualizada' => $meses >= 6 ? round((pow((float) $b['valor'] / (float) $a['valor'], 12 / $meses) - 1) * 100, 2) : null];
+        $var = ($vb / $va - 1) * 100;
+        $anual = $meses >= 6 ? round((pow($vb / $va, 12 / $meses) - 1) * 100, 2) : null;
+        if (!is_finite($var) || ($anual !== null && !is_finite($anual))) {
+            continue;
+        }
+        $out[] = ['descricao' => (string) $b['descricao'], 'desde' => (string) $a['data'], 'valor_inicial' => round($va, 2),
+            'valor_atual' => round($vb, 2), 'var_pct' => round($var, 2), 'meses' => $meses,
+            'anualizada' => $anual];
     }
     usort($out, function ($a, $b) { return $b['var_pct'] <=> $a['var_pct']; });
     return $out;
@@ -402,7 +418,7 @@ function inflacao_pessoal_cesta(?string $hoje = null): array
     $porGrupo = [];
     $total = 0.0;
     foreach (q_all(
-        "SELECT COALESCE(p.nome, c.nome) AS categoria, SUM(l.valor) AS t
+        "SELECT c.nome AS subcategoria, p.nome AS pai, SUM(l.valor) AS t
            FROM lancamentos l
            LEFT JOIN categorias c ON c.id = l.categoria_id
            LEFT JOIN categorias p ON p.id = c.pai_id
@@ -410,11 +426,13 @@ function inflacao_pessoal_cesta(?string $hoje = null): array
             AND l.fatura_id IS NULL AND l.ajuste IS NULL
             AND (l.efetivado = 1 OR l.cartao_id IS NOT NULL)
             AND " . sql_sem_restante('l') . "
-          GROUP BY COALESCE(p.nome, c.nome)",
+          GROUP BY c.nome, p.nome",
         [perfil_id(), $ini, $hoje]
     ) as $r) {
         $total += (float) $r['t'];
-        $g = INFLACAO_CATEGORIA_GRUPO[inflacao_normalizar((string) $r['categoria'])] ?? null;
+        $g = INFLACAO_CATEGORIA_GRUPO[inflacao_normalizar((string) $r['subcategoria'])]
+            ?? INFLACAO_CATEGORIA_GRUPO[inflacao_normalizar((string) $r['pai'])]
+            ?? null;
         if ($g !== null) {
             $porGrupo[$g] = ($porGrupo[$g] ?? 0.0) + (float) $r['t'];
         }

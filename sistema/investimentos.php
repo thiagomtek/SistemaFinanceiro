@@ -43,15 +43,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $destino = 'investimentos.php?abrir=' . (int) $invM['id'] . '&aba=mov';
         } elseif ($acao === 'excluir_mov') {
             $m = q_one('SELECT m.investimento_id FROM investimento_movs m JOIN investimentos i ON i.id = m.investimento_id WHERE m.id = ? AND i.perfil_id = ?', [(int) ($_POST['mov_id'] ?? 0), perfil_id()]);
-            if ($m) {
-                rf_excluir_mov((int) $_POST['mov_id']);
-                flash('Movimento excluído (e a transferência ligada a ele, se houver).');
-                $destino = 'investimentos.php?abrir=' . (int) $m['investimento_id'] . '&aba=mov';
+            if (!$m) {
+                throw new InvalidArgumentException('Movimentação não encontrada.');
             }
-        } elseif ($acao === 'alternar' && pertence_ao_perfil('investimentos', $id)) {
+            rf_excluir_mov((int) $_POST['mov_id']);
+            flash('Movimento excluído (e a transferência ligada a ele, se houver).');
+            $destino = 'investimentos.php?abrir=' . (int) $m['investimento_id'] . '&aba=mov';
+        } elseif ($acao === 'alternar') {
+            if (!pertence_ao_perfil('investimentos', $id)) {
+                throw new InvalidArgumentException('Investimento não encontrado.');
+            }
             q('UPDATE investimentos SET ativo = 1 - ativo WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
             flash('Situação alterada.');
-        } elseif ($acao === 'excluir' && pertence_ao_perfil('investimentos', $id)) {
+        } elseif ($acao === 'excluir') {
+            if (!pertence_ao_perfil('investimentos', $id)) {
+                throw new InvalidArgumentException('Investimento não encontrado.');
+            }
             $vinc = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE investimento_id = ? AND perfil_id = ?', [$id, perfil_id()]);
             if ($vinc > 0) {
                 throw new InvalidArgumentException("Este investimento tem $vinc transferência(s) ligada(s) a contas. Exclua-as primeiro (ou inative o investimento).");
@@ -65,8 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $r = indices_atualizar(true);
             flash($r['mensagem'], $r['atualizado'] ? 'success' : 'warning');
         }
-    } catch (InvalidArgumentException $e) {
-        flash($e->getMessage(), 'danger');
+    } catch (InvalidArgumentException | RuntimeException | PDOException $e) {
+        flash($e instanceof PDOException ? 'Não foi possível concluir a operação no banco de dados.' : $e->getMessage(), 'danger');
     }
     redirect($destino);
 }
@@ -350,6 +357,7 @@ endforeach; ?>
   var seqPrevia = 0, timerPrevia = null;
   function previa(editado) {
     clearTimeout(timerPrevia);
+    if (editado !== true) { fr.elements.ir_manual.value = ''; fr.elements.iof_manual.value = ''; }
     var modo = fr.elements.modo.value;
     el('rs-valor').classList.toggle('hidden', modo === 'total');
     var inv = fr.elements.investimento_id.value, data = fr.elements.data.value;

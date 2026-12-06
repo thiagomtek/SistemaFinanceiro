@@ -189,7 +189,8 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     $cartaoId = $cartaoRow ? (int) $cartaoRow['id'] : 0;
     $ym = $_GET['mes'] ?? '';
     if (!preg_match('/^\d{4}-\d{2}$/', $ym)) {
-        $ym = $meta['vencimento'] ? substr($meta['vencimento'], 0, 7) : ($cartaoRow ? fatura_mes_da_compra($cartaoRow, max(array_column($linhas, 'data'))) : '');
+        $datas = array_column($linhas, 'data');
+        $ym = $meta['vencimento'] ? substr($meta['vencimento'], 0, 7) : ($cartaoRow && $datas ? fatura_mes_da_compra($cartaoRow, max($datas)) : '');
     }
     foreach ($linhas as $i => $l) {
         $linhas[$i]['status'] = 'novo';

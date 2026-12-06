@@ -17,6 +17,7 @@ function validar_lancamento(array $d): array
     if ($desc === '') {
         throw new InvalidArgumentException('Informe a descrição.');
     }
+    $desc = mb_substr($desc, 0, 160);
     $valor = round(abs(parse_valor($d['valor'] ?? 0)), 2);
     if ($valor <= 0) {
         throw new InvalidArgumentException('Informe um valor maior que zero.');
@@ -73,14 +74,20 @@ function validar_lancamento(array $d): array
         throw new InvalidArgumentException('A categoria escolhida é de ' . $tipoCat . ' e o lançamento é de ' . $tipo . '.');
     }
 
-    $faturaManual = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) ($d['fatura_mes'] ?? '')) ? (string) $d['fatura_mes'] : null;
+    $faturaBruta = trim((string) ($d['fatura_mes'] ?? ''));
+    if ($faturaBruta !== '' && !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $faturaBruta)) {
+        throw new InvalidArgumentException('Mês de fatura inválido.');
+    }
+    $faturaManual = $faturaBruta !== '' ? $faturaBruta : null;
+    $obs = mb_substr(trim((string) ($d['observacao'] ?? '')), 0, 255);
+    $tags = mb_substr(trim((string) ($d['tags'] ?? '')), 0, 255);
 
     return [
         'fatura_mes' => $cartaoRow ? $faturaManual : null,
         'tipo' => $tipo, 'descricao' => $desc, 'valor' => $valor, 'data' => $data, 'conta_id' => $conta,
         'conta_destino_id' => $destino, 'cartao_id' => $cartao, 'cartao' => $cartaoRow, 'categoria_id' => $cat,
-        'observacao' => mb_substr(trim((string) ($d['observacao'] ?? '')), 0, 255) ?: null,
-        'tags' => trim((string) ($d['tags'] ?? '')) ?: null, 'efetivado' => !empty($d['efetivado']) && !$cartao ? 1 : 0,
+        'observacao' => $obs !== '' ? $obs : null,
+        'tags' => $tags !== '' ? $tags : null, 'efetivado' => !empty($d['efetivado']) && !$cartao ? 1 : 0,
     ];
 }
 
@@ -101,6 +108,9 @@ function criar_lancamento_ids(array $d): array
     $periodo = in_array($periodo, ['dia', 'semana', 'mes', 'ano'], true) ? $periodo : 'mes';
     $ids = [];
     $rep = (string) ($d['repeticao'] ?? 'unico');
+    if (!in_array($rep, ['unico', 'fixa', 'parcelado'], true)) {
+        throw new InvalidArgumentException('Tipo de repetição inválido.');
+    }
     $qtd = max(1, min(480, (int) ($d['qtd'] ?? 1)));
     if ($rep === 'unico') {
         $qtd = 1;
@@ -163,7 +173,8 @@ function criar_lancamento_ids(array $d): array
             }
             $descI = $desc;
             if ($rep === 'parcelado' && $qtd > 1 && !preg_match('/\(\d+\/\d+\)\s*$/', $desc)) {
-                $descI = sprintf('%s (%d/%d)', $desc, $i + 1, $qtd);
+                $sufixo = sprintf(' (%d/%d)', $i + 1, $qtd);
+                $descI = mb_substr($desc, 0, 160 - mb_strlen($sufixo)) . $sufixo;
             }
             $ids[] = q_insert(
                 'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, conta_destino_id, cartao_id,
@@ -404,7 +415,7 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
                 $par = [$pid, $l['grupo_id'], $id, $l['data']];
             }
             $idsDel = array_column(q_all("SELECT id FROM lancamentos WHERE $where", $par), 'id');
-            $arquivosAnexos = anexos_arquivos_de_lancamentos($idsDel);
+            $arquivosAnexos = function_exists('anexos_arquivos_de_lancamentos') ? anexos_arquivos_de_lancamentos($idsDel) : [];
             $n = q("DELETE FROM lancamentos WHERE $where", $par)->rowCount();
             if ($l['recorrencia'] === 'fixa' && in_array($escopo, ['futuras', 'todas'], true)) {
                 // a serie terminou aqui: o que sobrou (passado/confirmado ou fatura paga) nao deve ser estendido de novo
@@ -413,17 +424,21 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
             if ($iniciou) {
                 $pdo->commit();
             }
-            anexos_apagar_arquivos_lista($arquivosAnexos);
+            if ($arquivosAnexos && function_exists('anexos_apagar_arquivos_lista')) {
+                anexos_apagar_arquivos_lista($arquivosAnexos);
+            }
             return $n;
         }
         $fimSeries = series_fixas_fim([$id]);
-        $arquivosAnexos = anexos_arquivos_de_lancamentos([$id]);
+        $arquivosAnexos = function_exists('anexos_arquivos_de_lancamentos') ? anexos_arquivos_de_lancamentos([$id]) : [];
         $n = q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$id, $pid])->rowCount();
         series_fixas_encerrar_se_cortadas($fimSeries);
         if ($iniciou) {
             $pdo->commit();
         }
-        anexos_apagar_arquivos_lista($arquivosAnexos);
+        if ($arquivosAnexos && function_exists('anexos_apagar_arquivos_lista')) {
+            anexos_apagar_arquivos_lista($arquivosAnexos);
+        }
         return $n;
     } catch (Throwable $t) {
         if ($iniciou && $pdo->inTransaction()) {

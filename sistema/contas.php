@@ -104,7 +104,7 @@ $contasInativos = array_values(array_filter($contas, function ($x) { return (int
 foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
     if ($ina && !$lista) { continue; }
     if ($ina): ?>
-<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Contas inativos (<?= count($lista) ?>)</summary>
+<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Contas inativas (<?= count($lista) ?>)</summary>
 <?php endif; ?>
 <div class="card card-outline card-primary">
   <div class="card-header">
@@ -190,10 +190,26 @@ endforeach; ?>
   </form>
 </div>
 <script>
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-modal="modal-reajuste"]');
-  if (b) { try { document.getElementById('rj-conta').textContent = 'Conta: ' + JSON.parse(b.dataset.preencher).conta_nome; } catch (err) {} }
-});
+(function () {
+  var modal = document.getElementById('modal-reajuste');
+  if (!modal) { return; }
+  var selModo = modal.querySelector('select[name="modo"]');
+  var inpData = modal.querySelector('input[name="data"]');
+  var inpDesc = modal.querySelector('input[name="descricao"]');
+  function syncModo() {
+    var ini = selModo && selModo.value === 'saldo_inicial';
+    if (inpData) { inpData.disabled = ini; }
+    if (inpDesc) { inpDesc.disabled = ini; }
+  }
+  if (selModo) { selModo.addEventListener('change', syncModo); }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-modal="modal-reajuste"]');
+    if (b) {
+      try { document.getElementById('rj-conta').textContent = 'Conta: ' + JSON.parse(b.dataset.preencher).conta_nome; } catch (err) {}
+      setTimeout(syncModo, 0);
+    }
+  });
+})();
 </script>
 
 <div class="modal fin-modal erp-modal-md" id="modal-conta">

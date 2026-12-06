@@ -83,7 +83,18 @@ function push_registrar(int $uid, array $s, string $userAgent = ''): void
     if (!push_endpoint_valido($endpoint)) {
         throw new InvalidArgumentException('Endereço de notificação não aceito.');
     }
-    if (!preg_match('/^[A-Za-z0-9_\-]{86,90}={0,2}$/', $p256dh) || !preg_match('/^[A-Za-z0-9_\-]{20,26}={0,2}$/', $auth)) {
+    $b64urlDecode = static function (string $s): ?string {
+        $b64 = strtr($s, '-_', '+/');
+        $pad = strlen($b64) % 4;
+        if ($pad > 0) {
+            $b64 .= str_repeat('=', 4 - $pad);
+        }
+        $bin = base64_decode($b64, true);
+        return $bin === false ? null : $bin;
+    };
+    $p256Bin = preg_match('/^[A-Za-z0-9_\-]{86,90}={0,2}$/', $p256dh) ? $b64urlDecode(rtrim($p256dh, '=')) : null;
+    $authBin = preg_match('/^[A-Za-z0-9_\-]{20,26}={0,2}$/', $auth) ? $b64urlDecode(rtrim($auth, '=')) : null;
+    if ($p256Bin === null || strlen($p256Bin) !== 65 || $authBin === null || strlen($authBin) !== 16) {
         throw new InvalidArgumentException('Chaves da assinatura inválidas.');
     }
     $hash = hash('sha256', $endpoint);
@@ -222,7 +233,7 @@ function push_notificar_pendentes(?string $hoje = null): array
                 $_SESSION = ['usuario_id' => $uid]; // as regras de aviso e permissao trabalham sobre o usuario da sessao
                 garantir_perfil();
                 $res['usuarios']++;
-                foreach (array_slice(notificacoes_sincronizar_itens($hoje), 0, 5) as $n) {
+                foreach (notificacoes_sincronizar_itens($hoje) as $n) {
                     $r = push_enviar_usuario($uid, $n);
                     $res['avisos']++;
                     $res['enviadas'] += $r['enviadas'];

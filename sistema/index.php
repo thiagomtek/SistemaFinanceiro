@@ -14,10 +14,11 @@ $investido = $totInv['bruto'];
 $investidoLiq = $totInv['liquido'];
 $porCat = despesas_por_categoria($mes);
 $serie = receitas_despesas_meses(5, 3, $mes);
-$mesesAte = (int) round((strtotime($mes . '-01') - strtotime($mesHoje . '-01')) / 2629800);
+$mesesAte = ((int) substr($mes, 0, 4) - (int) substr($mesHoje, 0, 4)) * 12 + ((int) substr($mes, 5, 2) - (int) substr($mesHoje, 5, 2));
 $proj = projetar(min(60, max(6, $mesesAte + 1)), true);
+$alemHorizonte = $mes > $mesHoje && $mesesAte > 59;
 $pm = null; // mes futuro escolhido: saldos projetados no fim dele
-if ($mes > $mesHoje) {
+if ($mes > $mesHoje && !$alemHorizonte) {
     foreach ($proj['serie'] as $x) {
         if ($x['mes'] === $mes) {
             $pm = $x;
@@ -47,7 +48,9 @@ foreach (q_all(
 usort($proximos, fn($a, $b) => strcmp($a['data'], $b['data']));
 $hoje = date('Y-m-d');
 // atrasados primeiro (ate 5), depois os proximos
-$proximos = array_slice($proximos, 0, 8);
+$atrasados = array_slice(array_values(array_filter($proximos, fn($p) => $p['data'] < $hoje)), 0, 5);
+$futuros = array_values(array_filter($proximos, fn($p) => $p['data'] >= $hoje));
+$proximos = array_slice(array_merge($atrasados, $futuros), 0, 8);
 
 $contas = contas_do_perfil(true);
 $saldos = saldos_por_conta();
@@ -67,8 +70,8 @@ require __DIR__ . '/header.php';
   <div class="kpi azul"><i class="fa fa-university kpi-icone"></i><div class="kpi-label">Saldo em contas — fim de <?= e(mes_label($mes)) ?> (projetado)</div><div class="kpi-valor <?= $pm['saldo'] < 0 ? 'text-danger' : '' ?>"><?= brl($pm['saldo']) ?></div><div class="kpi-detalhe">Hoje: <strong><?= brl($saldo) ?></strong> · o que sobra em cada mês é investido</div></div>
   <div class="kpi laranja"><i class="fa fa-bar-chart kpi-icone"></i><div class="kpi-label">Investimentos — fim de <?= e(mes_label($mes)) ?> (projetado)</div><div class="kpi-valor"><?= brl($pm['investido']) ?></div><div class="kpi-detalhe">Líquido: <?= brl($pm['investido_liquido']) ?> · patrimônio <?= brl($pm['patrimonio']) ?> · <a href="projecao.php">Ver projeção</a></div></div>
   <?php else: ?>
-  <div class="kpi azul"><i class="fa fa-university kpi-icone"></i><div class="kpi-label">Saldo em contas</div><div class="kpi-valor <?= $saldo < 0 ? 'text-danger' : '' ?>"><?= brl($saldo) ?></div><div class="kpi-detalhe">Previsto até o fim do mês: <strong><?= brl($saldoPrevisto) ?></strong> · <?= count($contas) ?> conta(s)</div></div>
-  <div class="kpi laranja"><i class="fa fa-bar-chart kpi-icone"></i><div class="kpi-label">Investimentos</div><div class="kpi-valor"><?= brl($investido) ?></div><div class="kpi-detalhe">Líquido se resgatar hoje: <?= brl($investidoLiq) ?> · <a href="investimentos.php">Ver carteira</a></div></div>
+  <div class="kpi azul"><i class="fa fa-university kpi-icone"></i><div class="kpi-label">Saldo em contas<?= $alemHorizonte ? ' (hoje)' : '' ?></div><div class="kpi-valor <?= $saldo < 0 ? 'text-danger' : '' ?>"><?= brl($saldo) ?></div><div class="kpi-detalhe"><?= $alemHorizonte ? 'Projeção limitada a 60 meses · ' : 'Previsto até o fim do mês: <strong>' . brl($saldoPrevisto) . '</strong> · ' ?><?= count($contas) ?> conta(s)</div></div>
+  <div class="kpi laranja"><i class="fa fa-bar-chart kpi-icone"></i><div class="kpi-label">Investimentos<?= $alemHorizonte ? ' (hoje)' : '' ?></div><div class="kpi-valor"><?= brl($investido) ?></div><div class="kpi-detalhe">Líquido se resgatar hoje: <?= brl($investidoLiq) ?> · <a href="investimentos.php">Ver carteira</a></div></div>
   <?php endif; ?>
   <div class="kpi verde"><i class="fa fa-arrow-circle-up kpi-icone"></i><div class="kpi-label">Receitas do mês</div><div class="kpi-valor text-success"><?= brl($r['rec']) ?></div><div class="kpi-detalhe">Recebido: <?= brl($r['rec_ef']) ?></div></div>
   <div class="kpi vermelho"><i class="fa fa-arrow-circle-down kpi-icone"></i><div class="kpi-label" title="Pela data da compra ou do pagamento. O pagamento da fatura não entra: as compras do cartão já contam.">Despesas do mês</div><div class="kpi-valor text-danger"><?= brl($r['desp']) ?></div><div class="kpi-detalhe">Pago/no cartão: <?= brl($r['desp_ef']) ?></div></div>
