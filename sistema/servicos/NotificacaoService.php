@@ -19,7 +19,9 @@ function notificacoes_do_dia(?string $hoje = null): array
     if (permissao_pode('lancamentos', 'ver')) {
         foreach (['despesa' => ['Contas a pagar hoje', 'a pagar', 'despesa'], 'receita' => ['Contas a receber hoje', 'a receber', 'receita']] as $tipo => [$tit, $verbo]) {
             $r = q_one(
-                "SELECT COUNT(*) AS n, COALESCE(SUM(valor), 0) AS total FROM lancamentos WHERE perfil_id = ? AND tipo = ? AND efetivado = 0 AND cartao_id IS NULL AND data = ?",
+                "SELECT COUNT(*) AS n, COALESCE(SUM(l.valor), 0) AS total FROM lancamentos l
+                  JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+                 WHERE l.perfil_id = ? AND l.tipo = ? AND l.efetivado = 0 AND l.cartao_id IS NULL AND l.data = ?",
                 [$pid, $tipo, $hoje]
             );
             if ((int) $r['n'] > 0) {
@@ -29,7 +31,9 @@ function notificacoes_do_dia(?string $hoje = null): array
             }
         }
         $atr = q_one(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(valor), 0) AS total FROM lancamentos WHERE perfil_id = ? AND tipo IN ('receita','despesa') AND efetivado = 0 AND cartao_id IS NULL AND data < ?",
+            "SELECT COUNT(*) AS n, COALESCE(SUM(l.valor), 0) AS total FROM lancamentos l
+              JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
+             WHERE l.perfil_id = ? AND l.tipo IN ('receita','despesa') AND l.efetivado = 0 AND l.cartao_id IS NULL AND l.data < ?",
             [$pid, $hoje]
         );
         if ((int) $atr['n'] > 0) {
@@ -39,8 +43,14 @@ function notificacoes_do_dia(?string $hoje = null): array
         }
     }
     if (permissao_pode('cartoes', 'ver')) {
+        $mesBase = substr($hoje, 0, 7) . '-01';
+        $yms = [
+            substr(add_meses($mesBase, -1), 0, 7),
+            substr($hoje, 0, 7),
+            substr(add_meses($mesBase, 1), 0, 7),
+        ];
         foreach (cartoes_do_perfil(true) as $c) {
-            foreach ([substr($hoje, 0, 7), substr(add_meses(substr($hoje, 0, 7) . '-01', 1), 0, 7)] as $ym) {
+            foreach ($yms as $ym) {
                 if (fatura_fechamento($c, $ym) === $ontem) {
                     $out[] = ['chave' => 'fecha:' . $c['id'] . ':' . $ym, 'titulo' => 'Fatura fechada: ' . $c['nome'],
                         'mensagem' => 'A fatura de ' . mes_label($ym) . ' do cartão ' . $c['nome'] . ' fechou ontem (' . brl(fatura_total((int) $c['id'], $ym)) . ' no sistema). Já dá para importá-la.',
@@ -63,7 +73,9 @@ function notificacoes_sincronizar_itens(?string $hoje = null): array
                 q_insert('INSERT INTO notificacoes (usuario_id, chave, titulo, mensagem, url) VALUES (?,?,?,?,?)', [$uid, $n['chave'], $n['titulo'], $n['mensagem'], $n['url']]);
                 $novos[] = $n;
             } catch (PDOException $e) {
-                if ((string) $e->getCode() !== '23000') {
+                $driverCode = (int) ($e->errorInfo[1] ?? 0);
+                $ehDuplicata = $driverCode === 1062 || stripos($e->getMessage(), 'UNIQUE constraint failed') !== false;
+                if ((string) $e->getCode() !== '23000' || !$ehDuplicata) {
                     throw $e;
                 }
             }
@@ -75,9 +87,9 @@ function notificacoes_sincronizar_itens(?string $hoje = null): array
 }
 
 /** Grava os avisos de hoje que ainda nao existem para o usuario. @return int novos */
-function notificacoes_sincronizar(): int
+function notificacoes_sincronizar(?string $hoje = null): int
 {
-    return count(notificacoes_sincronizar_itens());
+    return count(notificacoes_sincronizar_itens($hoje));
 }
 
 function notificacoes_listar(int $limite = 15): array

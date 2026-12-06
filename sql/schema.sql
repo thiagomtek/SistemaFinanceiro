@@ -148,6 +148,9 @@ CREATE TABLE IF NOT EXISTS lancamentos (
   KEY ix_lanc_fatura (cartao_id, fatura_mes),
   KEY ix_lanc_grupo (perfil_id, grupo_id),
   KEY ix_lanc_efet (perfil_id, efetivado, data),
+  KEY ix_lanc_investimento (perfil_id, investimento_id),
+  KEY ix_lanc_fatura_id (perfil_id, fatura_id),
+  KEY ix_lanc_importacao (perfil_id, importacao_id),
   CONSTRAINT fk_lanc_perfil FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE CASCADE,
   CONSTRAINT fk_lanc_conta FOREIGN KEY (conta_id) REFERENCES contas(id),
   CONSTRAINT fk_lanc_destino FOREIGN KEY (conta_destino_id) REFERENCES contas(id),
@@ -285,4 +288,13 @@ CREATE TABLE IF NOT EXISTS risco_snapshots (
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_risco_dia (perfil_id, data),
   CONSTRAINT fk_risco_perfil FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS extrato_hashes (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  perfil_id INT UNSIGNED NOT NULL,
+  hash_unico VARCHAR(64) NOT NULL,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_extrato_hash (perfil_id, hash_unico),
+  CONSTRAINT fk_extrato_hash_perfil FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

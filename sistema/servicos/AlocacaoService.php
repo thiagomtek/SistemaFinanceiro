@@ -64,6 +64,9 @@ function alocacao_perfil_salvar(string $tolerancia, int $reservaMeses, array $fa
     $somaMin = 0.0;
     foreach (ALOC_CLASSES as $k => [$rotulo]) {
         $f = $faixas[$k] ?? $padrao[$k];
+        if (!is_array($f) || !isset($f[0], $f[1]) || !is_numeric($f[0]) || !is_numeric($f[1])) {
+            throw new InvalidArgumentException('Faixa inválida em "' . $rotulo . '".');
+        }
         $min = round((float) $f[0], 1);
         $max = round((float) $f[1], 1);
         if ($min < 0 || $max > 100 || $min > $max) {
@@ -95,7 +98,10 @@ function alocacao_classe(array $i): string
         case 'fii':
             return 'imobiliario';
         case 'renda_fixa':
-            return $i['indexador'] === 'pre' ? 'prazo' : 'pos';
+            if (($i['indexador'] ?? '') === 'pre' || ($i['liquidez'] ?? '') === 'vencimento') {
+                return 'prazo';
+            }
+            return 'pos';
         default:
             return 'outros';
     }
@@ -111,12 +117,15 @@ function alocacao_reserva(?string $hoje = null): array
     $hoje = $hoje ?: date('Y-m-d');
     $fim = substr($hoje, 0, 7) . '-01';
     $ini = add_meses($fim, -6);
-    $total = (float) q_val(
-        "SELECT COALESCE(SUM(valor),0) FROM lancamentos WHERE perfil_id = ? AND tipo = 'despesa' AND data >= ? AND data < ? AND fatura_id IS NULL AND ajuste IS NULL
+    $row = q_one(
+        'SELECT COALESCE(SUM(valor),0) AS total, COUNT(DISTINCT ' . sql_mes('data') . ") AS meses
+         FROM lancamentos WHERE perfil_id = ? AND tipo = 'despesa' AND data >= ? AND data < ? AND fatura_id IS NULL AND ajuste IS NULL
            AND (efetivado = 1 OR cartao_id IS NOT NULL) AND " . sql_sem_restante() . ' AND ' . sql_sem_historico(),
         [perfil_id(), $ini, $fim]
     );
-    $media = $total / 6;
+    $total = (float) ($row['total'] ?? 0);
+    $mesesComDespesa = max(1, (int) ($row['meses'] ?? 0));
+    $media = $total / $mesesComDespesa;
     $liquido = max(0.0, saldo_total_contas());
     foreach (investimentos_com_saldo() as $i) {
         if ((int) $i['ativo'] === 1 && $i['tipo'] === 'renda_fixa' && $i['liquidez'] === 'diaria' && $i['indexador'] !== 'pre') {
@@ -218,8 +227,9 @@ function alocacao_sugestoes(?string $hoje = null): array
     if ($selicQueda) {
         $add('prazo', 1, 'Com a Selic esperada em queda, travar uma taxa por mais tempo protege o rendimento.');
     }
-    if (!empty($tes['ipca_6']) && $tes['ipca_6']['taxa'] >= 6.0) {
-        $add('prazo', 1, 'O Tesouro IPCA+ de ' . substr((string) $tes['ipca_6']['vencimento'], 0, 4) . ' paga ' . $f1($tes['ipca_6']['taxa']) . '% ao ano acima da inflação.');
+    if (!empty($tes['ipca_6']) && isset($tes['ipca_6']['taxa']) && $tes['ipca_6']['taxa'] >= 6.0) {
+        $vencIpca = !empty($tes['ipca_6']['vencimento']) ? substr((string) $tes['ipca_6']['vencimento'], 0, 4) : 'longo prazo';
+        $add('prazo', 1, 'O Tesouro IPCA+ de ' . $vencIpca . ' paga ' . $f1($tes['ipca_6']['taxa']) . '% ao ano acima da inflação.');
     }
     $fiscal = $nv('fiscal');
     if ($fiscal !== null && $fiscal >= 4) {

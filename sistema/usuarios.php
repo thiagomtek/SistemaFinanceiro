@@ -114,7 +114,7 @@ $linhaUsuario = function (array $u) use ($eu) {
 </div></div></details>
 <?php endif; ?>
 
-<?php
+<?php if (usuario_admin_sistema()):
 $modoCad = cadastro_modo();
 $pendentes = cadastro_lista('pendente');
 $aprovados = cadastro_lista('aprovado');
@@ -163,6 +163,7 @@ $recusados = cadastro_lista('recusado');
   </ul>
   <p class="text-muted" style="font-size:12px;margin:8px 0 0">Todos os usuários enxergam os mesmos dados financeiros; o que muda é o que cada um pode abrir e alterar.</p>
 </div>
+<?php endif; ?>
 
 <div class="modal fin-modal erp-modal-lg" id="modal-usuario">
   <form class="modal-dialog" method="post" id="form-usuario" autocomplete="off">
@@ -210,7 +211,6 @@ $recusados = cadastro_lista('recusado');
     desc.textContent = textos[papel.value] || '';
   }
   papel.addEventListener('change', atualizar);
-  document.getElementById('modal-usuario').addEventListener('click', function () {});
   new MutationObserver(function () {
     var novo = !document.querySelector('#form-usuario [name=id]').value;
     document.getElementById('us-senha-dica').textContent = novo ? '(mínimo 10 caracteres)' : '(deixe em branco para manter a atual)';

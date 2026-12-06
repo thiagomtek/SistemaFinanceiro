@@ -16,24 +16,36 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
         throw new InvalidArgumentException('Selecione ao menos um lançamento.');
     }
     $pid = perfil_id();
-    $marcas = implode(',', array_fill(0, count($ids), '?'));
-    $base = [$pid];
     $n = 0;
     $naoFaturaPaga = 'NOT (cartao_id IS NOT NULL AND EXISTS (SELECT 1 FROM faturas f WHERE f.cartao_id = lancamentos.cartao_id AND f.mes = lancamentos.fatura_mes))';
     switch ($op) {
         case 'efetivar':
         case 'pendente':
-            $n = q("UPDATE lancamentos SET efetivado = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo')", array_merge([$op === 'efetivar' ? 1 : 0], $base, $ids))->rowCount();
+            $efet = $op === 'efetivar' ? 1 : 0;
+            foreach (array_chunk($ids, 400) as $lote) {
+                $marcas = implode(',', array_fill(0, count($lote), '?'));
+                $n += q("UPDATE lancamentos SET efetivado = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo')", array_merge([$efet, $pid], $lote))->rowCount();
+            }
             break;
         case 'categoria':
-            $cat = (int) $valor ?: null;
+            $valorStr = $valor === null ? '' : trim((string) $valor);
+            if ($valorStr === '') {
+                $cat = null;
+            } elseif (!ctype_digit($valorStr) || (int) $valorStr <= 0) {
+                throw new InvalidArgumentException('Categoria inválida.');
+            } else {
+                $cat = (int) $valorStr;
+            }
             $tipoCat = $cat ? q_val('SELECT tipo FROM categorias WHERE id = ? AND perfil_id = ?', [$cat, $pid]) : null;
             if ($cat && !$tipoCat) {
                 throw new InvalidArgumentException('Categoria inválida.');
             }
             // categoria de receita so vai para receitas e a de despesa so para despesas (como no cadastro do lancamento); itens de fatura paga e ajustes de sistema sao imutaveis
-            $n = q("UPDATE lancamentos SET categoria_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND tipo <> 'transferencia' AND fatura_id IS NULL AND ajuste IS NULL AND $naoFaturaPaga"
-                . ($tipoCat ? ' AND tipo = ?' : ''), array_merge([$cat], $base, $ids, $tipoCat ? [$tipoCat] : []))->rowCount();
+            foreach (array_chunk($ids, 400) as $lote) {
+                $marcas = implode(',', array_fill(0, count($lote), '?'));
+                $n += q("UPDATE lancamentos SET categoria_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND tipo <> 'transferencia' AND fatura_id IS NULL AND ajuste IS NULL AND $naoFaturaPaga"
+                    . ($tipoCat ? ' AND tipo = ?' : ''), array_merge([$cat, $pid], $lote, $tipoCat ? [$tipoCat] : []))->rowCount();
+            }
             break;
         case 'conta':
             $conta = (int) $valor;
@@ -41,7 +53,10 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
                 throw new InvalidArgumentException('Conta inválida.');
             }
             // transferencias: so quando a nova conta difere do destino e nao e aplicacao/resgate de investimento nem ajuste de sistema
-            $n = q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND investimento_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo') AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta], $base, $ids, [$conta]))->rowCount();
+            foreach (array_chunk($ids, 400) as $lote) {
+                $marcas = implode(',', array_fill(0, count($lote), '?'));
+                $n += q("UPDATE lancamentos SET conta_id = ? WHERE perfil_id = ? AND id IN ($marcas) AND cartao_id IS NULL AND fatura_id IS NULL AND investimento_id IS NULL AND COALESCE(ajuste, '') NOT IN ('restante', 'saldo') AND (conta_destino_id IS NULL OR conta_destino_id <> ?)", array_merge([$conta, $pid], $lote, [$conta]))->rowCount();
+            }
             break;
         case 'excluir':
             $pdo = db();
@@ -51,11 +66,19 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
             }
             $arquivosAnexos = [];
             try {
-                $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND COALESCE(ajuste, '') <> 'restante' AND $naoFaturaPaga", array_merge($base, $ids)), 'id');
-                $arquivosAnexos = anexos_arquivos_de_lancamentos($alvo);
-                $fimSeries = series_fixas_fim($alvo);
-                $n = $alvo ? q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND COALESCE(ajuste, '') <> 'restante' AND $naoFaturaPaga", array_merge($base, $ids))->rowCount() : 0;
-                series_fixas_encerrar_se_cortadas($fimSeries); // sem isso as ocorrencias do fim da serie voltariam sozinhas
+                foreach (array_chunk($ids, 400) as $lote) {
+                    $marcas = implode(',', array_fill(0, count($lote), '?'));
+                    $alvo = array_column(q_all("SELECT id FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND COALESCE(ajuste, '') <> 'restante' AND $naoFaturaPaga", array_merge([$pid], $lote)), 'id');
+                    if (!$alvo) {
+                        continue;
+                    }
+                    if (function_exists('anexos_arquivos_de_lancamentos')) {
+                        $arquivosAnexos = array_merge($arquivosAnexos, anexos_arquivos_de_lancamentos($alvo));
+                    }
+                    $fimSeries = series_fixas_fim($alvo);
+                    $n += q("DELETE FROM lancamentos WHERE perfil_id = ? AND id IN ($marcas) AND fatura_id IS NULL AND COALESCE(ajuste, '') <> 'restante' AND $naoFaturaPaga", array_merge([$pid], $lote))->rowCount();
+                    series_fixas_encerrar_se_cortadas($fimSeries); // sem isso as ocorrencias do fim da serie voltariam sozinhas
+                }
                 if ($iniciou) {
                     $pdo->commit();
                 }
@@ -65,7 +88,9 @@ function lote_aplicar(array $ids, string $op, $valor = null): int
                 }
                 throw $t;
             }
-            anexos_apagar_arquivos_lista($arquivosAnexos);
+            if ($arquivosAnexos && function_exists('anexos_apagar_arquivos_lista')) {
+                anexos_apagar_arquivos_lista($arquivosAnexos);
+            }
             break;
         default:
             throw new InvalidArgumentException('Ação em lote inválida.');

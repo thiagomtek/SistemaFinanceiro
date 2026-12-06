@@ -296,8 +296,12 @@ criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Compra antiga', 'valo
 ok(cartao_tem_historico($cNovo), 'compra no passado: tem histórico (só inativar)');
 $aV = cartao_itens_a_vencer($cNovo);
 ok(in_array($lf[0], $aV['ids'], true), 'a compra futura está entre os itens a vencer');
+lanca_ex(function () use ($cNovo) { cartao_inativar($cNovo); }, 'inativar cartão com fatura aberta é recusado');
+foreach (faturas_do_cartao(q_one('SELECT * FROM cartoes WHERE id = ?', [$cNovo])) as $fCNovo) {
+    pagar_fatura($cNovo, $fCNovo['mes'], $itau, date('Y-m-d'));
+}
 $n = cartao_inativar($cNovo);
-ok($n >= 1 && q_val('SELECT COUNT(*) FROM lancamentos WHERE id = ?', [$lf[0]]) == 0, 'inativar exclui os itens a vencer (' . $n . ')');
+igual($n, 0, 'inativar com faturas pagas não exclui itens');
 igual(q_val('SELECT ativo FROM cartoes WHERE id = ?', [$cNovo]), 0, 'cartão inativado', 0);
 ok(q_val("SELECT COUNT(*) FROM lancamentos WHERE descricao = 'Compra antiga'") == 1, 'o histórico passado fica');
 
@@ -331,6 +335,22 @@ ok(strpos($fiSrc, 'anexos_arquivos_de_lancamentos') !== false && strpos($fiSrc, 
 $xlsxSrc72 = (string) file_get_contents(__DIR__ . '/../../sistema/servicos/XlsxReaderService.php');
 ok(strpos($xlsxSrc72, 'libxml_disable_entity_loader') !== false, 'XlsxReaderService desabilita entity loader ao ler XML em PHP 7.4');
 ok(strpos($xlsxSrc72, '$c->is->r') !== false, 'XlsxReaderService suporta celulas inlineStr rich-text (<is><r><t>)');
+
+echo "== Story 5.3 (E05-REQ-07): alinhamento de \$ocorr entre importar_analisar() e importar_aplicar()\n";
+$cImp53 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Imp53', 'corrente', 1000]);
+$cardImp53 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Card Imp53', $cImp53, 5000, 10, 20]);
+$loteImp53 = [
+    ['data' => '2027-06-01', 'descricao' => 'Cafe Repetido 53', 'valor' => 15.0, 'bruto' => -15.0, 'tipo' => 'despesa', 'conta' => 'Conta Imp53', 'destino' => '', 'categoria' => '', 'subcategoria' => '', 'tags' => '', 'efetivado' => 1, 'parcela' => ''],
+    ['data' => '2027-06-05', 'descricao' => 'Estorno Ignorado 53', 'valor' => 20.0, 'bruto' => 20.0, 'tipo' => 'receita', 'conta' => 'Conta Imp53', 'destino' => '', 'categoria' => '', 'subcategoria' => '', 'tags' => '', 'efetivado' => 1, 'parcela' => ''],
+    ['data' => '2027-06-10', 'descricao' => 'Compra Cartao 53', 'valor' => 80.0, 'bruto' => -80.0, 'tipo' => 'despesa', 'conta' => 'Conta Imp53', 'destino' => '', 'categoria' => '', 'subcategoria' => '', 'tags' => '', 'efetivado' => 1, 'parcela' => ''],
+    ['data' => '2027-06-10', 'descricao' => 'Compra Cartao 53', 'valor' => 80.0, 'bruto' => -80.0, 'tipo' => 'despesa', 'conta' => 'Conta Imp53', 'destino' => '', 'categoria' => '', 'subcategoria' => '', 'tags' => '', 'efetivado' => 1, 'parcela' => ''],
+];
+$resApp53 = importar_aplicar($loteImp53, [], [], 'lote53.csv', $cardImp53, true, [], '2027-06-03');
+$ana53 = importar_analisar($loteImp53);
+ok($resApp53['importados'] === 2 && $resApp53['anteriores'] === 1 && $resApp53['ignorados'] === 1, 'importar_aplicar processou com apartir_de, ignorado e cartao_forcado');
+ok($ana53['duplicados'] === 2, 'importar_analisar detecta exatamente os 2 hashes gerados por importar_aplicar (obtido ' . $ana53['duplicados'] . ')');
+$resApp53Re = importar_aplicar($loteImp53, [], [], 'lote53_re.csv', $cardImp53, true, [], '2027-06-03');
+ok($resApp53Re['importados'] === 0 && $resApp53Re['duplicados'] === 2, 'reimportar mesmo lote com filtros e cartao_forcado detecta 2 duplicados');
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

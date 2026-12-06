@@ -42,8 +42,7 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     $hoje = date('Y-m-d');
     $mesAtual = date('Y-m');
     $meses = max(1, min(60, $meses));
-    // as ocorrencias de series fixas sao gravadas ate o horizonte pedido (a projecao precisa delas como lancamentos pendentes)
-    recorrencias_estender($meses + 1);
+    $aporte_mensal = max(0.0, $aporte_mensal);
 
     $lista = [];
     for ($i = 0; $i < $meses; $i++) {
@@ -91,7 +90,7 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     foreach (q_all(
         "SELECT l.data, l.valor, l.sentido_invest FROM lancamentos l
            JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
-          WHERE l.perfil_id = ? AND l.efetivado = 0 AND l.tipo = 'transferencia' AND l.investimento_id IS NOT NULL AND l.data > ?",
+          WHERE l.perfil_id = ? AND l.efetivado = 0 AND l.tipo = 'transferencia' AND l.investimento_id IS NOT NULL AND l.data >= ?",
         [$pid, $hoje]
     ) as $l) {
         $m = $bucket(substr($l['data'], 0, 7));
@@ -152,7 +151,7 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
     foreach (q_all(
         "SELECT l.tipo, CASE WHEN l.fatura_id IS NULL THEN 0 ELSE 1 END AS fat, SUM(l.valor) AS t FROM lancamentos l
            JOIN contas c ON c.id = l.conta_id AND c.ativa = 1
-          WHERE l.perfil_id = ? AND l.efetivado = 1 AND l.cartao_id IS NULL AND l.tipo IN ('receita','despesa') AND l.data >= ? AND l.data < ? GROUP BY 1, 2",
+          WHERE l.perfil_id = ? AND l.efetivado = 1 AND l.cartao_id IS NULL AND l.tipo IN ('receita','despesa') AND l.data >= ? AND l.data < ? AND " . sql_sem_reajuste_saldo('l') . " GROUP BY 1, 2",
         [$pid, $mesAtual . '-01', add_meses($mesAtual . '-01', 1)]
     ) as $r) {
         $real[$r['tipo'] === 'receita' ? 'receitas' : ($r['fat'] ? 'faturas' : 'despesas')] += (float) $r['t'];
@@ -272,7 +271,8 @@ function projetar(int $meses = 12, bool $usar_media = true, float $aporte_mensal
         foreach ($coortes as $c => $v) {
             $valor = $v * pow($fatorMes, $k - $c);
             $ganho = $valor - $v;
-            $dias = 30 * ($k - $c);
+            $dataAporte = date('Y-m-t', strtotime($lista[$c] . '-01'));
+            $dias = max(0, (int) round((strtotime($fimMes) - strtotime($dataAporte)) / 86400));
             $imp = $ganho * (rf_iof_pct($dias) / 100 + (1 - rf_iof_pct($dias) / 100) * rf_aliquota_ir($dias) / 100);
             $aportesBruto += $valor;
             $aportesLiq += $valor - $imp;

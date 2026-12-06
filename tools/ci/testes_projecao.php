@@ -204,5 +204,42 @@ $sInvHoje71 = saldo_investimentos_por_dia([date('Y-m-d')])[date('Y-m-d')]['bruto
 $totInv71 = totais_investidos()['bruto'];
 ok(abs($sInvHoje71 - $totInv71) < 0.02, 'saldo_investimentos_por_dia(hoje) bate com totais_investidos() excluindo pendente atrasado');
 
+echo "== Story 3.2: limites de projetar(), sentido_invest=resgate, perfil vazio e isolamento perfil_id\n";
+// Limites (clamps) e cdi_proj explicito
+$pMin = projetar(0, false, -500.0, 5.0, -20.0);
+ok(count($pMin['serie']) === 1, 'projetar(0) aplica clamp minimo de 1 mes');
+igual($pMin['cdi_anual'], 5.0, 'cdi_proj explicito sobrescreve CDI anual');
+igual($pMin['pct_aporte'], 0.0, 'pct_aporte negativo sofre clamp para 0');
+igual($pMin['taxa_aporte'], 0.0, 'taxa_aporte com pct_aporte 0 e zero');
+ok($pMin['serie'][0]['aporte'] >= 0.0, 'aporte_mensal negativo sofre clamp para 0');
+
+$pMax = projetar(120, false, 0.0, 10.0, 1500.0);
+ok(count($pMax['serie']) === 60, 'projetar(120) aplica clamp maximo de 60 meses');
+igual($pMax['pct_aporte'], 1000.0, 'pct_aporte > 1000 sofre clamp para 1000');
+
+// Resgate futuro agendado (sentido_invest = 'resgate') entra em resgates e invest_mes, fora de resultado_mes
+$resgAgData = $dia(1, 15);
+q_insert(
+    "INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, investimento_id, sentido_invest) VALUES (?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'transferencia', 'Resgate agendado 32', 1200.0, $resgAgData, 0, $conta, $invR, 'resgate']
+);
+$pResg = projetar(3, false, 0.0, null, 0.0);
+igual($pResg['serie'][1]['resgates'], 1200.0, 'resgate futuro agendado entra em resgates do mes');
+igual($pResg['serie'][1]['invest_mes'], -8800.0, 'resgate futuro agendado soma positivo em invest_mes (-10000 aplicacao + 1200 resgate)');
+
+// Perfil vazio + isolamento perfil_id()
+$perfilOrigProj = perfil_id();
+$uidVazioProj = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES ('Proj Vazio', 'proj_vazio32@teste.local', 'x', 'usuario', 1)");
+$perfilVazioProj = criar_perfil($uidVazioProj, 'Proj Vazio', 'PF', null);
+$_SESSION['perfil_id'] = $perfilVazioProj;
+$pVazio = projetar(3, true, 0.0);
+igual($pVazio['saldo_atual'], 0.0, 'perfil vazio: saldo_atual zero (nao vaza perfil A)');
+igual($pVazio['investido_atual'], 0.0, 'perfil vazio: investido_atual zero (nao vaza perfil A)');
+igual($pVazio['media_despesas'], 0.0, 'perfil vazio: media_despesas zero');
+igual($pVazio['media_receitas'], 0.0, 'perfil vazio: media_receitas zero');
+ok($pVazio['investimentos'] === [] && $pVazio['alerta_negativo'] === null, 'perfil vazio: sem investimentos nem alerta negativo');
+ok(count($pVazio['serie']) === 3 && $pVazio['serie'][2]['patrimonio'] == 0.0, 'perfil vazio: serie zerada e isolada');
+$_SESSION['perfil_id'] = $perfilOrigProj;
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

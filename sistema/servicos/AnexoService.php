@@ -26,11 +26,11 @@ function anexar_arquivo(int $lancamento_id, array $f): int
     if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
         throw new InvalidArgumentException('Não foi possível receber o anexo.');
     }
+    if ((int) ($f['size'] ?? 0) <= 0) {
+        throw new InvalidArgumentException('O arquivo está vazio.');
+    }
     if ($f['size'] > ANEXO_MAX_BYTES) {
         throw new InvalidArgumentException('Anexo muito grande (limite de 5 MB).');
-    }
-    if ((int) q_val('SELECT COALESCE(SUM(tamanho), 0) FROM anexos WHERE perfil_id = ?', [perfil_id()]) + (int) $f['size'] > ANEXO_MAX_TOTAL_BYTES) {
-        throw new InvalidArgumentException('O limite de ' . (ANEXO_MAX_TOTAL_BYTES / 1048576) . ' MB de anexos foi atingido. Exclua anexos antigos.');
     }
     $ext = strtolower(pathinfo((string) $f['name'], PATHINFO_EXTENSION));
     if (!isset(ANEXO_TIPOS[$ext])) {
@@ -55,19 +55,40 @@ function anexar_arquivo(int $lancamento_id, array $f): int
     if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
         throw new RuntimeException('Não foi possível criar a pasta de anexos.');
     }
-    $arquivo = bin2hex(random_bytes(16)) . '.' . $ext;
-    $destino = $dir . '/' . $arquivo;
-    $ok = is_uploaded_file($f['tmp_name']) ? move_uploaded_file($f['tmp_name'], $destino) : (PHP_SAPI === 'cli' && copy($f['tmp_name'], $destino));
-    if (!$ok) {
-        throw new RuntimeException('Falha ao gravar o anexo.');
+    $pid = perfil_id();
+    $pdo = db();
+    $sqlForUpd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
     }
+    $destino = null;
     try {
-        return q_insert(
+        q_one('SELECT id FROM perfis WHERE id = ?' . $sqlForUpd, [$pid]);
+        if ((int) q_val('SELECT COALESCE(SUM(tamanho), 0) FROM anexos WHERE perfil_id = ?', [$pid]) + (int) $f['size'] > ANEXO_MAX_TOTAL_BYTES) {
+            throw new InvalidArgumentException('O limite de ' . (ANEXO_MAX_TOTAL_BYTES / 1048576) . ' MB de anexos foi atingido. Exclua anexos antigos.');
+        }
+        $arquivo = bin2hex(random_bytes(16)) . '.' . $ext;
+        $destino = $dir . '/' . $arquivo;
+        $ok = is_uploaded_file($f['tmp_name']) ? move_uploaded_file($f['tmp_name'], $destino) : (PHP_SAPI === 'cli' && copy($f['tmp_name'], $destino));
+        if (!$ok) {
+            throw new RuntimeException('Falha ao gravar o anexo.');
+        }
+        $id = q_insert(
             'INSERT INTO anexos (perfil_id, lancamento_id, nome, arquivo, mime, tamanho) VALUES (?,?,?,?,?,?)',
-            [perfil_id(), $lancamento_id, mb_substr(basename((string) $f['name']), 0, 160), $arquivo, ANEXO_TIPOS[$ext], (int) $f['size']]
+            [$pid, $lancamento_id, mb_substr(basename((string) $f['name']), 0, 160), $arquivo, ANEXO_TIPOS[$ext], (int) $f['size']]
         );
+        if ($iniciou) {
+            $pdo->commit();
+        }
+        return $id;
     } catch (Throwable $t) {
-        @unlink($destino);
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($destino !== null && is_file($destino)) {
+            @unlink($destino);
+        }
         throw $t;
     }
 }
@@ -99,7 +120,10 @@ function anexo_excluir(int $id): bool
         return false;
     }
     q('DELETE FROM anexos WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
-    @unlink(anexos_dir() . '/' . $a['arquivo']);
+    $arq = basename((string) $a['arquivo']);
+    if ($arq !== '' && $arq !== '.' && $arq !== '..') {
+        @unlink(anexos_dir() . '/' . $arq);
+    }
     return true;
 }
 
@@ -121,8 +145,9 @@ function anexos_arquivos_de_lancamentos(array $lancamentoIds): array
 function anexos_apagar_arquivos_lista(array $arquivos): void
 {
     foreach ($arquivos as $arq) {
-        if ($arq !== '') {
-            @unlink(anexos_dir() . '/' . $arq);
+        $base = basename((string) $arq);
+        if ($base !== '' && $base !== '.' && $base !== '..') {
+            @unlink(anexos_dir() . '/' . $base);
         }
     }
 }

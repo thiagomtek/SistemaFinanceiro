@@ -17,6 +17,7 @@ function validar_lancamento(array $d): array
     if ($desc === '') {
         throw new InvalidArgumentException('Informe a descrição.');
     }
+    $desc = mb_substr($desc, 0, 160);
     $valor = round(abs(parse_valor($d['valor'] ?? 0)), 2);
     if ($valor <= 0) {
         throw new InvalidArgumentException('Informe um valor maior que zero.');
@@ -73,14 +74,20 @@ function validar_lancamento(array $d): array
         throw new InvalidArgumentException('A categoria escolhida é de ' . $tipoCat . ' e o lançamento é de ' . $tipo . '.');
     }
 
-    $faturaManual = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) ($d['fatura_mes'] ?? '')) ? (string) $d['fatura_mes'] : null;
+    $faturaBruta = trim((string) ($d['fatura_mes'] ?? ''));
+    if ($faturaBruta !== '' && !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $faturaBruta)) {
+        throw new InvalidArgumentException('Mês de fatura inválido.');
+    }
+    $faturaManual = $faturaBruta !== '' ? $faturaBruta : null;
+    $obs = mb_substr(trim((string) ($d['observacao'] ?? '')), 0, 255);
+    $tags = mb_substr(trim((string) ($d['tags'] ?? '')), 0, 255);
 
     return [
         'fatura_mes' => $cartaoRow ? $faturaManual : null,
         'tipo' => $tipo, 'descricao' => $desc, 'valor' => $valor, 'data' => $data, 'conta_id' => $conta,
         'conta_destino_id' => $destino, 'cartao_id' => $cartao, 'cartao' => $cartaoRow, 'categoria_id' => $cat,
-        'observacao' => mb_substr(trim((string) ($d['observacao'] ?? '')), 0, 255) ?: null,
-        'tags' => trim((string) ($d['tags'] ?? '')) ?: null, 'efetivado' => !empty($d['efetivado']) && !$cartao ? 1 : 0,
+        'observacao' => $obs !== '' ? $obs : null,
+        'tags' => $tags !== '' ? $tags : null, 'efetivado' => !empty($d['efetivado']) && !$cartao ? 1 : 0,
     ];
 }
 
@@ -101,6 +108,9 @@ function criar_lancamento_ids(array $d): array
     $periodo = in_array($periodo, ['dia', 'semana', 'mes', 'ano'], true) ? $periodo : 'mes';
     $ids = [];
     $rep = (string) ($d['repeticao'] ?? 'unico');
+    if (!in_array($rep, ['unico', 'fixa', 'parcelado'], true)) {
+        throw new InvalidArgumentException('Tipo de repetição inválido.');
+    }
     $qtd = max(1, min(480, (int) ($d['qtd'] ?? 1)));
     if ($rep === 'unico') {
         $qtd = 1;
@@ -163,7 +173,8 @@ function criar_lancamento_ids(array $d): array
             }
             $descI = $desc;
             if ($rep === 'parcelado' && $qtd > 1 && !preg_match('/\(\d+\/\d+\)\s*$/', $desc)) {
-                $descI = sprintf('%s (%d/%d)', $desc, $i + 1, $qtd);
+                $sufixo = sprintf(' (%d/%d)', $i + 1, $qtd);
+                $descI = mb_substr($desc, 0, 160 - mb_strlen($sufixo)) . $sufixo;
             }
             $ids[] = q_insert(
                 'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, conta_destino_id, cartao_id,
@@ -219,70 +230,99 @@ function recorrencias_gerar(int $meses): int
 {
     $pid = perfil_id();
     $limite = add_meses(date('Y-m-d'), max(1, $meses));
-    $criadas = 0;
-    foreach (q_all(
+    $grupos = q_all(
         "SELECT grupo_id, MIN(data) AS ini, MAX(data) AS fim FROM lancamentos WHERE perfil_id = ? AND recorrencia = 'fixa' AND grupo_id IS NOT NULL
          GROUP BY grupo_id HAVING MAX(data) < ?",
         [$pid, $limite]
-    ) as $g) {
-        $ult = q_one('SELECT * FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? ORDER BY data DESC, id DESC LIMIT 1', [$pid, $g['grupo_id']]);
-        if (!$ult) {
-            continue;
-        }
-        $periodo = in_array($ult['periodo'], ['dia', 'semana', 'mes', 'ano'], true) ? $ult['periodo'] : 'mes';
-        $cartao = null;
-        if (!empty($ult['cartao_id'])) {
-            $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ? AND ativo = 1', [$ult['cartao_id'], $pid]);
-            if (!$cartao) {
+    );
+    if (!$grupos) {
+        return 0;
+    }
+    $totalAtual = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ?', [$pid]);
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    $criadas = 0;
+    try {
+        foreach ($grupos as $g) {
+            $ult = q_one('SELECT * FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? ORDER BY data DESC, id DESC LIMIT 1', [$pid, $g['grupo_id']]);
+            if (!$ult) {
                 continue;
             }
-        }
-        if (!empty($ult['conta_id']) && !q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$ult['conta_id'], $pid])) {
-            continue;
-        }
-        if (!empty($ult['conta_destino_id']) && !q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$ult['conta_destino_id'], $pid])) {
-            continue;
-        }
-        $faturaBaseRec = null;
-        if ($cartao && ($periodo === 'mes' || $periodo === 'ano')) {
-            $primFat = q_val('SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? ORDER BY data ASC, id ASC LIMIT 1', [$pid, $g['grupo_id']]);
-            $faturaBaseRec = $primFat ? (string) $primFat : fatura_mes_da_compra($cartao, $g['ini']);
-        }
-        // datas ancoradas na primeira ocorrencia (31/01 -> 28/02 -> 31/03, sem "escorregar")
-        $k = 0;
-        while ($k < 5000 && add_periodo($g['ini'], $k, $periodo) <= $g['fim']) {
-            $k++;
-        }
-        $n = 0;
-        while ($n < RECORRENCIA_MAX_POR_SERIE) {
-            $idxRec = $k++;
-            $dt = add_periodo($g['ini'], $idxRec, $periodo);
-            if ($dt > $limite) {
-                break;
-            }
-            $faturaMes = null;
-            if ($cartao) {
-                if ($periodo === 'mes') {
-                    $faturaMes = substr(add_meses($faturaBaseRec . '-01', $idxRec), 0, 7);
-                } elseif ($periodo === 'ano') {
-                    $faturaMes = substr(add_meses($faturaBaseRec . '-01', $idxRec * 12), 0, 7);
-                } else {
-                    $faturaMes = fatura_mes_da_compra($cartao, $dt);
+            $periodo = in_array($ult['periodo'], ['dia', 'semana', 'mes', 'ano'], true) ? $ult['periodo'] : 'mes';
+            $cartao = null;
+            if (!empty($ult['cartao_id'])) {
+                $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ? AND ativo = 1', [$ult['cartao_id'], $pid]);
+                if (!$cartao) {
+                    continue;
                 }
             }
-            if ($cartao && $faturaMes !== null && fatura_esta_paga((int) $ult['cartao_id'], $faturaMes)) {
-                $n++;
+            if (!empty($ult['conta_id']) && !q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$ult['conta_id'], $pid])) {
                 continue;
             }
-            q_insert(
-                'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, conta_destino_id, cartao_id, fatura_mes,
-                    categoria_id, tags, grupo_id, recorrencia, periodo, observacao) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                [$pid, $ult['tipo'], $ult['descricao'], $ult['valor'], $dt, 0, $ult['conta_id'], $ult['conta_destino_id'], $ult['cartao_id'],
-                    $faturaMes, $ult['categoria_id'], $ult['tags'], $g['grupo_id'], 'fixa', $periodo, $ult['observacao']]
-            );
-            $n++;
-            $criadas++;
+            if (!empty($ult['conta_destino_id']) && !q_val('SELECT id FROM contas WHERE id = ? AND perfil_id = ? AND ativa = 1', [$ult['conta_destino_id'], $pid])) {
+                continue;
+            }
+            $faturaBaseRec = null;
+            if ($cartao && ($periodo === 'mes' || $periodo === 'ano')) {
+                $primFat = q_val('SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? ORDER BY data ASC, id ASC LIMIT 1', [$pid, $g['grupo_id']]);
+                $faturaBaseRec = $primFat ? (string) $primFat : fatura_mes_da_compra($cartao, $g['ini']);
+            }
+            // datas ancoradas na primeira ocorrencia (31/01 -> 28/02 -> 31/03, sem "escorregar")
+            if ($periodo === 'dia') {
+                $k = $g['fim'] >= $g['ini']
+                    ? max(0, (int) (new DateTimeImmutable($g['ini']))->diff(new DateTimeImmutable($g['fim']))->days + 1)
+                    : 0;
+            } else {
+                $k = 0;
+                while (add_periodo($g['ini'], $k, $periodo) <= $g['fim']) {
+                    $k++;
+                }
+            }
+            $n = 0;
+            while ($n < RECORRENCIA_MAX_POR_SERIE) {
+                $idxRec = $k++;
+                $dt = add_periodo($g['ini'], $idxRec, $periodo);
+                if ($dt > $limite) {
+                    break;
+                }
+                $faturaMes = null;
+                if ($cartao) {
+                    if ($periodo === 'mes') {
+                        $faturaMes = substr(add_meses($faturaBaseRec . '-01', $idxRec), 0, 7);
+                    } elseif ($periodo === 'ano') {
+                        $faturaMes = substr(add_meses($faturaBaseRec . '-01', $idxRec * 12), 0, 7);
+                    } else {
+                        $faturaMes = fatura_mes_da_compra($cartao, $dt);
+                    }
+                }
+                if ($cartao && $faturaMes !== null && fatura_esta_paga((int) $ult['cartao_id'], $faturaMes)) {
+                    $n++;
+                    continue;
+                }
+                if ($totalAtual + $criadas + 1 > LANCAMENTOS_MAX_POR_PERFIL) {
+                    throw new InvalidArgumentException('Limite de ' . number_format(LANCAMENTOS_MAX_POR_PERFIL, 0, ',', '.') . ' lançamentos atingido. Exclua lançamentos antigos para criar novos.');
+                }
+                q_insert(
+                    'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, conta_destino_id, cartao_id, fatura_mes,
+                        categoria_id, tags, grupo_id, recorrencia, periodo, observacao) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    [$pid, $ult['tipo'], $ult['descricao'], $ult['valor'], $dt, 0, $ult['conta_id'], $ult['conta_destino_id'], $ult['cartao_id'],
+                        $faturaMes, $ult['categoria_id'], $ult['tags'], $g['grupo_id'], 'fixa', $periodo, $ult['observacao']]
+                );
+                $n++;
+                $criadas++;
+            }
         }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
     return $criadas;
 }
@@ -300,6 +340,9 @@ function atualizar_lancamento(int $id, array $d): void
     if ($atual['ajuste'] === 'restante') {
         throw new InvalidArgumentException('Este lançamento é um saldo restante de fatura. Reabra a fatura de origem para alterá-lo.');
     }
+    if ($atual['ajuste'] === 'fatura') {
+        throw new InvalidArgumentException('Este lançamento é um reajuste de fatura. Ajuste-o pela tela da fatura.');
+    }
     if ($atual['investimento_id']) {
         throw new InvalidArgumentException('Esta transferência é uma aplicação/resgate de investimento. Exclua-a e refaça pela tela de Investimentos.');
     }
@@ -307,8 +350,8 @@ function atualizar_lancamento(int $id, array $d): void
         throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a para alterar seus itens.');
     }
     $v = validar_lancamento($d);
-    if ($atual['ajuste'] === 'saldo' && ((int) $v['conta_id'] !== (int) $atual['conta_id'] || $v['cartao_id'] !== null || (int) $v['efetivado'] !== 1)) {
-        throw new InvalidArgumentException('Reajuste de saldo não pode mudar de conta nem ficar pendente.');
+    if ($atual['ajuste'] === 'saldo' && ($v['tipo'] !== $atual['tipo'] || (int) $v['conta_id'] !== (int) $atual['conta_id'] || $v['cartao_id'] !== null || (int) $v['efetivado'] !== 1)) {
+        throw new InvalidArgumentException('Reajuste de saldo não pode mudar de tipo, de conta nem ficar pendente.');
     }
     $faturaNova = $v['cartao'] ? ($v['fatura_mes'] ?: fatura_mes_da_compra($v['cartao'], $v['data'])) : null;
     if ($v['cartao'] && $faturaNova !== null && fatura_esta_paga((int) $v['cartao_id'], $faturaNova)) {
@@ -372,7 +415,7 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
                 $par = [$pid, $l['grupo_id'], $id, $l['data']];
             }
             $idsDel = array_column(q_all("SELECT id FROM lancamentos WHERE $where", $par), 'id');
-            $arquivosAnexos = anexos_arquivos_de_lancamentos($idsDel);
+            $arquivosAnexos = function_exists('anexos_arquivos_de_lancamentos') ? anexos_arquivos_de_lancamentos($idsDel) : [];
             $n = q("DELETE FROM lancamentos WHERE $where", $par)->rowCount();
             if ($l['recorrencia'] === 'fixa' && in_array($escopo, ['futuras', 'todas'], true)) {
                 // a serie terminou aqui: o que sobrou (passado/confirmado ou fatura paga) nao deve ser estendido de novo
@@ -381,17 +424,21 @@ function excluir_lancamento(int $id, $escopo = 'um'): int
             if ($iniciou) {
                 $pdo->commit();
             }
-            anexos_apagar_arquivos_lista($arquivosAnexos);
+            if ($arquivosAnexos && function_exists('anexos_apagar_arquivos_lista')) {
+                anexos_apagar_arquivos_lista($arquivosAnexos);
+            }
             return $n;
         }
         $fimSeries = series_fixas_fim([$id]);
-        $arquivosAnexos = anexos_arquivos_de_lancamentos([$id]);
+        $arquivosAnexos = function_exists('anexos_arquivos_de_lancamentos') ? anexos_arquivos_de_lancamentos([$id]) : [];
         $n = q('DELETE FROM lancamentos WHERE id = ? AND perfil_id = ?', [$id, $pid])->rowCount();
         series_fixas_encerrar_se_cortadas($fimSeries);
         if ($iniciou) {
             $pdo->commit();
         }
-        anexos_apagar_arquivos_lista($arquivosAnexos);
+        if ($arquivosAnexos && function_exists('anexos_apagar_arquivos_lista')) {
+            anexos_apagar_arquivos_lista($arquivosAnexos);
+        }
         return $n;
     } catch (Throwable $t) {
         if ($iniciou && $pdo->inTransaction()) {

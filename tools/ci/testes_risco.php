@@ -101,5 +101,64 @@ q('UPDATE investimentos SET ativo = 0 WHERE id = ?', [$cdb]);
 $e2 = risco_exposicao();
 ok(!in_array('cdi', array_column($e2['por_indexador'], 'chave'), true), 'investimento inativo sai da exposição');
 
+echo "== Story 5.3 (E05-REQ-08): risco_snapshot_todos em CLI sem \$_SESSION e restauracao em finally\n";
+q('UPDATE usuarios SET ultimo_acesso = ? WHERE id = ?', [date('Y-m-d H:i:s'), $_SESSION['usuario_id']]);
+$sessAntesRisco = $_SESSION;
+unset($_SESSION);
+$snapsCli = risco_snapshot_todos();
+ok(is_array($snapsCli) && count($snapsCli) >= 1 && empty($_SESSION), 'risco_snapshot_todos executa com $_SESSION indefinido sem vazar sessao');
+$_SESSION = ['usuario_id' => 999999, 'perfil_id' => 999999];
+risco_snapshot_todos();
+ok($_SESSION === ['usuario_id' => 999999, 'perfil_id' => 999999], 'risco_snapshot_todos restaura $_SESSION original em finally');
+$_SESSION = $sessAntesRisco;
+
+echo "== Story 3.2: RiscoService bordas, clamp CDI, poupanca/instituicao vazia e isolamento perfil_id\n";
+// risco_selic_resumo e clamp cdi <= 4.0
+$resSelic32 = risco_selic_resumo(6, false, 0.0, 2.0, 100.0);
+ok(isset($resSelic32['base'], $resSelic32['cenarios'], $resSelic32['sensibilidade_pp'], $resSelic32['exposicao']), 'risco_selic_resumo combina cenarios e exposicao');
+igual($resSelic32['cenarios'][0]['cdi'], 0.1, 'risco_cenarios_selic com cdi_base <= 4.0 aplica clamp minimo de 0.1');
+
+// risco_sugestoes_resumo retorna sinais por classe e faz fallback [] em caso de erro
+$sugResumo32 = risco_sugestoes_resumo();
+ok(is_array($sugResumo32) && isset($sugResumo32['pos']), 'risco_sugestoes_resumo retorna mapa classe => sinal');
+$sessGuard32 = $_SESSION;
+try {
+    $_SESSION = [];
+    ok(risco_sugestoes_resumo() === [], 'risco_sugestoes_resumo retorna [] em fallback quando alocacao_sugestoes falha');
+} finally {
+    $_SESSION = $sessGuard32;
+}
+
+// risco_exposicao com poupanca e instituicao vazia
+$poup32 = $novoInv('Poupança Sem Banco', 'renda_fixa', '', 'poupanca', 100, 0);
+rf_aplicar(0, $poup32, 5000, $antigo, true);
+$expPoup32 = risco_exposicao();
+ok(in_array('poupanca', array_column($expPoup32['por_indexador'], 'chave'), true), 'risco_exposicao inclui poupanca em por_indexador');
+ok(in_array('Sem instituição', array_column($expPoup32['por_instituicao'], 'instituicao'), true), 'risco_exposicao agrupa instituicao vazia como Sem instituição');
+
+// risco_dolarizacao com indicadores nulos
+$dolNulo = risco_dolarizacao(
+    ['dolar' => ['valor' => null], 'focus' => ['cambio_ano' => null], 'dolar_var_12m' => null, 'juro_real_esperado' => null, 'juro_real_12m' => null],
+    15.0,
+    null
+);
+ok($dolNulo['sinal'] === 'manter' && $dolNulo['pontos'] === 0 && $dolNulo['fatores'] === [], 'risco_dolarizacao com indicadores nulos e 15% USD retorna manter sem warnings');
+
+// Carteira vazia (totInv == 0) e isolamento perfil_id()
+$perfilOrigRisco = perfil_id();
+$uidVazioRisco = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES ('Risco Vazio', 'risco_vazio32@teste.local', 'x', 'usuario', 1)");
+$perfilVazioRisco = criar_perfil($uidVazioRisco, 'Risco Vazio', 'PF', null);
+$_SESSION['perfil_id'] = $perfilVazioRisco;
+
+$expVazia = risco_exposicao();
+igual($expVazia['total_investido'], 0.0, 'risco_exposicao isolado por perfil_id (carteira vazia = 0)');
+$rcVazio = risco_consolidar();
+$dimVazia = array_column($rcVazio['dimensoes'], null, 'chave');
+ok($dimVazia['juros']['nivel'] === null && $dimVazia['inflacao']['nivel'] === null && $dimVazia['concentracao']['nivel'] === null, 'risco_consolidar com carteira vazia deixa juros/inflacao/concentracao com nivel null');
+ok(risco_historico() === [], 'risco_historico isolado por perfil_id (perfil B nao ve snapshots do perfil A)');
+$cenVazio = risco_cenarios_selic(6, false);
+igual($cenVazio['base']['patrimonio_hoje'], 0.0, 'risco_cenarios_selic isolado por perfil_id');
+$_SESSION['perfil_id'] = $perfilOrigRisco;
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

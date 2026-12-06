@@ -30,7 +30,10 @@ const CADASTRO_LIMITES = ['contas' => 50, 'cartoes' => 40, 'categorias' => 300, 
 /** @throws InvalidArgumentException quando o perfil ja tem o maximo de itens da tabela */
 function limite_entidade_exigir(string $tabela, string $rotulo): void
 {
-    $max = CADASTRO_LIMITES[$tabela] ?? 0;
+    if (!array_key_exists($tabela, CADASTRO_LIMITES)) {
+        throw new InvalidArgumentException('Entidade inválida.');
+    }
+    $max = CADASTRO_LIMITES[$tabela];
     if ($max > 0 && (int) q_val("SELECT COUNT(*) FROM $tabela WHERE perfil_id = ?", [perfil_id()]) >= $max) {
         throw new InvalidArgumentException('Limite de ' . $max . ' ' . $rotulo . ' atingido. Exclua ou inative algum antes de criar outro.');
     }
@@ -98,7 +101,7 @@ function saldos_por_conta(): array
     }
     aplicar_efeito_contas($saldos, q_all(
         'SELECT tipo, conta_id, conta_destino_id, sentido_invest, SUM(valor) AS total FROM lancamentos
-         WHERE perfil_id = ? AND efetivado = 1 AND conta_id IS NOT NULL GROUP BY tipo, conta_id, conta_destino_id, sentido_invest',
+         WHERE perfil_id = ? AND efetivado = 1 AND cartao_id IS NULL AND conta_id IS NOT NULL GROUP BY tipo, conta_id, conta_destino_id, sentido_invest',
         [$pid]
     ));
     foreach ($saldos as $id => $s) {
@@ -179,12 +182,27 @@ const CATEGORIAS_SISTEMA = [
 /** Garante as categorias de sistema do perfil (nao editaveis). Usadas pelos reajustes de saldo e de fatura. */
 function garantir_categorias_sistema(int $pid): void
 {
+    $existentes = [];
+    foreach (q_all(
+        "SELECT id, nome, tipo, sistema FROM categorias WHERE perfil_id = ? AND pai_id IS NULL AND nome IN ('Reajuste', 'Reajuste de fatura')",
+        [$pid]
+    ) as $row) {
+        $existentes[$row['tipo'] . '|' . $row['nome']] = $row;
+    }
     foreach (CATEGORIAS_SISTEMA as list($nome, $tipo, $cor)) {
-        $id = q_val('SELECT id FROM categorias WHERE perfil_id = ? AND tipo = ? AND nome = ? AND pai_id IS NULL', [$pid, $tipo, $nome]);
-        if ($id) {
-            q('UPDATE categorias SET sistema = 1 WHERE id = ? AND sistema = 0', [$id]);
-        } else {
+        $chave = $tipo . '|' . $nome;
+        if (isset($existentes[$chave])) {
+            if ((int) $existentes[$chave]['sistema'] === 0) {
+                q('UPDATE categorias SET sistema = 1 WHERE id = ? AND sistema = 0', [(int) $existentes[$chave]['id']]);
+            }
+            continue;
+        }
+        try {
             q_insert('INSERT INTO categorias (perfil_id, nome, tipo, cor, sistema) VALUES (?,?,?,?,1)', [$pid, $nome, $tipo, $cor]);
+        } catch (PDOException $ex) {
+            if ((string) $ex->getCode() !== '23000') {
+                throw $ex;
+            }
         }
     }
 }

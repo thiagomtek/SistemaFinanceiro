@@ -42,6 +42,11 @@ function fatura_pdf_desproteger(string $pdf, string $senha, array &$temporarios)
     }
     $arqSenha = tempnam(sys_get_temp_dir(), 'fps');
     $saida = tempnam(sys_get_temp_dir(), 'fpo');
+    if ($arqSenha === false || $saida === false) {
+        if (is_string($arqSenha) && is_file($arqSenha)) { @unlink($arqSenha); }
+        if (is_string($saida) && is_file($saida)) { @unlink($saida); }
+        throw new RuntimeException('Não foi possível criar arquivo temporário.');
+    }
     chmod($arqSenha, 0600);
     chmod($saida, 0600);
     $temporarios[] = $saida;
@@ -129,9 +134,13 @@ function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria,
         'contents' => [['role' => 'user', 'parts' => $partes]],
         'generationConfig' => ['temperature' => 0, 'responseMimeType' => 'application/json', 'responseSchema' => $esquema],
     ], JSON_UNESCAPED_UNICODE);
+    if ($corpo === false) {
+        throw new RuntimeException('Não foi possível serializar a requisição para a IA.');
+    }
 
     $ultimoErro = 'sem resposta';
     $tentativas = [];
+    $retriesRestantes = 2;
     foreach (FATURA_PDF_MODELOS as $modelo) {
         for ($tentativa = 0; $tentativa < 2; $tentativa++) {
             // a chave vai no cabecalho (na URL ela apareceria em logs de proxy e mensagens de erro)
@@ -144,10 +153,11 @@ function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria,
             $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $erroCurl = curl_error($ch);
             curl_close($ch);
-            if (!in_array($http, [429, 500, 503], true) || $tentativa === 1) {
+            if (!in_array($http, [429, 500, 503], true) || $tentativa === 1 || $retriesRestantes <= 0) {
                 break;
             }
-            sleep(5); // alta demanda temporaria: tenta de novo o mesmo modelo antes de cair para outro
+            $retriesRestantes--;
+            sleep(2); // alta demanda temporaria: tenta de novo o mesmo modelo antes de cair para outro
         }
         if ($resp === false) {
             $ultimoErro = 'falha de rede: ' . $erroCurl;
@@ -178,6 +188,13 @@ function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria,
 function fatura_pdf_chamar_ia(string $pdfPath, array $categorias): array
 {
     fatura_pdf_chave_ia_ou_mock();
+    $tam = @filesize($pdfPath);
+    if ($tam === false || $tam <= 0) {
+        throw new InvalidArgumentException('O arquivo enviado não é um PDF válido.');
+    }
+    if ($tam > 20 * 1024 * 1024) {
+        throw new InvalidArgumentException('O PDF é grande demais para leitura com IA (limite de 20 MB).');
+    }
     $conteudo = (string) file_get_contents($pdfPath);
     if ($conteudo === '' || strncmp($conteudo, '%PDF', 4) !== 0) {
         throw new InvalidArgumentException('O arquivo enviado não é um PDF válido.');
@@ -209,7 +226,11 @@ function fatura_pdf_normalizar(array $d): array
     }
     $avisos = [];
     $linhas = [];
-    foreach (array_slice((array) $d['lancamentos'], 0, 600) as $i => $x) {
+    $brutos = (array) $d['lancamentos'];
+    if (count($brutos) > 600) {
+        $avisos[] = 'A fatura possui mais de 600 itens; apenas os primeiros 600 foram considerados.';
+    }
+    foreach (array_slice($brutos, 0, 600) as $i => $x) {
         $data = parse_data($x['data'] ?? '');
         $valor = round((float) ($x['valor'] ?? 0), 2);
         $desc = trim((string) ($x['descricao'] ?? ''));

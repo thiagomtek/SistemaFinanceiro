@@ -168,5 +168,43 @@ cartao_atualizar($ccParc71, 'Card Parc 71', 5000, 29, 5, null);
 $mesesParc71 = array_column(q_all("SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? ORDER BY parcela_num", [perfil_id(), $ccParc71]), 'fatura_mes');
 ok(count(array_unique($mesesParc71)) === 3, 'cartao_atualizar preserva 3 faturas distintas ao mudar fechamento de 28 para 29 em parcelas dia 31');
 
+echo "== Story 5.2 (E05-REQ-03/06): protecao de ajuste=saldo/fatura e filtros do DashboardService\n";
+$bloqSaldoTipo = false;
+try {
+    atualizar_lancamento($idAjSaldo71, ['tipo' => 'transferencia', 'descricao' => 'Aj', 'valor' => '10', 'data' => date('Y-m-d'), 'efetivado' => 1, 'conta_id' => $ct71, 'conta_destino_id' => $ct71b]);
+} catch (InvalidArgumentException $e) {
+    $bloqSaldoTipo = true;
+}
+ok($bloqSaldoTipo, 'atualizar_lancamento bloqueia alteracao de tipo em ajuste=saldo');
+
+ajustar_fatura($cc71, '2027-02', 50);
+$idAjFat52 = (int) q_val("SELECT id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'fatura' ORDER BY id DESC LIMIT 1", [perfil_id(), $cc71]);
+$bloqEditFat = false;
+try {
+    atualizar_lancamento($idAjFat52, ['tipo' => 'despesa', 'descricao' => 'Aj Fat', 'valor' => '60', 'data' => '2027-02-01', 'cartao_id' => $cc71, 'fatura_mes' => '2027-02']);
+} catch (InvalidArgumentException $e) {
+    $bloqEditFat = true;
+}
+ok($bloqEditFat, 'atualizar_lancamento bloqueia edicao direta de ajuste=fatura');
+
+// DashboardService exclui ajuste=saldo e importacoes tipo=historico, e trata $ym invalido
+$ymDash52 = '2028-04';
+$ctDash52 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Dash 52', 'corrente', 0]);
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Gasto Real 52', 'valor' => '120', 'data' => $ymDash52 . '-10', 'efetivado' => 1, 'conta_id' => $ctDash52]);
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, ajuste) VALUES (?,?,?,?,?,?,?,?)", [perfil_id(), 'despesa', 'Reajuste 52', 500, $ymDash52 . '-11', 1, $ctDash52, 'saldo']);
+$impHist52 = q_insert("INSERT INTO importacoes (perfil_id, arquivo, tipo, qtd_importados) VALUES (?,?,?,?)", [perfil_id(), 'hist.xlsx', 'historico', 1]);
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, importacao_id) VALUES (?,?,?,?,?,?,?,?)", [perfil_id(), 'despesa', 'Historico 52', 800, $ymDash52 . '-12', 1, $ctDash52, $impHist52]);
+
+$resDash52 = resumo_mes($ymDash52);
+igual($resDash52['desp'], 120.0, 'resumo_mes exclui ajuste=saldo e importacao historico');
+$catDash52 = despesas_por_categoria($ymDash52);
+$totCat52 = array_sum(array_map('floatval', array_column($catDash52, 'total')));
+igual($totCat52, 120.0, 'despesas_por_categoria exclui ajuste=saldo e importacao historico');
+$rdMeses52 = receitas_despesas_meses(0, 0, $ymDash52);
+igual($rdMeses52[$ymDash52]['desp'], 120.0, 'receitas_despesas_meses exclui ajuste=saldo e importacao historico');
+$resInv52 = resumo_mes('2028-13');
+ok($resInv52['rec'] === 0.0 && $resInv52['desp'] === 0.0, 'resumo_mes com $ym invalido retorna zeros sem warning');
+ok(despesas_por_categoria('invalido') === [], 'despesas_por_categoria com $ym invalido retorna array vazio');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

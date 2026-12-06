@@ -155,13 +155,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Importação cancelada.', 'info');
         } elseif ($acao === 'remover') {
             $dados = extrato_sessao();
-            $idx = (int) ($_POST['arquivo'] ?? -1);
+            $arqRaw = trim((string) ($_POST['arquivo'] ?? ''));
+            $idx = ctype_digit($arqRaw) ? (int) $arqRaw : -1;
             if ($dados && isset($dados['arquivos'][$idx])) {
                 array_splice($dados['arquivos'], $idx, 1);
                 $dest = array_values($dados['destinos'] ?? []);
                 array_splice($dest, $idx, 1);
                 $dados['destinos'] = $dest;
                 $dados['over'] = [];
+                $dados['pos'] = [];
                 $dados['sel'] = $dados['vistos'] = [];
                 if ($dados['arquivos']) {
                     extrato_sessao_gravar($dados);
@@ -233,8 +235,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($msgFinal, $nErros ? 'warning' : 'success');
             redirect('lancamentos.php');
         }
-    } catch (InvalidArgumentException | RuntimeException $e) {
-        flash($e->getMessage(), 'danger');
+    } catch (InvalidArgumentException | RuntimeException | PDOException $e) {
+        flash($e instanceof PDOException ? 'Não foi possível concluir a importação no banco de dados.' : $e->getMessage(), 'danger');
         redirect('importar_extrato.php' . (extrato_sessao() ? '?etapa=revisar' : ''));
     }
     redirect('importar_extrato.php');
@@ -449,7 +451,8 @@ if (!$sessao):
     chks.forEach(function (c) { if (c.checked) { n++; soma += parseFloat(c.dataset.valor); } });
     var r = document.getElementById('resumo-sel'); if (r) { r.textContent = n + ' item(ns) selecionado(s) · saldo ' + brlTxt(soma); }
     var ns = document.getElementById('n-sel'); if (ns) { ns.textContent = '(' + n + ')'; }
-    var st = document.getElementById('sel-todos'); if (st) { st.checked = n > 0 && n === chks.length; }
+    var habilitados = chks.filter(function (c) { return !c.disabled; });
+    var st = document.getElementById('sel-todos'); if (st) { st.checked = habilitados.length > 0 && n === habilitados.length; }
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-sel]');

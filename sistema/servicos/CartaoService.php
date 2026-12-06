@@ -16,6 +16,9 @@ function fatura_mes_da_compra(array $cartao, string $data): string
 
 function fatura_vencimento(array $cartao, string $ym): string
 {
+    if (mes_valido($ym, '') === '') {
+        throw new InvalidArgumentException('Competência de fatura inválida.');
+    }
     $ultimo = (int) date('t', strtotime($ym . '-01'));
     return sprintf('%s-%02d', $ym, min((int) $cartao['dia_vencimento'], $ultimo));
 }
@@ -23,6 +26,9 @@ function fatura_vencimento(array $cartao, string $ym): string
 /** Data de fechamento da fatura que vence em $ym (YYYY-MM). */
 function fatura_fechamento(array $cartao, string $ym): string
 {
+    if (mes_valido($ym, '') === '') {
+        throw new InvalidArgumentException('Competência de fatura inválida.');
+    }
     $fech = (int) $cartao['dia_fechamento'];
     $mesFech = (int) $cartao['dia_vencimento'] > $fech ? $ym : substr(add_meses($ym . '-01', -1), 0, 7);
     $ultimo = (int) date('t', strtotime($mesFech . '-01'));
@@ -123,7 +129,7 @@ function limite_utilizado(array $cartao): float
  * proxima fatura como "Saldo restante" (sem juros calculados: o banco cobra os encargos na proxima fatura; ajuste-a se precisar).
  * Valor maior que o total e recusado.
  */
-function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $valor = null): void
+function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $valor = null): int
 {
     $pid = perfil_id();
     $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartao_id, $pid]);
@@ -164,7 +170,7 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
             }
         }
         $fid = q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartao_id, $ym, $pago, $dataNorm, $conta_id]);
-        q_insert(
+        $lancId = q_insert(
             'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, fatura_id) VALUES (?,?,?,?,?,?,?,?)',
             [$pid, 'despesa', 'Fatura ' . $cartao['nome'] . ' ' . mes_label($ym) . ($restante > 0.004 ? ' (pagamento parcial)' : ''), $pago, $dataNorm, 1, $conta_id, $fid]
         );
@@ -177,6 +183,7 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
         if ($iniciou) {
             $pdo->commit();
         }
+        return (int) $lancId;
     } catch (PDOException $e) {
         if ($iniciou && $pdo->inTransaction()) {
             $pdo->rollBack();
@@ -294,6 +301,13 @@ function cartao_itens_a_vencer(int $cartaoId): array
 /** Atualiza cadastro do cartao; reclassifica compras abertas apenas se fechamento/vencimento mudarem, nunca movendo para fatura paga. */
 function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $venc, ?int $conta): bool
 {
+    if ($fech < 1 || $fech > 31 || $venc < 1 || $venc > 31) {
+        throw new InvalidArgumentException('Dias de fechamento e vencimento devem estar entre 1 e 31.');
+    }
+    if ($conta !== null && $conta > 0 && !pertence_ao_perfil('contas', $conta)) {
+        throw new InvalidArgumentException('Conta de pagamento inválida.');
+    }
+    $conta = ($conta !== null && $conta > 0) ? $conta : null;
     $pid = perfil_id();
     $antes = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$id, $pid]);
     if (!$antes) {
@@ -343,15 +357,41 @@ function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $
                 if ($delta === 0) {
                     continue;
                 }
+                $updates = [];
+                $mesesFinais = [];
+                $conflito = false;
                 foreach ($itensGrupo as $l) {
-                    if (empty($l['fatura_mes']) || in_array($l['fatura_mes'], $pagas, true)) {
+                    $mesAtual = (string) ($l['fatura_mes'] ?? '');
+                    if ($mesAtual === '' || in_array($mesAtual, $pagas, true)) {
+                        if ($mesAtual !== '') {
+                            if (isset($mesesFinais[$mesAtual])) {
+                                $conflito = true;
+                                break;
+                            }
+                            $mesesFinais[$mesAtual] = true;
+                        }
                         continue;
                     }
-                    $novoMes = substr(add_meses($l['fatura_mes'] . '-01', $delta), 0, 7);
-                    if ($novoMes === $l['fatura_mes'] || in_array($novoMes, $pagas, true)) {
-                        continue;
+                    $novoMes = substr(add_meses($mesAtual . '-01', $delta), 0, 7);
+                    $mesDestino = in_array($novoMes, $pagas, true) ? $mesAtual : $novoMes;
+                    if (isset($mesesFinais[$mesDestino])) {
+                        $conflito = true;
+                        break;
                     }
-                    q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $l['id'], $pid]);
+                    $mesesFinais[$mesDestino] = true;
+                    if ($mesDestino !== $mesAtual) {
+                        $updates[(int) $l['id']] = $mesDestino;
+                    }
+                }
+                if (!$conflito) {
+                    foreach ($updates as $lid => $novoMes) {
+                        q('UPDATE lancamentos SET fatura_mes = ? WHERE id = ? AND perfil_id = ?', [$novoMes, $lid, $pid]);
+                    }
+                }
+            }
+            foreach (q_all("SELECT id, fatura_mes FROM lancamentos WHERE cartao_id = ? AND perfil_id = ? AND ajuste IN ('fatura', 'restante') AND fatura_mes IS NOT NULL", [$id, $pid]) as $aj) {
+                if (!in_array($aj['fatura_mes'], $pagas, true)) {
+                    q('UPDATE lancamentos SET data = ? WHERE id = ? AND perfil_id = ?', [fatura_vencimento($c, (string) $aj['fatura_mes']), (int) $aj['id'], $pid]);
                 }
             }
         }
@@ -367,22 +407,35 @@ function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $
     return $mudouCiclo;
 }
 
-/** Inativa o cartao, encerra suas series fixas e exclui os itens ainda a vencer. @return int itens excluidos */
+/** Inativa o cartao e encerra suas series fixas quando todas as faturas estiverem pagas e sem saldo restante pendente. */
 function cartao_inativar(int $cartaoId): int
 {
     $pid = perfil_id();
-    $it = cartao_itens_a_vencer($cartaoId);
+    $c = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartaoId, $pid]);
+    if (!$c) {
+        return 0;
+    }
+    $temRestantePendente = (bool) q_val(
+        "SELECT 1 FROM lancamentos l
+          LEFT JOIN faturas f ON f.cartao_id = l.cartao_id AND f.mes = l.fatura_mes
+         WHERE l.perfil_id = ? AND l.cartao_id = ? AND l.ajuste = 'restante' AND f.id IS NULL
+         LIMIT 1",
+        [$pid, $cartaoId]
+    );
+    if ($temRestantePendente) {
+        throw new InvalidArgumentException('Não é possível inativar o cartão enquanto houver saldo restante pendente.');
+    }
+    foreach (faturas_do_cartao($c) as $f) {
+        if (!$f['paga']) {
+            throw new InvalidArgumentException('Não é possível inativar o cartão enquanto houver faturas em aberto (' . mes_label($f['mes']) . '). Pague todas as faturas antes de inativar.');
+        }
+    }
     $pdo = db();
     $iniciou = !$pdo->inTransaction();
     if ($iniciou) {
         $pdo->beginTransaction();
     }
-    $arquivosAnexos = [];
     try {
-        if ($it['ids']) {
-            $arquivosAnexos = anexos_arquivos_de_lancamentos($it['ids']);
-            q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($it['ids']), '?')) . ')', array_merge([$pid], $it['ids']));
-        }
         // Encerra series fixas do cartao para que recorrencias_estender() nao recrie cobrancas futuras
         q("UPDATE lancamentos SET recorrencia = NULL WHERE perfil_id = ? AND cartao_id = ? AND recorrencia = 'fixa'", [$pid, $cartaoId]);
         q('UPDATE cartoes SET ativo = 0 WHERE id = ? AND perfil_id = ?', [$cartaoId, $pid]);
@@ -395,6 +448,5 @@ function cartao_inativar(int $cartaoId): int
         }
         throw $t;
     }
-    anexos_apagar_arquivos_lista($arquivosAnexos);
-    return count($it['ids']);
+    return 0;
 }

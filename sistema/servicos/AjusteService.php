@@ -3,6 +3,24 @@ declare(strict_types=1);
 
 /* AjusteService: reajuste de saldo de conta e reajuste de fatura de cartao (regras RN-04, RN-05, RN-11, RN-12). */
 
+function ajuste_validar_valor($valor): float
+{
+    if (is_int($valor) || is_float($valor)) {
+        if (!is_finite((float) $valor)) {
+            throw new InvalidArgumentException('Informe um valor numérico válido.');
+        }
+        return round((float) $valor, 2);
+    }
+    if (!is_string($valor) || trim($valor) === '' || !preg_match('/\d/', $valor)) {
+        throw new InvalidArgumentException('Informe um valor numérico válido.');
+    }
+    $limpo = preg_replace('/[^\d,.\-]/u', '', trim($valor)) ?? '';
+    if ($limpo === '' || !preg_match('/^-?[\d.,]+$/', $limpo)) {
+        throw new InvalidArgumentException('Informe um valor numérico válido.');
+    }
+    return round(parse_valor($valor), 2);
+}
+
 /**
  * Reajusta o saldo de uma conta para $novo_saldo.
  * modo "transacao": cria receita/despesa efetivada de ajuste (categoria Reajuste) com a diferenca.
@@ -21,14 +39,16 @@ function reajustar_saldo(int $conta_id, $novo_saldo, string $modo = 'transacao',
     if (!$data) {
         throw new InvalidArgumentException('Data inválida.');
     }
-    $novo = round(parse_valor($novo_saldo), 2);
+    $novo = ajuste_validar_valor($novo_saldo);
     $pid = perfil_id();
     $pdo = db();
+    $sqlForUpd = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
     $iniciou = !$pdo->inTransaction();
     if ($iniciou) {
         $pdo->beginTransaction();
     }
     try {
+        q_one('SELECT id FROM contas WHERE id = ? AND perfil_id = ?' . $sqlForUpd, [$conta_id, $pid]);
         $atual = round(saldos_por_conta()[$conta_id] ?? 0.0, 2);
         $dif = round($novo - $atual, 2);
         if (abs($dif) < 0.005) {
@@ -69,7 +89,7 @@ function ajustar_fatura(int $cartao_id, string $ym, $valor_final): array
     if (!$cartao || mes_valido($ym, '') === '') {
         throw new InvalidArgumentException('Cartão ou fatura inválidos.');
     }
-    $final = round(parse_valor($valor_final), 2);
+    $final = ajuste_validar_valor($valor_final);
     if ($final < 0) {
         throw new InvalidArgumentException('O valor da fatura não pode ser negativo.');
     }
@@ -138,18 +158,36 @@ function ajustar_fatura(int $cartao_id, string $ym, $valor_final): array
  */
 function remover_reajustes_futuros_fatura(int $cartao_id, string $ym): array
 {
+    if (mes_valido($ym, '') === '') {
+        throw new InvalidArgumentException('Competência de fatura inválida.');
+    }
     $pid = perfil_id();
-    $pagas = array_column(q_all('SELECT f.mes FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND c.perfil_id = ?', [$cartao_id, $pid]), 'mes');
-    $ids = [];
-    $total = 0.0;
-    foreach (q_all("SELECT id, valor, fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'fatura' AND fatura_mes > ?", [perfil_id(), $cartao_id, $ym]) as $r) {
-        if (!in_array($r['fatura_mes'], $pagas, true)) {
-            $ids[] = (int) $r['id'];
-            $total += (float) $r['valor'];
+    $pdo = db();
+    $iniciou = !$pdo->inTransaction();
+    if ($iniciou) {
+        $pdo->beginTransaction();
+    }
+    try {
+        $pagas = array_column(q_all('SELECT f.mes FROM faturas f JOIN cartoes c ON c.id = f.cartao_id WHERE f.cartao_id = ? AND c.perfil_id = ?', [$cartao_id, $pid]), 'mes');
+        $ids = [];
+        $total = 0.0;
+        foreach (q_all("SELECT id, valor, fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ajuste = 'fatura' AND fatura_mes > ?", [$pid, $cartao_id, $ym]) as $r) {
+            if (!in_array($r['fatura_mes'], $pagas, true)) {
+                $ids[] = (int) $r['id'];
+                $total += (float) $r['valor'];
+            }
         }
+        foreach (array_chunk($ids, 400) as $lote) {
+            q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($lote), '?')) . ')', array_merge([$pid], $lote));
+        }
+        if ($iniciou) {
+            $pdo->commit();
+        }
+        return ['qtd' => count($ids), 'total' => round($total, 2)];
+    } catch (Throwable $t) {
+        if ($iniciou && $pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $t;
     }
-    foreach (array_chunk($ids, 400) as $lote) {
-        q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($lote), '?')) . ')', array_merge([perfil_id()], $lote));
-    }
-    return ['qtd' => count($ids), 'total' => round($total, 2)];
 }

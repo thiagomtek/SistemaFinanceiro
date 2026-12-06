@@ -11,6 +11,53 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.24', 'build' => '20261206.5', 'data' => '06/12/2026', 'hora' => '13:45',
+                'titulo' => 'Modularização de ExtratoService em submódulos coesos (Story 3.1)',
+                'destaque' => 'ExtratoService.php foi dividido em três arquivos abaixo de 500 linhas (ExtratoLeituraService.php, ExtratoConciliacaoService.php e fachada ExtratoService.php), preservando 100% das constantes e assinaturas das 44 funções extrato_* sem alterar chamadores.',
+                'categorias' => array(
+                    array('nome' => 'Arquitetura e Serviços', 'icone' => 'fa-cubes', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Fachada e submódulos de extrato', 'descricao' => 'Extraídas as 13 funções de leitura/IA/OFX para ExtratoLeituraService.php e as 12 funções de montagem/pareamento/conciliação para ExtratoConciliacaoService.php, mantendo ExtratoService.php como fachada compatível via require_once.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.23', 'build' => '20261206.4', 'data' => '06/12/2026', 'hora' => '13:17',
+                'titulo' => 'Robustez em serviços, telas/JS, índices SQL, Apache e suíte HTTP (Story 5.4)',
+                'destaque' => 'Corrigidos os achados médios/baixos remanescentes nos serviços transacionais, importações/PDF/anexos/XLSX, módulos avançados/crons/PWA e telas/JS; adicionados índices de relação em lancamentos (investimento_id, fatura_id, importacao_id), bloqueio de dotfiles e composer.* no Apache, validação de assets JS e nova suíte de testes HTTP reais.',
+                'categorias' => array(
+                    array('nome' => 'Serviços e Importações', 'icone' => 'fa-cogs', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Núcleo financeiro e validação', 'descricao' => 'AjusteService valida valores numéricos/competência e usa FOR UPDATE/transação; CadastroService aplica whitelist em limite_entidade_exigir() e filtra cartao_id IS NULL em saldos_por_conta(); CartaoService valida faixa 1..31, posse de conta e evita colisões no deslocamento de parcelas; LancamentoService e LoteService preservam "0", validam rep/fatura_mes/categoria e operam em chunks de 400.'),
+                        array('titulo' => 'Importação, PDF, Anexos e XLSX', 'descricao' => 'ExtratoService suporta OFX 1.x SGML com FITID e parse_valor(), emite avisos de truncamento e registra $mov após sucesso; FaturaImportService protege mes_label((string)...) e filtra ignorar=0/ajuste IS NULL; FaturaPdfService checa tempnam/json_encode e limite de 20 MB; AnexoService rejeita arquivo vazio, trava cota em transação e usa basename(); XlsxReaderService resolve ../ e confere tamanho descomprimido real.'),
+                    )),
+                    array('nome' => 'Módulos Avançados, UI/JS e Infra', 'icone' => 'fa-desktop', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Cenário, Inflação, Índices, Notificações, Projeção e Push', 'descricao' => 'CenarioService usa LIBXML_NONET, deduplica URLs e amostra leituras do mês; InflacaoService guarda divisão por zero/-100% e valores <= 0; IndiceService grava idx_tentativa após sucesso e detecta gaps; NotificacaoService filtra contas ativas e fatura fechada ontem; ProjecaoService remove escrita em leitura; PushService valida 65/16 bytes decodificados e envia todos os avisos.'),
+                        array('titulo' => 'Telas, JS, Banco e CI', 'descricao' => 'Corrigidos $volta em lancamentos, % e foco em cartoes/fatura, texto/modo em contas, 5 atrasados + horizonte 60m em index, remover/PDOException em importar_extrato, max() vazio em importar_fatura, limite de 80 chars em categorias, resgate/movs em investimentos, guarda admin em usuarios, guardas DOM em app.js/LayoutService/inv_painel.js, índices em lancamentos, hardening Apache e nova suíte testes_http.php.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.22', 'build' => '20261206.3', 'data' => '06/12/2026', 'hora' => '12:59',
+                'titulo' => 'Integridade de extratos, importações, crons CLI e PWA (Story 5.3)',
+                'destaque' => 'Criada a tabela extrato_hashes para indexar todos os hashes de operações de extrato (pares entre arquivos, pagamento de fatura, resgate sem conta e rendimento); criação de investimento + posição inicial em extrato_aplicar_posicoes() agora roda em transação PDO; ImportacaoService alinha a contagem de ocorrências de hash entre análise e aplicação; crons CLI protegem $_SESSION sem notices e restauram em finally; manifest.php deriva a URL base dinamicamente e sw.php retorna Response 503 válida offline.',
+                'categorias' => array(
+                    array('nome' => 'Importações, Crons e PWA', 'icone' => 'fa-shield', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Extratos, posições e planilhas', 'descricao' => 'extrato_executar() e extrato_hashes_existentes() persistem e consultam todos os hashes em extrato_hashes e lancamentos.hash_unico (incluindo pagar_fatura()); extrato_aplicar_posicoes() envolve investimento_salvar() + rf_posicao_inicial() em transação; importar_aplicar() calcula $ocorr no início do loop antes de filtros e mutações.'),
+                        array('titulo' => 'Crons CLI e PWA', 'descricao' => 'push_notificar_pendentes() e risco_snapshot_todos() usam $_SESSION ?? [] e restauram em try...finally; manifest.php monta $base dinamicamente via requisicao_https() e Host; sw.php garante Response 503 quando offline sem cache.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.21', 'build' => '20261206.2', 'data' => '06/12/2026', 'hora' => '12:45',
+                'titulo' => 'Integridade contábil em lançamentos, cartões, renda fixa, dashboard e alocação (Story 5.2)',
+                'destaque' => 'Corrigido avanço de ocorrências em séries fixas diárias > 5000 dias com respeito ao teto por perfil em transação; bloqueada troca de tipo em ajuste=saldo e edição direta de ajuste=fatura; inativação de cartão bloqueada quando houver fatura em aberto ou saldo restante pendente; revalidação de resgate líquido editado, mesma data e IR/IOF proporcionais em Renda Fixa; Dashboard exclui reajustes de saldo e histórico importado e valida meses; Alocação classifica liquidez no vencimento em prazo e calcula reserva pelos meses reais com despesa.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Contábil e Cálculos', 'icone' => 'fa-calculator', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Lançamentos, recorrências e cartões', 'descricao' => 'recorrencias_gerar() calcula o índice inicial sem teto de 5000, checa LANCAMENTOS_MAX_POR_PERFIL e executa em transação PDO; atualizar_lancamento() bloqueia troca de tipo em ajuste=saldo e edição de ajuste=fatura; cartao_inativar() bloqueia enquanto houver fatura aberta ou ajuste=restante pendente.'),
+                        array('titulo' => 'Renda Fixa, Dashboard e Alocação', 'descricao' => 'rf_previa_resgate_liquido() revalida bruto editado contra resgates posteriores; rf_previa_resgate() checa <= $maxDataMov; rf_simular() escala/zera IR e IOF quando o saldo é menor que o resgate; DashboardService aplica sql_sem_reajuste_saldo() e sql_sem_historico() e valida $ym; AlocacaoService classifica liquidez=vencimento como prazo e divide reserva pelos meses reais com despesa (mín. 1).'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.20', 'build' => '20261206.1', 'data' => '06/12/2026', 'hora' => '11:37',
                 'titulo' => 'Endurecimento de isolamento por perfil, sessão, APIs e política única de senhas (Story 5.1)',
                 'destaque' => 'Corrigido IDOR em importações de extrato/fatura e fallback silencioso de cartão em fatura.php; edição com ID alheio ou inexistente em cartões, contas, categorias e investimentos passa a lançar erro explícito em vez de criar registro novo; auth_check.php valida usuário antes de garantir perfil e expira cookie de sessão; sessao_reiniciar() protege contra sessão inativa; api_cenario_atualizar.php usa lock transacional e headers Allow/Retry-After; política única de 10+ caracteres com cadastro_senha_valida() no primeiro acesso e usuários, mais rate limit na troca de senha.',

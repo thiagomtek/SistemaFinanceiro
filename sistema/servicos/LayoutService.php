@@ -136,7 +136,7 @@ function pagina_fim(array $scripts = []): void
 <script src="<?= e(asset_url('assets/js/erp_dialogs.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
 <?php if ($flash): ?>
-<script>ERP.toast.show(<?= json_encode($flash['msg'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode(['success' => 'success', 'danger' => 'error', 'warning' => 'warning', 'info' => 'info'][$flash['tipo']] ?? 'info') ?>);</script>
+<script>if (window.ERP && ERP.toast && ERP.toast.show) { ERP.toast.show(<?= json_encode($flash['msg'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode(['success' => 'success', 'danger' => 'error', 'warning' => 'warning', 'info' => 'info'][$flash['tipo']] ?? 'info') ?>); }</script>
 <?php endif; ?>
 <?php foreach ($scripts as $s): ?>
 <script src="<?= e(asset_url($s)) ?>"></script>

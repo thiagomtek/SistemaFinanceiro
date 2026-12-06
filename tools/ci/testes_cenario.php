@@ -284,5 +284,86 @@ $rc22Dia = risco_consolidar();
 $dimLiqDia = array_values(array_filter($rc22Dia['dimensoes'], function ($d) { return $d['chave'] === 'liquidez'; }))[0];
 ok($dimLiqDia['nivel'] === 3, 'risco liquidez reduz para nivel 3 quando ha investimento de liquidez=diaria cobrindo o deficit (obtido ' . $dimLiqDia['nivel'] . ')');
 
+echo "== Story 3.2: CenarioService e InflacaoService (bordas, mocks malformados, >12 dias e isolamento perfil_id)\n";
+// risco_nivel_rotulo e cenario_indicadores_dia
+ok(risco_nivel_rotulo(1) === 'Baixo' && risco_nivel_rotulo(5) === 'Alto', 'risco_nivel_rotulo 1 e 5');
+ok(risco_nivel_rotulo(null) === 'Sem leitura' && risco_nivel_rotulo(99) === 'Sem leitura', 'risco_nivel_rotulo fallback Sem leitura');
+$indDia32 = cenario_indicadores_dia();
+ok(array_key_exists('selic', $indDia32) && array_key_exists('juro_real_esperado', $indDia32), 'cenario_indicadores_dia retorna chaves esperadas');
+
+// cenario_dia() vazio para data anterior a qualquer leitura
+ok(cenario_dia('1990-01-01') === null, 'cenario_dia() retorna null quando nao ha leitura ate a data');
+
+// juro_real(10, -100) sem divisao por zero
+ok(juro_real(10.0, -100.0) === 0.0, 'juro_real(10, -100) retorna 0.0 sem divisao por zero');
+
+// inflacao_pessoal_recorrentes() < 6 meses => anualizada === null; inflacao_pessoal_cesta() sem despesas
+q('DELETE FROM lancamentos');
+$grpCurto = 'grpcurto32000001';
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Streaming Curto', 50.0, date('Y-m-d', strtotime('-3 month')), 1, $cC22, $grpCurto, 'fixa', 'mes']);
+q_insert("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Streaming Curto', 60.0, date('Y-m-d', strtotime('-1 month')), 1, $cC22, $grpCurto, 'fixa', 'mes']);
+$recCurto = inflacao_pessoal_recorrentes();
+ok(count($recCurto) === 1 && $recCurto[0]['meses'] < 6 && $recCurto[0]['anualizada'] === null, 'inflacao_pessoal_recorrentes com < 6 meses deixa anualizada null');
+
+$perc32 = inflacao_percebida();
+ok(isset($perc32['itens'], $perc32['recorrentes'], $perc32['cesta']), 'inflacao_percebida retorna itens, recorrentes e cesta');
+
+// Isolamento perfil_id() em inflacao_pessoal_* e cesta sem despesas
+$perfilOrigCen = perfil_id();
+$uidOutroCen = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES ('Outro Cen', 'outro_cen32@teste.local', 'x', 'usuario', 1)");
+$perfilOutroCen = criar_perfil($uidOutroCen, 'Outro Cen', 'PF', null);
+$_SESSION['perfil_id'] = $perfilOutroCen;
+ok(inflacao_pessoal_recorrentes() === [], 'inflacao_pessoal_recorrentes isolado por perfil_id');
+$cestaVazia = inflacao_pessoal_cesta();
+ok($cestaVazia['gasto_total'] === 0.0 && $cestaVazia['cobertura_pct'] === 0.0 && $cestaVazia['ipca_cesta'] === null && $cestaVazia['confiavel'] === false, 'inflacao_pessoal_cesta sem despesas retorna zerado');
+$_SESSION['perfil_id'] = $perfilOrigCen;
+
+// cenario_gerar_mensal() com > 12 dias e origem sem_ia
+$mes15 = date('Y-m', strtotime('first day of -2 month'));
+for ($dNum = 1; $dNum <= 15; $dNum++) {
+    $dt15 = sprintf('%s-%02d', $mes15, $dNum);
+    q('REPLACE INTO cenario_diario (data, resumo, temas_json, indicadores_json, origem, modelo) VALUES (?,?,?,?,?,?)',
+        [$dt15, "Resumo dia $dNum", '{"temas":{},"atencao":[]}', '{"selic":13.75,"cdi":13.65}', 'sem_ia', null]);
+}
+$m15 = cenario_gerar_mensal($mes15, true);
+ok($m15 !== null && $m15['origem'] === 'sem_ia', 'cenario_gerar_mensal com > 12 dias e sem IA gera fechamento sem_ia');
+
+// cenario_ler_com_ia() com temas vazio devolve null e preenche $erro
+$iaMockOrig = $GLOBALS['FIN_IA_MOCK'];
+$GLOBALS['FIN_IA_MOCK'] = function (): array {
+    return ['resumo' => 'Resumo sem temas', 'temas' => []];
+};
+$erroTemasVazio = null;
+$resTemasVazio = cenario_ler_com_ia(['juros' => [['titulo' => 'Selic hoje', 'fonte' => 'InfoMoney']]], $indDia32, $erroTemasVazio);
+ok($resTemasVazio === null && $erroTemasVazio !== null, 'cenario_ler_com_ia com temas vazio retorna null e preenche erro');
+$GLOBALS['FIN_IA_MOCK'] = $iaMockOrig;
+
+// XML malformado e 0 manchetes em cenario_gerar_dia()
+$httpMockOrig = $GLOBALS['FIN_HTTP_MOCK'];
+$GLOBALS['FIN_HTTP_MOCK'] = function (string $url): ?string {
+    if (strpos($url, 'news.google.com') !== false) {
+        return '<rss><channel><item><title>quebrado';
+    }
+    return $httpMockOrig($url);
+};
+$manchMal = cenario_buscar_manchetes();
+ok(array_sum(array_map('count', $manchMal)) === 0, 'XML malformado nao lanca erro em cenario_buscar_manchetes e retorna 0 manchetes');
+$erroZeroManch = false;
+try {
+    cenario_gerar_dia(date('Y-m-d', strtotime('-3 day')));
+} catch (RuntimeException $e) {
+    $erroZeroManch = true;
+}
+ok($erroZeroManch, 'cenario_gerar_dia com 0 manchetes lanca RuntimeException');
+$GLOBALS['FIN_HTTP_MOCK'] = $httpMockOrig;
+
+// dolar_variacao() sem historico de 365d e ipca_esperado_12m() nulo quando nao ha Focus IPCA
+q("DELETE FROM indices WHERE serie = ?", [IDX_DOLAR]);
+ok(dolar_variacao(365) === null, 'dolar_variacao sem dados retorna null');
+q("DELETE FROM indices WHERE serie LIKE 'FIPCA%'");
+ok(ipca_esperado_12m() === null, 'ipca_esperado_12m sem Focus IPCA retorna null');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

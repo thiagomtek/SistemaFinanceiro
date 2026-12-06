@@ -493,5 +493,100 @@ try {
 }
 ok($bloqFut72, 'rf_previa_resgate hoje bloqueia resgate que inviabilizaria resgate futuro agendado');
 
+echo "== Story 5.2 (E05-REQ-05): revalidacao de resgate liquido editado, mesma data e IR proporcional\n";
+$invLiq52 = investimento_salvar(['nome' => 'Manual Liq 52', 'produto' => 'manual']);
+rf_aplicar($ct72, $invLiq52, 1000.00, date('Y-m-d', strtotime('-20 day')), true);
+rf_resgatar($invLiq52, $ct72, 700.00, date('Y-m-d', strtotime('-5 day')), true);
+$bloqLiqEdit52 = false;
+try {
+    rf_previa_resgate_liquido($invLiq52, 250.00, date('Y-m-d', strtotime('-10 day')), '100.00', '0');
+} catch (InvalidArgumentException $e) {
+    $bloqLiqEdit52 = true;
+}
+ok($bloqLiqEdit52, 'rf_previa_resgate_liquido bloqueia quando IR/IOF manual eleva bruto e descobre resgate posterior');
+
+// Mesmo dia: segundo resgate na mesma data que outro ja registrado
+$invMesmoDia52 = investimento_salvar(['nome' => 'Manual Mesmo Dia 52', 'produto' => 'manual']);
+$dtMd52 = date('Y-m-d', strtotime('-3 day'));
+rf_aplicar($ct72, $invMesmoDia52, 1000.00, date('Y-m-d', strtotime('-10 day')), true);
+rf_resgatar($invMesmoDia52, $ct72, 600.00, $dtMd52, true);
+$prevMdOk = rf_previa_resgate($invMesmoDia52, 300.00, $dtMd52);
+igual($prevMdOk['bruto'], 300.0, 'rf_previa_resgate permite segundo resgate na mesma data dentro do saldo');
+$bloqMd52 = false;
+try {
+    rf_previa_resgate($invMesmoDia52, 500.00, $dtMd52);
+} catch (InvalidArgumentException $e) {
+    $bloqMd52 = true;
+}
+ok($bloqMd52, 'rf_previa_resgate bloqueia segundo resgate na mesma data quando estoura saldo');
+
+// rf_simular escala/zera IR e IOF gravados quando saldo e menor que valor do resgate
+$invSim52 = ['id' => 9999, 'produto' => 'manual', 'tributacao' => 'ir_regressivo', 'indexador' => 'manual', 'taxa_anual' => 0, 'percentual_cdi' => 0];
+$simParc52 = rf_simular($invSim52, [
+    ['data' => '2026-01-01', 'tipo' => 'aporte', 'valor' => 1000.0],
+    ['data' => '2026-01-10', 'tipo' => 'resgate', 'valor' => 2000.0, 'ir' => 100.0, 'iof' => 20.0, 'lancamento_id' => 1],
+], '2026-01-10');
+ok(abs($simParc52['ir_resgatado'] - 50.0) < 0.001 && abs($simParc52['iof_resgatado'] - 10.0) < 0.001, 'rf_simular escala IR e IOF proporcionalmente quando saldo < valor do resgate');
+$simZero52 = rf_simular($invSim52, [
+    ['data' => '2026-01-10', 'tipo' => 'resgate', 'valor' => 500.0, 'ir' => 50.0, 'iof' => 10.0, 'lancamento_id' => 1],
+], '2026-01-10');
+ok(abs($simZero52['ir_resgatado']) < 0.001 && abs($simZero52['iof_resgatado']) < 0.001, 'rf_simular zera IR e IOF quando saldo e zero no momento do resgate');
+
+echo "== Story 3.2: InvestimentoService bordas, rotulos, USD e isolamento perfil_id\n";
+// inv_tipo_legado e inv_rotulo_indexador
+ok(inv_tipo_legado('cdb') === 'renda_fixa' && inv_tipo_legado('tesouro') === 'renda_fixa', 'inv_tipo_legado mapeia renda fixa');
+ok(inv_tipo_legado('acoes') === 'acoes' && inv_tipo_legado('fii') === 'fii' && inv_tipo_legado('desconhecido') === 'outro', 'inv_tipo_legado mapeia variavel e fallback outro');
+ok(inv_rotulo_indexador(['indexador' => 'cdi', 'percentual_cdi' => 110]) === '110% do CDI', 'inv_rotulo_indexador CDI inteiro');
+ok(inv_rotulo_indexador(['indexador' => 'cdi', 'percentual_cdi' => 102.5]) === '102,5% do CDI', 'inv_rotulo_indexador CDI decimal');
+ok(inv_rotulo_indexador(['indexador' => 'pre', 'taxa_anual' => 13.5]) === '13,50% a.a. (pré-fixado)', 'inv_rotulo_indexador pre');
+ok(inv_rotulo_indexador(['indexador' => 'poupanca']) === 'Poupança', 'inv_rotulo_indexador poupanca');
+ok(inv_rotulo_indexador(['indexador' => 'manual', 'taxa_anual' => 0]) === 'Manual', 'inv_rotulo_indexador manual sem taxa');
+ok(inv_rotulo_indexador(['indexador' => 'manual', 'taxa_anual' => 8.5]) === 'Manual (8,50% a.a. estimado)', 'inv_rotulo_indexador manual com taxa');
+
+// investimento_salvar: validacoes e bordas
+lanca(function () { investimento_salvar(['nome' => '   ', 'produto' => 'cdb']); }, 'investimento_salvar recusa nome vazio');
+lanca(function () { investimento_salvar(['nome' => 'CDB Zero', 'produto' => 'cdb', 'percentual_cdi' => 0]); }, 'investimento_salvar recusa CDI <= 0');
+lanca(function () { investimento_salvar(['nome' => 'Inexistente', 'produto' => 'cdb'], 999999); }, 'investimento_salvar recusa edicao de id inexistente');
+
+$invUsd32 = investimento_salvar([
+    'nome' => 'ETF US 32',
+    'produto' => 'invalido',
+    'percentual_cdi' => 1500,
+    'taxa_anual' => 1200,
+    'liquidez' => 'vencimento',
+    'moeda' => 'USD',
+    'instituicao' => 'Avenue',
+]);
+$rowUsd32 = q_one('SELECT * FROM investimentos WHERE id = ?', [$invUsd32]);
+ok($rowUsd32['tipo'] === 'outro' && $rowUsd32['indexador'] === 'manual' && $rowUsd32['moeda'] === 'USD' && $rowUsd32['liquidez'] === 'vencimento', 'investimento_salvar aplica fallback de produto e grava moeda USD');
+ok((float) $rowUsd32['taxa_anual'] === 999.0 && (float) $rowUsd32['percentual_cdi'] === 1000.0, 'investimento_salvar aplica clamp em taxa_anual e percentual_cdi');
+investimento_salvar(['nome' => 'ETF US 32 Editado', 'produto' => 'acoes', 'moeda' => 'USD'], $invUsd32);
+ok(q_val('SELECT nome FROM investimentos WHERE id = ?', [$invUsd32]) === 'ETF US 32 Editado', 'investimento_salvar edita registro existente do mesmo perfil');
+
+// investimentos_com_saldo($ate) com data especifica e moeda USD
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$invUsd32, '2026-01-10', 'aporte', 1000]);
+q_insert("INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)", [$invUsd32, '2026-02-10', 'aporte', 500]);
+$listaJan32 = investimentos_com_saldo('2026-01-31');
+$itemJan32 = null;
+foreach ($listaJan32 as $it) {
+    if ((int) $it['id'] === $invUsd32) {
+        $itemJan32 = $it;
+        break;
+    }
+}
+ok($itemJan32 !== null && $itemJan32['moeda'] === 'USD' && abs($itemJan32['saldo'] - 1000.0) < 0.01, 'investimentos_com_saldo($ate) filtra movimentos posteriores e preserva moeda USD');
+
+// Isolamento entre perfis (perfil_id())
+$perfilOrigInv = perfil_id();
+$uidOutroInv = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel, ativo) VALUES ('Outro Inv', 'outro_inv32@teste.local', 'x', 'usuario', 1)");
+$perfilOutroInv = criar_perfil($uidOutroInv, 'Outro Inv', 'PF', null);
+$_SESSION['perfil_id'] = $perfilOutroInv;
+ok(investimentos_com_saldo('2026-03-31') === [], 'investimentos_com_saldo isolado por perfil_id (perfil B nao ve perfil A)');
+$rendOutroInv = investimentos_rendimento_periodos('2026-03-31');
+ok($rendOutroInv['mes']['bruto'] == 0.0 && $rendOutroInv['ano']['bruto'] == 0.0, 'investimentos_rendimento_periodos isolado por perfil_id');
+lanca(function () use ($invUsd32) { investimento_painel($invUsd32); }, 'investimento_painel recusa acesso a investimento de outro perfil');
+lanca(function () use ($invUsd32) { investimento_salvar(['nome' => 'Sequestro', 'produto' => 'acoes'], $invUsd32); }, 'investimento_salvar recusa edicao de investimento de outro perfil');
+$_SESSION['perfil_id'] = $perfilOrigInv;
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

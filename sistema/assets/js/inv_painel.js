@@ -111,7 +111,7 @@
         '<td class="num">' + (res ? brl(m.ir) : '') + '</td><td class="num">' + (res ? brl(m.iof) : '') + '</td>' +
         '<td class="num">' + (res ? '<strong>' + brl(m.valor - m.ir - m.iof) + '</strong>' : '') + '</td>' +
         '<td class="acoes"><form method="post" action="investimentos.php" data-confirmar="' + escapeHtml(aviso) + '"><input type="hidden" name="csrf" value="' + escapeHtml(window.CSRF || '') + '">' +
-        '<input type="hidden" name="acao" value="excluir_mov"><input type="hidden" name="mov_id" value="' + m.id + '"><button class="cli-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form></td></tr>';
+        '<input type="hidden" name="acao" value="excluir_mov"><input type="hidden" name="mov_id" value="' + Number(m.id || 0) + '"><button class="cli-btn-acao btn-acao-excluir" title="Excluir" aria-label="Excluir movimentação"><i class="fa fa-trash"></i></button></form></td></tr>';
     }).join('');
 
     var manual = $('pn-manual');

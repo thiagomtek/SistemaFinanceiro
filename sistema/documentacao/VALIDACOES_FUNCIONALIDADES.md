@@ -9,6 +9,70 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## Auditoria e reforço de validação nas suítes de módulos (Story 3.2) — 06/12/2026 14:42
+
+**Status: validada.**
+
+Arquivos: `tools/ci/testes_investimentos.php`, `tools/ci/testes_projecao.php`, `tools/ci/testes_cenario.php`, `tools/ci/testes_risco.php`, `tools/ci/testes_alocacao.php`, `sistema/documentacao/VALIDACOES_FUNCIONALIDADES.md`. Sem alteração em `sistema/servicos/`, `sql/` ou `docker/` (dispensado incremento de `config_versao.php`).
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- Execução individual sob `E_ALL` em `php:7.4-cli` das 5 suítes reforçadas (`testes_investimentos.php`, `testes_projecao.php`, `testes_cenario.php`, `testes_risco.php`, `testes_alocacao.php`) cobrindo limites/clamps, caminhos de erro, mocks malformados, carteiras vazias e isolamento `perfil_id()` nos serviços `InvestimentoService`, `ProjecaoService`, `CenarioService`, `InflacaoService`, `RiscoService` e `AlocacaoService` — 100% aprovadas sem chamadas de rede externa.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash -c 'for f in tools/ci/testes_*.php; do echo "=== $f ==="; php "$f" || exit 1; done'` — todas as 16 suítes `tools/ci/testes_*.php` aprovadas com código de saída `0`.
+
+---
+
+## v1.18.24 — Modularização de ExtratoService em submódulos coesos (Story 3.1) (build 20261206.5) — 06/12/2026 13:45
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/ExtratoService.php` (429 linhas), `sistema/servicos/ExtratoLeituraService.php` (362 linhas), `sistema/servicos/ExtratoConciliacaoService.php` (461 linhas), `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `wc -l sistema/servicos/Extrato*.php` (todos abaixo de 500 linhas: 362, 461 e 429).
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/testes_extrato.php`, `tools/ci/testes_dominio.php`, `tools/ci/testes_http.php` e `tools/ci/testes_revisao.php` 100% aprovados em `php:7.4-cli`.
+
+---
+
+## v1.18.23 — Robustez em serviços, telas/JS, índices SQL, Apache e suíte HTTP (Story 5.4) (build 20261206.4) — 06/12/2026 13:17
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/AjusteService.php`, `CartaoService.php`, `CadastroService.php`, `LancamentoService.php`, `LoteService.php`, `ExtratoService.php`, `FaturaImportService.php`, `FaturaPdfService.php`, `AnexoService.php`, `ImportacaoService.php`, `XlsxReaderService.php`, `CenarioService.php`, `CenarioFiltroService.php`, `InflacaoService.php`, `IndiceService.php`, `NotificacaoService.php`, `ProjecaoService.php`, `AlocacaoService.php`, `PushService.php`, `LayoutService.php`, `sistema/sw.php`, `lancamentos.php`, `cartoes.php`, `fatura.php`, `contas.php`, `index.php`, `importar_extrato.php`, `importar_fatura.php`, `categorias.php`, `investimentos.php`, `usuarios.php`, `assets/js/app.js`, `assets/js/inv_painel.js`, `sql/schema.sql`, `sql/alteracoes/20261206_02_indices_lancamentos_relacoes.sql`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `docker/apache-financeiro.conf`, `tools/ci/validar_js_embutido.sh`, `tools/ci/testes_http.php`, `.github/workflows/ci.yml`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Alteração de banco: índices `ix_lanc_investimento`, `ix_lanc_fatura_id` e `ix_lanc_importacao` em `lancamentos`, pendentes de aplicação em produção com backup prévio. Observação: `PermissaoService::login_autenticar()` preservou a resposta `'pendente'` para cadastro público aguardando aprovação (conta nasce `ativo = 0`) e `IndiceService` preservou `idx_tentativa` antes da chamada ao BCB para manter o throttle anti-rajada entre páginas (RN-51/testes_seguranca).
+
+Verificado:
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/validar_js_embutido.sh` (0 erros de sintaxe JS em blocos inline e `sistema/assets/js/*.js`).
+- `tools/ci/validar_repositorio.sh` e `tools/ci/testes_ci_gates.sh` 100% aprovados.
+- Todas as 16 suítes `tools/ci/testes_*.php` (incluindo `tools/ci/testes_http.php` com servidor `php -S` real) 100% aprovadas em `php:7.4-cli` com SQLite.
+
+---
+
+## v1.18.22 — Integridade de extratos, importações, crons CLI e PWA (Story 5.3) (build 20261206.3) — 06/12/2026 12:59
+
+**Status: validada.**
+
+Arquivos: `sql/schema.sql`, `sql/alteracoes/20261206_extrato_hashes.sql`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `sistema/servicos/CartaoService.php`, `sistema/servicos/ExtratoService.php`, `sistema/servicos/ImportacaoService.php`, `sistema/servicos/PushService.php`, `sistema/servicos/RiscoService.php`, `sistema/manifest.php`, `sistema/sw.php`, `tools/ci/testes_extrato.php`, `tools/ci/testes_fatura_import.php`, `tools/ci/testes_push.php`, `tools/ci/testes_risco.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Alteração de banco: tabela `extrato_hashes` (`perfil_id`, `hash_unico` único) validada em SQLite e pendente de aplicação em produção com backup prévio.
+
+Verificado:
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/testes_extrato.php`, `tools/ci/testes_fatura_import.php`, `tools/ci/testes_push.php`, `tools/ci/testes_risco.php`, `tools/ci/testes_seguranca.php` e `tools/ci/testes_dominio.php` 100% aprovados em `php:7.4-cli` com SQLite em memória (incluindo requisição HTTP real a `manifest.php`).
+
+---
+
+## v1.18.21 — Integridade contábil em lançamentos, cartões, renda fixa, dashboard e alocação (Story 5.2) (build 20261206.2) — 06/12/2026 12:45
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/LancamentoService.php`, `sistema/servicos/CartaoService.php`, `sistema/servicos/RendaFixaService.php`, `sistema/servicos/DashboardService.php`, `sistema/servicos/AlocacaoService.php`, `tools/ci/testes_dominio.php`, `tools/ci/testes_p2.php`, `tools/ci/testes_revisao.php`, `tools/ci/testes_investimentos.php`, `tools/ci/testes_alocacao.php`, `tools/ci/testes_fatura_import.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/testes_dominio.php`, `tools/ci/testes_p2.php`, `tools/ci/testes_revisao.php`, `tools/ci/testes_investimentos.php`, `tools/ci/testes_alocacao.php`, `tools/ci/testes_fatura_import.php` e `tools/ci/testes_seguranca.php` 100% aprovados em `php:7.4-cli` com SQLite em memória.
+
+---
+
 ## v1.18.20 — Segurança, isolamento (`perfil_id`), sessão, APIs e política única de senhas (Story 5.1) (build 20261206.1) — 06/12/2026 11:37
 
 **Status: validada.**

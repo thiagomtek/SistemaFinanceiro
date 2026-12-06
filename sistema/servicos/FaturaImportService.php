@@ -118,12 +118,12 @@ function fatura_marcar_existentes(int $cartaoId, array $linhas): array
             }
             if ($ja) {
                 $l['status'] = 'existe';
-                $l['parecido'] = 'Parcela ' . $l['pn'] . '/' . $l['pt'] . ' já lançada (fatura ' . mes_label($ja['fatura_mes']) . ')';
+                $l['parecido'] = 'Parcela ' . $l['pn'] . '/' . $l['pt'] . ' já lançada (fatura ' . mes_label((string) ($ja['fatura_mes'] ?? '')) . ')';
                 continue;
             }
         }
         $cand = q_all(
-            'SELECT id, descricao, data, hash_unico FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ABS(valor - ?) < 0.005 AND data BETWEEN ? AND ? ORDER BY id',
+            'SELECT id, descricao, data, hash_unico FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ignorar = 0 AND ajuste IS NULL AND ABS(valor - ?) < 0.005 AND data BETWEEN ? AND ? ORDER BY id',
             [$pid, $cartaoId, $l['valor'], add_dias($l['data'], -3), add_dias($l['data'], 3)]
         );
         foreach ($cand as $c) {
@@ -155,11 +155,11 @@ function fatura_marcar_existentes(int $cartaoId, array $linhas): array
                 $usadosParc[$achou['id']] = true;
                 $linhas[$i]['status'] = 'existe';
                 $linhas[$i]['grupo'] = $achou['grupo_id'] ?: $linhas[$i]['grupo'];
-                $linhas[$i]['parecido'] = $rotulo . ' já lançada como "' . $achou['descricao'] . '" (fatura ' . mes_label($achou['fatura_mes']) . ') · confirmado pela IA';
+                $linhas[$i]['parecido'] = $rotulo . ' já lançada como "' . $achou['descricao'] . '" (fatura ' . mes_label((string) ($achou['fatura_mes'] ?? '')) . ') · confirmado pela IA';
             } elseif ($semDecisao) {
                 // IA indisponivel ou sem resposta: nao assume nada, so avisa
                 $linhas[$i]['status'] = 'provavel';
-                $linhas[$i]['parecido'] = $cands[0]['descricao'] . ' (' . $rotulo . ', fatura ' . mes_label($cands[0]['fatura_mes']) . ')';
+                $linhas[$i]['parecido'] = $cands[0]['descricao'] . ' (' . $rotulo . ', fatura ' . mes_label((string) ($cands[0]['fatura_mes'] ?? '')) . ')';
                 $linhas[$i]['grupos_duvida'] = array_column($cands, 'grupo_id'); // sem certeza: a serie gravada nao pode ser dada como cancelada
             }
         }
@@ -207,7 +207,7 @@ function fatura_parcela_candidatas(int $cartaoId, array $l, array $usadosParc): 
 {
     $out = [];
     foreach (q_all(
-        'SELECT id, descricao, fatura_mes, grupo_id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND parcela_num = ? AND parcela_total = ? AND ABS(valor - ?) < 0.005',
+        'SELECT id, descricao, fatura_mes, grupo_id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ignorar = 0 AND ajuste IS NULL AND parcela_num = ? AND parcela_total = ? AND ABS(valor - ?) < 0.005',
         [perfil_id(), $cartaoId, $l['pn'], $l['pt'], $l['valor']]
     ) as $c) {
         if (!isset($usadosParc[$c['id']])) {
@@ -472,6 +472,9 @@ function fatura_importar_itens(int $cartaoId, string $ym, array $itens, string $
         throw new InvalidArgumentException('Esta fatura já está paga. Reabra-a antes de importar itens.');
     }
     $cartaoRow = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartaoId, $pid]);
+    if (!$cartaoRow) {
+        throw new InvalidArgumentException('Cartão inválido.');
+    }
     $st = ['importados' => 0, 'duplicados' => 0, 'ajuste' => null, 'projetadas' => 0, 'puladas' => 0,
         'reajustes_removidos' => 0, 'reajustes_removidos_total' => 0.0, 'parcelas_removidas' => 0];
     $pdo = db();
@@ -488,6 +491,9 @@ function fatura_importar_itens(int $cartaoId, string $ym, array $itens, string $
             $arquivosAnexos = $remProj['arquivos'];
         }
         foreach ($itens as $l) {
+            if (!isset($l['hash'], $l['descricao'], $l['valor'], $l['data']) || trim((string) $l['descricao']) === '' || !parse_data($l['data'])) {
+                throw new InvalidArgumentException('Item de fatura inválido ou incompleto.');
+            }
             if (q_val('SELECT id FROM lancamentos WHERE perfil_id = ? AND hash_unico = ?', [$pid, $l['hash']])) {
                 $st['duplicados']++;
                 continue;

@@ -49,7 +49,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash($r['ajuste'] == 0 ? 'Fatura ajustada: não há reajuste (o valor é igual à soma das compras).' : 'Fatura ajustada com reajuste de ' . brl($r['ajuste']) . '.');
             }
         } elseif ($acao === 'pagar') {
-            pagar_fatura((int) $cartao['id'], $mes, (int) ($_POST['conta_id'] ?? 0), parse_data($_POST['data'] ?? '') ?: date('Y-m-d'), $_POST['valor'] ?? null);
+            $dataPgtoBruta = trim((string) ($_POST['data'] ?? ''));
+            $dataPgto = $dataPgtoBruta === '' ? date('Y-m-d') : parse_data($dataPgtoBruta);
+            if (!$dataPgto) {
+                throw new InvalidArgumentException('Data de pagamento inválida.');
+            }
+            pagar_fatura((int) $cartao['id'], $mes, (int) ($_POST['conta_id'] ?? 0), $dataPgto, $_POST['valor'] ?? null);
             flash('Fatura paga e debitada da conta.');
         } elseif ($acao === 'reabrir') {
             reabrir_fatura((int) $cartao['id'], $mes);
@@ -104,7 +109,7 @@ require __DIR__ . '/header.php';
       <?php endif; ?>
       <?php if ($pagamento): ?>
         <form method="post" data-confirmar="Reabrir esta fatura e estornar o pagamento?" style="margin:0"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $cartao['id'] ?>"><input type="hidden" name="mes" value="<?= e($mes) ?>"><button class="btn btn-outline-warning btn-sm" style="height:36px"><i class="fa fa-undo"></i> Reabrir</button></form>
-      <?php elseif ($total > 0): ?>
+      <?php elseif ($total > 0.004): ?>
         <a href="#" class="btn btn-success btn-sm" style="height:36px;display:inline-flex;align-items:center" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $cartao['id'], 'mes' => $mes, 'conta_id' => $cartao['conta_pagamento_id'], 'data' => $venc < date('Y-m-d') ? date('Y-m-d') : $venc, 'valor' => number_format($total, 2, ',', '.'), 'total_txt' => brl($total)])) ?>"><i class="fa fa-check"></i>&nbsp;Pagar fatura</a>
       <?php endif; ?>
       <a href="lancamentos.php?cartao=<?= (int) $cartao['id'] ?>&amp;fatura=<?= e($mes) ?>" class="btn btn-outline-info btn-sm" style="height:36px;display:inline-flex;align-items:center"><i class="fa <?= $pagamento ? 'fa-list' : 'fa-pencil' ?>"></i>&nbsp;<?= $pagamento ? 'Ver itens' : 'Editar itens' ?></a>

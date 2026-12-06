@@ -179,6 +179,16 @@ function indices_atualizar(bool $forcar = false): array
     $minCdi = q_val('SELECT MIN(data) FROM indices WHERE serie = ?', [IDX_CDI_DIA]);
     $maxCdi = q_val('SELECT MAX(data) FROM indices WHERE serie = ?', [IDX_CDI_DIA]);
     $faltaHistorico = !$minCdi || $minCdi > date('Y-m-d', strtotime($inicio . ' +7 day'));
+    if (!$faltaHistorico && $maxCdi) {
+        $ant = null;
+        foreach (q_all('SELECT data FROM indices WHERE serie = ? AND data >= ? ORDER BY data', [IDX_CDI_DIA, date('Y-m-d', strtotime('-365 day'))]) as $rowData) {
+            if ($ant !== null && (strtotime($rowData['data']) - strtotime($ant)) > 15 * 86400) {
+                $faltaHistorico = true;
+                break;
+            }
+            $ant = $rowData['data'];
+        }
+    }
     $esperado = ultimo_dia_util_ate(date('Y-m-d', strtotime('-1 day')));
     $defasado = !$maxCdi || $maxCdi < $esperado;
     if (!$forcar && !$faltaHistorico && !$defasado) {

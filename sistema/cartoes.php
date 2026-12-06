@@ -158,7 +158,7 @@ foreach ($cartoesAtivos as $kc) {
 <div class="grid-cards">
 <?php foreach ($lista as $c):
     $usado = limite_utilizado($c);
-    $pct = $c['limite'] > 0 ? min(100, $usado / $c['limite'] * 100) : 0;
+    $pct = $c['limite'] > 0 ? max(0, min(100, $usado / $c['limite'] * 100)) : 0;
     $faturas = faturas_do_cartao($c); // ordem crescente (mais antiga primeiro)
     // lista do card: so a ultima fatura paga + as abertas (ate $mostrar linhas); o resto fica no modal "todas as faturas"
     $ultimaPaga = null;
@@ -266,7 +266,10 @@ document.querySelectorAll('.js-todas-faturas').forEach(function (a) {
     var corpo = document.getElementById('mf-corpo');
     corpo.innerHTML = '';
     corpo.appendChild(t);
-    document.getElementById('modal-faturas').classList.add('show');
+    var mf = document.getElementById('modal-faturas');
+    mf.classList.add('show');
+    var btnFechar = mf.querySelector('[data-fechar]');
+    if (btnFechar) { btnFechar.focus(); }
   });
 });
 // abrir pagar/ajustar a partir do modal: fecha a lista antes

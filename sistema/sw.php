@@ -30,14 +30,21 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== location.origin || url.pathname.indexOf(new URL(BASE).pathname) !== 0) { return; }
   // paginas: sempre da rede (dados financeiros); sem rede, mostra a pagina offline
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(function () { return caches.match(BASE + 'offline.html'); }));
+    e.respondWith(fetch(req).catch(function () {
+      return caches.match(BASE + 'offline.html').then(function (r) {
+        return r || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      });
+    }));
     return;
   }
   // estaticos versionados (css, js, fontes, icones): cache primeiro com atualizacao em segundo plano
   if (/\/assets\//.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(function (c) {
       return c.match(req).then(function (hit) {
-        var rede = fetch(req).then(function (r) { if (r && r.ok) { c.put(req, r.clone()); } return r; }).catch(function () { return hit; });
+        var rede = fetch(req).then(function (r) {
+          if (r && r.ok) { c.put(req, r.clone()); }
+          return r || hit || new Response('', { status: 503 });
+        }).catch(function () { return hit || new Response('', { status: 503 }); });
         return hit || rede;
       });
     }));
@@ -69,17 +76,11 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = {body: event.data ? event.data.text() : ''}; }
   event.waitUntil((async () => {
-    if (PWA.id === 'hub' && !data.test) {
-      const windows = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
-      if (windows.some(w => pwaOwnClient(w) && w.visibilityState === 'visible' && w.focused)) return;
-    }
     await self.registration.showNotification(pwaTitle(data[PWA.titleKey]), {
       body: String(data[PWA.bodyKey] || data.body || 'Há um novo aviso neste aplicativo.'),
       icon: PWA.origin + PWA.icon,
       badge: PWA.origin + PWA.badge,
-      tag: PWA.id + ':' + String(data.tag || (PWA.id === 'erp' ? 'pdv-autorizacao-' + String(data.id || 'pendente') : 'aviso')),
-      ...(PWA.id === 'erp' ? {renotify: true} : {}),
-      ...(PWA.id === 'hub' ? {renotify: true, requireInteraction: true, vibrate: [500,200,500,200,500,200,500]} : {}),
+      tag: PWA.id + ':' + String(data.tag || 'aviso'),
       data: {url: pwaTarget(data.url), app: PWA.origin, clientId: data.clientId || ''}
     });
   })());
