@@ -3,7 +3,7 @@ title: 'Arquivamento de validações e particionamento de requisitos'
 type: chore
 ticket: '2'
 created: '2026-12-05'
-status: built
+status: done
 baseline_revision: '87ca8562c8fabf34ce1317f8397b92e4b2ef99e5'
 route: full
 route_source: auto

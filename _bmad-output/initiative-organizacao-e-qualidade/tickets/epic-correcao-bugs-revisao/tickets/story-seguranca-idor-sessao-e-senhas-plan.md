@@ -3,7 +3,7 @@ title: 'Segurança, isolamento (perfil_id), sessão e senhas'
 type: bugfix
 ticket: '1'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: 'd26f8ab26bd086bfe300b285e85e24ee258e25dd'
 route: full
 route_source: auto

@@ -3,7 +3,7 @@ title: 'Modularização de ExtratoService.php com fachada compatível'
 type: refactor
 ticket: '1'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: 'bce4f2c0a143313370bba7cb0cbeaa6f44acf4f1'
 route: full
 route_source: auto
