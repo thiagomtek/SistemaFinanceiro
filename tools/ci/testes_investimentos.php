@@ -493,5 +493,44 @@ try {
 }
 ok($bloqFut72, 'rf_previa_resgate hoje bloqueia resgate que inviabilizaria resgate futuro agendado');
 
+echo "== Story 5.2 (E05-REQ-05): revalidacao de resgate liquido editado, mesma data e IR proporcional\n";
+$invLiq52 = investimento_salvar(['nome' => 'Manual Liq 52', 'produto' => 'manual']);
+rf_aplicar($ct72, $invLiq52, 1000.00, date('Y-m-d', strtotime('-20 day')), true);
+rf_resgatar($invLiq52, $ct72, 700.00, date('Y-m-d', strtotime('-5 day')), true);
+$bloqLiqEdit52 = false;
+try {
+    rf_previa_resgate_liquido($invLiq52, 250.00, date('Y-m-d', strtotime('-10 day')), '100.00', '0');
+} catch (InvalidArgumentException $e) {
+    $bloqLiqEdit52 = true;
+}
+ok($bloqLiqEdit52, 'rf_previa_resgate_liquido bloqueia quando IR/IOF manual eleva bruto e descobre resgate posterior');
+
+// Mesmo dia: segundo resgate na mesma data que outro ja registrado
+$invMesmoDia52 = investimento_salvar(['nome' => 'Manual Mesmo Dia 52', 'produto' => 'manual']);
+$dtMd52 = date('Y-m-d', strtotime('-3 day'));
+rf_aplicar($ct72, $invMesmoDia52, 1000.00, date('Y-m-d', strtotime('-10 day')), true);
+rf_resgatar($invMesmoDia52, $ct72, 600.00, $dtMd52, true);
+$prevMdOk = rf_previa_resgate($invMesmoDia52, 300.00, $dtMd52);
+igual($prevMdOk['bruto'], 300.0, 'rf_previa_resgate permite segundo resgate na mesma data dentro do saldo');
+$bloqMd52 = false;
+try {
+    rf_previa_resgate($invMesmoDia52, 500.00, $dtMd52);
+} catch (InvalidArgumentException $e) {
+    $bloqMd52 = true;
+}
+ok($bloqMd52, 'rf_previa_resgate bloqueia segundo resgate na mesma data quando estoura saldo');
+
+// rf_simular escala/zera IR e IOF gravados quando saldo e menor que valor do resgate
+$invSim52 = ['id' => 9999, 'produto' => 'manual', 'tributacao' => 'ir_regressivo', 'indexador' => 'manual', 'taxa_anual' => 0, 'percentual_cdi' => 0];
+$simParc52 = rf_simular($invSim52, [
+    ['data' => '2026-01-01', 'tipo' => 'aporte', 'valor' => 1000.0],
+    ['data' => '2026-01-10', 'tipo' => 'resgate', 'valor' => 2000.0, 'ir' => 100.0, 'iof' => 20.0, 'lancamento_id' => 1],
+], '2026-01-10');
+ok(abs($simParc52['ir_resgatado'] - 50.0) < 0.001 && abs($simParc52['iof_resgatado'] - 10.0) < 0.001, 'rf_simular escala IR e IOF proporcionalmente quando saldo < valor do resgate');
+$simZero52 = rf_simular($invSim52, [
+    ['data' => '2026-01-10', 'tipo' => 'resgate', 'valor' => 500.0, 'ir' => 50.0, 'iof' => 10.0, 'lancamento_id' => 1],
+], '2026-01-10');
+ok(abs($simZero52['ir_resgatado']) < 0.001 && abs($simZero52['iof_resgatado']) < 0.001, 'rf_simular zera IR e IOF quando saldo e zero no momento do resgate');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

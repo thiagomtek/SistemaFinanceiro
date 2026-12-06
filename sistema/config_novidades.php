@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.21', 'build' => '20261206.2', 'data' => '06/12/2026', 'hora' => '12:45',
+                'titulo' => 'Integridade contábil em lançamentos, cartões, renda fixa, dashboard e alocação (Story 5.2)',
+                'destaque' => 'Corrigido avanço de ocorrências em séries fixas diárias > 5000 dias com respeito ao teto por perfil em transação; bloqueada troca de tipo em ajuste=saldo e edição direta de ajuste=fatura; inativação de cartão bloqueada quando houver fatura em aberto ou saldo restante pendente; revalidação de resgate líquido editado, mesma data e IR/IOF proporcionais em Renda Fixa; Dashboard exclui reajustes de saldo e histórico importado e valida meses; Alocação classifica liquidez no vencimento em prazo e calcula reserva pelos meses reais com despesa.',
+                'categorias' => array(
+                    array('nome' => 'Integridade Contábil e Cálculos', 'icone' => 'fa-calculator', 'cor' => '#059669', 'itens' => array(
+                        array('titulo' => 'Lançamentos, recorrências e cartões', 'descricao' => 'recorrencias_gerar() calcula o índice inicial sem teto de 5000, checa LANCAMENTOS_MAX_POR_PERFIL e executa em transação PDO; atualizar_lancamento() bloqueia troca de tipo em ajuste=saldo e edição de ajuste=fatura; cartao_inativar() bloqueia enquanto houver fatura aberta ou ajuste=restante pendente.'),
+                        array('titulo' => 'Renda Fixa, Dashboard e Alocação', 'descricao' => 'rf_previa_resgate_liquido() revalida bruto editado contra resgates posteriores; rf_previa_resgate() checa <= $maxDataMov; rf_simular() escala/zera IR e IOF quando o saldo é menor que o resgate; DashboardService aplica sql_sem_reajuste_saldo() e sql_sem_historico() e valida $ym; AlocacaoService classifica liquidez=vencimento como prazo e divide reserva pelos meses reais com despesa (mín. 1).'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.20', 'build' => '20261206.1', 'data' => '06/12/2026', 'hora' => '11:37',
                 'titulo' => 'Endurecimento de isolamento por perfil, sessão, APIs e política única de senhas (Story 5.1)',
                 'destaque' => 'Corrigido IDOR em importações de extrato/fatura e fallback silencioso de cartão em fatura.php; edição com ID alheio ou inexistente em cartões, contas, categorias e investimentos passa a lançar erro explícito em vez de criar registro novo; auth_check.php valida usuário antes de garantir perfil e expira cookie de sessão; sessao_reiniciar() protege contra sessão inativa; api_cenario_atualizar.php usa lock transacional e headers Allow/Retry-After; política única de 10+ caracteres com cadastro_senha_valida() no primeiro acesso e usuários, mais rate limit na troca de senha.',

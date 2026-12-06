@@ -212,6 +212,11 @@ function rf_simular(array $inv, array $movs, string $ate, array $cfg = []): arra
             $temImpostoGravado = !empty($e['lancamento_id']) || (isset($e['ir']) && (float) $e['ir'] > 0) || (isset($e['iof']) && (float) $e['iof'] > 0);
             $irMov = $temImpostoGravado ? (float) ($e['ir'] ?? 0) : $r['ir'];
             $iofMov = $temImpostoGravado ? (float) ($e['iof'] ?? 0) : $r['iof'];
+            if ($temImpostoGravado && $v > 0 && $r['bruto'] < $v - 0.000001) {
+                $fator = max(0.0, $r['bruto'] / $v);
+                $irMov *= $fator;
+                $iofMov *= $fator;
+            }
             $st['resgates_bruto'] += $r['bruto'];
             $st['resgates_liquido'] += max(0.0, $r['bruto'] - $irMov - $iofMov);
             $st['ir_resgatado'] += $irMov;
@@ -403,6 +408,37 @@ function rf_aplicar(int $contaId, int $invId, $valor, string $data, bool $efetiv
     return $lid;
 }
 
+/** Garante que um resgate bruto em $d nao deixa descobertos outros resgates na mesma data ou posteriores. */
+function rf_validar_resgate_posterior(array $inv, array $movs, string $d, float $bruto): void
+{
+    if (!$movs) {
+        return;
+    }
+    $maxDataMov = max(array_column($movs, 'data'));
+    if ($d > $maxDataMov) {
+        return;
+    }
+    $ate = max(date('Y-m-d'), $d, $maxDataMov);
+    $movsTeste = [];
+    $inserido = false;
+    $novoResg = ['data' => $d, 'tipo' => 'resgate', 'valor' => $bruto, 'ir' => null, 'iof' => null];
+    foreach ($movs as $mv) {
+        if (!$inserido && $mv['data'] > $d) {
+            $movsTeste[] = $novoResg;
+            $inserido = true;
+        }
+        $movsTeste[] = $mv;
+    }
+    if (!$inserido) {
+        $movsTeste[] = $novoResg;
+    }
+    $simAntes = rf_simular($inv, $movs, $ate);
+    $simDepois = rf_simular($inv, $movsTeste, $ate);
+    if ($simDepois['resgates_bruto'] + 0.01 < $simAntes['resgates_bruto'] + $bruto) {
+        throw new InvalidArgumentException('Este resgate deixaria o saldo insuficiente para cobrir resgates já registrados nessa data ou depois dela.');
+    }
+}
+
 /**
  * Previa de resgate em $data. $valor = bruto desejado (null = resgate total).
  * @return array{saldo_bruto,bruto,ir,iof,liquido,total,avisos:string[],lotes}
@@ -427,29 +463,8 @@ function rf_previa_resgate(int $invId, $valor, string $data): array
     if ($bruto > $saldo + 0.005) {
         throw new InvalidArgumentException('O valor do resgate (' . brl($bruto) . ') é maior que o saldo bruto na data (' . brl($saldo) . ').');
     }
-    // Se houver movimentos apos $d (retroativo ou com resgate futuro agendado), verifica se o saldo continua cobrindo todos os resgates posteriores
-    $maxDataMov = $movs ? max(array_column($movs, 'data')) : $d;
-    $ate = max(date('Y-m-d'), $d, $maxDataMov);
-    if ($d < $maxDataMov) {
-        $movsTeste = [];
-        $inserido = false;
-        $novoResg = ['data' => $d, 'tipo' => 'resgate', 'valor' => $bruto, 'ir' => null, 'iof' => null];
-        foreach ($movs as $mv) {
-            if (!$inserido && $mv['data'] > $d) {
-                $movsTeste[] = $novoResg;
-                $inserido = true;
-            }
-            $movsTeste[] = $mv;
-        }
-        if (!$inserido) {
-            $movsTeste[] = $novoResg;
-        }
-        $simAntes = rf_simular($inv, $movs, $ate);
-        $simDepois = rf_simular($inv, $movsTeste, $ate);
-        if ($simDepois['resgates_bruto'] + 0.01 < $simAntes['resgates_bruto'] + $bruto) {
-            throw new InvalidArgumentException('Este resgate deixaria o saldo insuficiente para cobrir resgates já registrados depois dessa data.');
-        }
-    }
+    // Se houver movimentos na mesma data ou apos $d, verifica se o saldo continua cobrindo todos os resgates
+    rf_validar_resgate_posterior($inv, $movs, $d, $bruto);
     $lotes = $s['lotes'];
     $r = rf_consumir($lotes, $bruto, (string) $inv['tributacao'], $d);
     $avisos = [];
@@ -555,6 +570,7 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
     $bruto = $total ? null : rf_bruto_do_liquido($invId, $liq, $data);
     $ehTotal = $total || $bruto === null;
     $p = rf_previa_resgate($invId, $bruto, $data);
+    $brutoOriginal = (float) $p['bruto'];
     $p['editado'] = false;
     $irM = ($ir === null || $ir === '') ? null : round(abs(parse_valor($ir)), 2);
     $iofM = ($iof === null || $iof === '') ? null : round(abs(parse_valor($iof)), 2);
@@ -583,6 +599,9 @@ function rf_previa_resgate_liquido(int $invId, $liquido, string $data, $ir = nul
     } else {
         // Resgate total sem impostos editados: garante identidade exata a partir dos valores ja arredondados
         $p['liquido'] = round($p['bruto'] - $p['ir'] - $p['iof'], 2);
+    }
+    if ($p['bruto'] > $brutoOriginal + 0.005) {
+        rf_validar_resgate_posterior(rf_investimento($invId), rf_movs($invId), $p['data'], (float) $p['bruto']);
     }
     return $p;
 }

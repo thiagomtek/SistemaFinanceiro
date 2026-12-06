@@ -367,22 +367,35 @@ function cartao_atualizar(int $id, string $nome, float $limite, int $fech, int $
     return $mudouCiclo;
 }
 
-/** Inativa o cartao, encerra suas series fixas e exclui os itens ainda a vencer. @return int itens excluidos */
+/** Inativa o cartao e encerra suas series fixas quando todas as faturas estiverem pagas e sem saldo restante pendente. */
 function cartao_inativar(int $cartaoId): int
 {
     $pid = perfil_id();
-    $it = cartao_itens_a_vencer($cartaoId);
+    $c = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartaoId, $pid]);
+    if (!$c) {
+        return 0;
+    }
+    $temRestantePendente = (bool) q_val(
+        "SELECT 1 FROM lancamentos l
+          LEFT JOIN faturas f ON f.cartao_id = l.cartao_id AND f.mes = l.fatura_mes
+         WHERE l.perfil_id = ? AND l.cartao_id = ? AND l.ajuste = 'restante' AND f.id IS NULL
+         LIMIT 1",
+        [$pid, $cartaoId]
+    );
+    if ($temRestantePendente) {
+        throw new InvalidArgumentException('Não é possível inativar o cartão enquanto houver saldo restante pendente.');
+    }
+    foreach (faturas_do_cartao($c) as $f) {
+        if (!$f['paga']) {
+            throw new InvalidArgumentException('Não é possível inativar o cartão enquanto houver faturas em aberto (' . mes_label($f['mes']) . '). Pague todas as faturas antes de inativar.');
+        }
+    }
     $pdo = db();
     $iniciou = !$pdo->inTransaction();
     if ($iniciou) {
         $pdo->beginTransaction();
     }
-    $arquivosAnexos = [];
     try {
-        if ($it['ids']) {
-            $arquivosAnexos = anexos_arquivos_de_lancamentos($it['ids']);
-            q('DELETE FROM lancamentos WHERE perfil_id = ? AND id IN (' . implode(',', array_fill(0, count($it['ids']), '?')) . ')', array_merge([$pid], $it['ids']));
-        }
         // Encerra series fixas do cartao para que recorrencias_estender() nao recrie cobrancas futuras
         q("UPDATE lancamentos SET recorrencia = NULL WHERE perfil_id = ? AND cartao_id = ? AND recorrencia = 'fixa'", [$pid, $cartaoId]);
         q('UPDATE cartoes SET ativo = 0 WHERE id = ? AND perfil_id = ?', [$cartaoId, $pid]);
@@ -395,6 +408,5 @@ function cartao_inativar(int $cartaoId): int
         }
         throw $t;
     }
-    anexos_apagar_arquivos_lista($arquivosAnexos);
-    return count($it['ids']);
+    return 0;
 }

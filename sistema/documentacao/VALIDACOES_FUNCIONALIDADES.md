@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.21 — Integridade contábil em lançamentos, cartões, renda fixa, dashboard e alocação (Story 5.2) (build 20261206.2) — 06/12/2026 12:45
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/LancamentoService.php`, `sistema/servicos/CartaoService.php`, `sistema/servicos/RendaFixaService.php`, `sistema/servicos/DashboardService.php`, `sistema/servicos/AlocacaoService.php`, `tools/ci/testes_dominio.php`, `tools/ci/testes_p2.php`, `tools/ci/testes_revisao.php`, `tools/ci/testes_investimentos.php`, `tools/ci/testes_alocacao.php`, `tools/ci/testes_fatura_import.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/testes_dominio.php`, `tools/ci/testes_p2.php`, `tools/ci/testes_revisao.php`, `tools/ci/testes_investimentos.php`, `tools/ci/testes_alocacao.php`, `tools/ci/testes_fatura_import.php` e `tools/ci/testes_seguranca.php` 100% aprovados em `php:7.4-cli` com SQLite em memória.
+
+---
+
 ## v1.18.20 — Segurança, isolamento (`perfil_id`), sessão, APIs e política única de senhas (Story 5.1) (build 20261206.1) — 06/12/2026 11:37
 
 **Status: validada.**
