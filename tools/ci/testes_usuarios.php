@@ -44,8 +44,8 @@ ok($pl['lancamentos'] === 'ver' && $pl['importacoes'] === 'nenhum' && $pl['usuar
 ok(permissao_pode('usuarios', 'editar'), 'o admin logado pode editar usuários');
 
 echo "== usuarios do mesmo espaco de dados\n";
-$leitor = usuario_salvar(['nome' => 'Leitora', 'email' => 'leitora@t.t', 'senha' => 'senhaleitor1', 'papel' => 'leitor'], 0, $admin);
-$custom = usuario_salvar(['nome' => 'Custom', 'email' => 'custom@t.t', 'senha' => 'senhacustom1', 'papel' => 'personalizado', 'permissoes' => ['lancamentos' => 'ver', 'contas' => 'editar', 'cartoes' => 'nenhum']], 0, $admin);
+$leitor = usuario_salvar(['nome' => 'Leitora', 'email' => 'leitora@t.t', 'senha' => 'SegredoForte1!', 'papel' => 'leitor'], 0, $admin);
+$custom = usuario_salvar(['nome' => 'Custom', 'email' => 'custom@t.t', 'senha' => 'SegredoForte2!', 'papel' => 'personalizado', 'permissoes' => ['lancamentos' => 'ver', 'contas' => 'editar', 'cartoes' => 'nenhum']], 0, $admin);
 ok(dono_dos_dados($leitor) === $admin, 'o novo usuário usa os dados do administrador');
 $_SESSION['usuario_id'] = $leitor;
 unset($_SESSION['perfil_id']);
@@ -60,13 +60,15 @@ q('UPDATE usuarios SET ativo = 0 WHERE id = ?', [$leitor]);
 ok(permissoes_do_usuario($leitor)['lancamentos'] === 'nenhum', 'usuário inativo fica sem nenhuma permissão');
 lanca(function () use ($admin) { usuario_salvar(['nome' => 'X', 'email' => 'admin@t.t', 'senha' => 'senhaxxxx1', 'papel' => 'leitor'], 0, $admin); }, 'e-mail repetido é recusado');
 lanca(function () use ($admin) { usuario_salvar(['nome' => 'X', 'email' => 'x@t.t', 'senha' => 'curta', 'papel' => 'leitor'], 0, $admin); }, 'senha curta é recusada');
+lanca(function () use ($admin) { usuario_salvar(['nome' => 'X', 'email' => 'x8@t.t', 'senha' => 'Abcdef12', 'papel' => 'leitor'], 0, $admin); }, 'senha de 8 caracteres é recusada pela política de 10');
+lanca(function () use ($admin) { usuario_salvar(['nome' => 'X', 'email' => 'xf@t.t', 'senha' => '1234567890', 'papel' => 'leitor'], 0, $admin); }, 'senha fraca é recusada em usuario_salvar()');
 lanca(function () use ($admin) { usuario_salvar(['nome' => 'X', 'email' => 'invalido', 'senha' => 'senhaxxxx1', 'papel' => 'leitor'], 0, $admin); }, 'e-mail inválido é recusado');
 
 echo "== sempre um administrador ativo\n";
 lanca(function () use ($admin) { usuario_salvar(['nome' => 'Admin', 'email' => 'admin@t.t', 'papel' => 'leitor'], $admin, $admin); }, 'o único administrador não pode virar leitor');
 lanca(function () use ($admin) { usuario_excluir($admin, $admin, $admin); }, 'não se exclui o próprio usuário');
-lanca(function () use ($admin) { usuario_salvar(['nome' => 'Admin 2', 'email' => 'admin2@t.t', 'senha' => 'senhaadmin2', 'papel' => 'admin'], 0, $admin); }, 'RN-50: nenhum outro usuário pode ser criado como administrador');
-$admin2 = usuario_salvar(['nome' => 'Admin 2', 'email' => 'admin2@t.t', 'senha' => 'senhaadmin2', 'papel' => 'editor'], 0, $admin);
+lanca(function () use ($admin) { usuario_salvar(['nome' => 'Admin 2', 'email' => 'admin2@t.t', 'senha' => 'SegredoForte4!', 'papel' => 'admin'], 0, $admin); }, 'RN-50: nenhum outro usuário pode ser criado como administrador');
+$admin2 = usuario_salvar(['nome' => 'Admin 2', 'email' => 'admin2@t.t', 'senha' => 'SegredoForte4!', 'papel' => 'editor'], 0, $admin);
 lanca(function () use ($admin, $admin2) { usuario_salvar(['nome' => 'Admin 2', 'email' => 'admin2@t.t', 'papel' => 'admin'], $admin2, $admin); }, 'RN-50: promover um usuário existente a administrador também é recusado');
 lanca(function () use ($admin, $admin2) { usuario_excluir($admin, $admin2, $admin2); }, 'o administrador do sistema (dono dos dados) não é excluído');
 lanca(function () use ($admin) { usuario_salvar(['nome' => 'Admin', 'email' => 'admin@t.t', 'papel' => 'editor'], $admin, $admin); }, 'o administrador do sistema não perde o papel');
@@ -82,6 +84,10 @@ lanca(function () use ($admin) { perfil_trocar_senha($admin, 'errada', 'novasenh
 lanca(function () use ($admin) { perfil_trocar_senha($admin, 'senhaadmin1', 'novasenha1', 'diferente1'); }, 'confirmação diferente é recusada');
 perfil_trocar_senha($admin, 'senhaadmin1', 'novasenha1', 'novasenha1');
 ok(password_verify('novasenha1', q_val('SELECT senha_hash FROM usuarios WHERE id = ?', [$admin])), 'senha trocada');
+for ($i = 0; $i < 3; $i++) {
+    try { perfil_trocar_senha($admin, 'errada', 'novasenha2', 'novasenha2'); } catch (InvalidArgumentException $e) {}
+}
+lanca(function () use ($admin) { perfil_trocar_senha($admin, 'novasenha1', 'novasenha2', 'novasenha2'); }, 'rate limit bloqueia excesso de trocas de senha em perfil_trocar_senha()');
 
 echo "== notificacoes do dia\n";
 $_SESSION['usuario_id'] = $admin;

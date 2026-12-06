@@ -25,19 +25,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($dup) {
                 throw new InvalidArgumentException('Já existe uma categoria com esse nome.');
             }
-            if ($id && q_val('SELECT sistema FROM categorias WHERE id = ? AND perfil_id = ?', [$id, perfil_id()])) {
-                throw new InvalidArgumentException('Categoria de sistema não pode ser alterada.');
-            }
-            if ($id && ($atual = q_one('SELECT tipo FROM categorias WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]))) {
-                $filhas = (int) q_val('SELECT COUNT(*) FROM categorias WHERE pai_id = ? AND perfil_id = ?', [$id, perfil_id()]);
-                if ($pai && $filhas) {
-                    throw new InvalidArgumentException('Esta categoria tem subcategorias e não pode virar subcategoria de outra.');
+            if ($id > 0) {
+                if (!pertence_ao_perfil('categorias', $id)) {
+                    throw new InvalidArgumentException('Categoria não encontrada.');
                 }
-                if ($atual['tipo'] !== $tipo && ($filhas || q_val('SELECT COUNT(*) FROM lancamentos WHERE categoria_id = ? AND perfil_id = ?', [$id, perfil_id()]))) {
-                    throw new InvalidArgumentException('Esta categoria já tem lançamentos ou subcategorias: não dá para trocar entre receita e despesa.');
+                if (q_val('SELECT sistema FROM categorias WHERE id = ? AND perfil_id = ?', [$id, perfil_id()])) {
+                    throw new InvalidArgumentException('Categoria de sistema não pode ser alterada.');
                 }
-            }
-            if ($id && pertence_ao_perfil('categorias', $id)) {
+                $atual = q_one('SELECT tipo FROM categorias WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
+                if ($atual) {
+                    $filhas = (int) q_val('SELECT COUNT(*) FROM categorias WHERE pai_id = ? AND perfil_id = ?', [$id, perfil_id()]);
+                    if ($pai && $filhas) {
+                        throw new InvalidArgumentException('Esta categoria tem subcategorias e não pode virar subcategoria de outra.');
+                    }
+                    if ($atual['tipo'] !== $tipo && ($filhas || q_val('SELECT COUNT(*) FROM lancamentos WHERE categoria_id = ? AND perfil_id = ?', [$id, perfil_id()]))) {
+                        throw new InvalidArgumentException('Esta categoria já tem lançamentos ou subcategorias: não dá para trocar entre receita e despesa.');
+                    }
+                }
                 q('UPDATE categorias SET nome=?, tipo=?, cor=?, pai_id=? WHERE id=? AND perfil_id=?', [$nome, $tipo, $cor, $pai, $id, perfil_id()]);
                 flash('Categoria atualizada.');
             } else {
@@ -45,12 +49,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 q_insert('INSERT INTO categorias (perfil_id, nome, tipo, cor, pai_id) VALUES (?,?,?,?,?)', [perfil_id(), $nome, $tipo, $cor, $pai]);
                 flash('Categoria cadastrada.');
             }
-        } elseif ($acao === 'excluir' && pertence_ao_perfil('categorias', $id)) {
+        } elseif ($acao === 'excluir') {
+            if (!pertence_ao_perfil('categorias', $id)) {
+                throw new InvalidArgumentException('Categoria não encontrada.');
+            }
             if (q_val('SELECT sistema FROM categorias WHERE id = ? AND perfil_id = ?', [$id, perfil_id()])) {
                 throw new InvalidArgumentException('Categoria de sistema não pode ser excluída.');
             }
             // lancamentos ficam "sem categoria" (FK ON DELETE SET NULL); subcategorias sobem para sem pai? nao: bloqueia.
-            if (q_val('SELECT COUNT(*) FROM categorias WHERE pai_id = ?', [$id])) {
+            if (q_val('SELECT COUNT(*) FROM categorias WHERE pai_id = ? AND perfil_id = ?', [$id, perfil_id()])) {
                 throw new InvalidArgumentException('Exclua primeiro as subcategorias desta categoria.');
             }
             q('DELETE FROM categorias WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);

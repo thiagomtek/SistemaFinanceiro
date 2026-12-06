@@ -57,12 +57,17 @@ function sessao_configurar(bool $longa): void
 function sessao_reiniciar(bool $longa): void
 {
     $_SESSION = [];
-    session_destroy();
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        @session_destroy();
+    }
     $https = requisicao_https();
     $opcoes = ['expires' => $longa ? time() + SESSAO_LONGA_SEGUNDOS : time() - 3600, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
     setcookie('FINMANTER', $longa ? '1' : '', $opcoes);
     sessao_configurar($longa);
-    session_id(session_create_id());
+    $novoId = @session_create_id();
+    if (is_string($novoId) && $novoId !== '') {
+        session_id($novoId);
+    }
     session_start();
 }
 

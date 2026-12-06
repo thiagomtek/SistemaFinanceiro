@@ -22,6 +22,23 @@ $mes = mes_valido($mes, date('Y-m'));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_exigir();
+    $postCartaoId = (int) ($_POST['cartao_id'] ?? 0);
+    if (!$postCartaoId || !pertence_ao_perfil('cartoes', $postCartaoId)) {
+        flash('Cartão inválido ou não pertence ao perfil.', 'danger');
+        redirect('fatura.php');
+    }
+    $cartao = null;
+    foreach ($cartoes as $c) {
+        if ((int) $c['id'] === $postCartaoId) {
+            $cartao = $c;
+            break;
+        }
+    }
+    if (!$cartao) {
+        flash('Cartão inválido ou não pertence ao perfil.', 'danger');
+        redirect('fatura.php');
+    }
+    $mes = mes_valido($_POST['mes'] ?? $mes, date('Y-m'));
     $acao = $_POST['acao'] ?? '';
     try {
         if ($acao === 'ajustar') {
