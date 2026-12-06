@@ -9,6 +9,20 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.25 — Alinhamento de UI ao padrão de interface (Story 4.1) (build 20261206.6) — 06/12/2026 16:12
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/js/app.js`, `sistema/assets/css/financeiro.css`, `sistema/contas.php`, `sistema/cartoes.php`, `sistema/categorias.php`, `sistema/investimentos.php`, `sistema/assets/js/inv_painel.js`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (13 bloco(s) em 9 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+- Revisão de diff confirmando ausência de alterações em `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css` e `sistema/servicos/*Service.php`.
+
+---
+
 ## Auditoria e reforço de validação nas suítes de módulos (Story 3.2) — 06/12/2026 14:42
 
 **Status: validada.**

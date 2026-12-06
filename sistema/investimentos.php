@@ -102,20 +102,22 @@ $PAGINA = ['Investimentos', 'fa-bar-chart', 'investimentos.php', 'Aplicações, 
 require __DIR__ . '/header.php';
 ?>
 <div class="kpi-grid">
-  <div class="kpi laranja"><i class="fa fa-bar-chart kpi-icone"></i><div class="kpi-label">Patrimônio investido (bruto)</div><div class="kpi-valor"><?= brl($totBruto) ?></div><div class="kpi-detalhe">Como aparece no app do banco, sem desconto de imposto</div></div>
-  <div class="kpi verde"><i class="fa fa-money kpi-icone"></i><div class="kpi-label">Líquido se resgatar hoje</div><div class="kpi-valor"><?= brl($totLiq) ?></div><div class="kpi-detalhe">Após IR e IOF estimados: <?= brl($totIR) ?></div></div>
-  <div class="kpi azul"><i class="fa fa-line-chart kpi-icone"></i><div class="kpi-label">Rendimento bruto não resgatado</div><div class="kpi-valor text-success"><?= brl($totRend) ?></div><div class="kpi-detalhe">Ganho sobre o que ainda está aplicado (<?= brl($totPrincipal) ?>)</div></div>
-  <div class="kpi roxo"><i class="fa fa-percent kpi-icone"></i><div class="kpi-label">CDI hoje</div><div class="kpi-valor"><?= number_format($idx['cdi_anual'], 2, ',', '.') ?>% a.a.</div>
+  <div class="kpi laranja" data-toggle="tooltip" title="Soma do saldo bruto atual de todos os investimentos ativos, sem desconto de impostos."><i class="fa fa-bar-chart kpi-icone"></i><div class="kpi-label">Patrimônio investido (bruto)</div><div class="kpi-valor"><?= brl($totBruto) ?></div><div class="kpi-detalhe">Como aparece no app do banco, sem desconto de imposto</div></div>
+  <div class="kpi verde" data-toggle="tooltip" title="Valor estimado que entraria na conta caso tudo fosse resgatado hoje, após IR e IOF."><i class="fa fa-money kpi-icone"></i><div class="kpi-label">Líquido se resgatar hoje</div><div class="kpi-valor"><?= brl($totLiq) ?></div><div class="kpi-detalhe">Após IR e IOF estimados: <?= brl($totIR) ?></div></div>
+  <div class="kpi azul" data-toggle="tooltip" title="Ganho bruto acumulado sobre o capital que permanece aplicado nos investimentos ativos."><i class="fa fa-line-chart kpi-icone"></i><div class="kpi-label">Rendimento bruto não resgatado</div><div class="kpi-valor text-success"><?= brl($totRend) ?></div><div class="kpi-detalhe">Ganho sobre o que ainda está aplicado (<?= brl($totPrincipal) ?>)</div></div>
+  <div class="kpi roxo" data-toggle="tooltip" title="Taxa anual e diária do CDI e da Selic obtidas do Banco Central para cálculo dos rendimentos."><i class="fa fa-percent kpi-icone"></i><div class="kpi-label">CDI hoje</div><div class="kpi-valor"><?= number_format($idx['cdi_anual'], 2, ',', '.') ?>% a.a.</div>
     <div class="kpi-detalhe"><?= $idx['cdi_dia'] !== null ? number_format($idx['cdi_dia'], 4, ',', '.') . '% ao dia útil (' . e(data_br($idx['data'])) . ')' : 'sem dado ainda' ?> · Selic <?= number_format($idx['selic'], 2, ',', '.') ?>%</div></div>
 </div>
 
 <?php $kpiRend = [
-    ['mes', 'bruto', 'Rendimento bruto do mês', 'azul', 'fa-line-chart'], ['mes', 'liquido', 'Rendimento líquido do mês', 'verde', 'fa-money'],
-    ['ano', 'bruto', 'Rendimento bruto do ano', 'azul', 'fa-line-chart'], ['ano', 'liquido', 'Rendimento líquido do ano', 'verde', 'fa-money'],
+    ['mes', 'bruto', 'Rendimento bruto do mês', 'azul', 'fa-line-chart', 'Variação do saldo bruto no mês atual, desconsiderando aplicações e resgates.'],
+    ['mes', 'liquido', 'Rendimento líquido do mês', 'verde', 'fa-money', 'Rendimento líquido do mês atual, descontando IR e IOF pagos nos resgates e variação do imposto estimado.'],
+    ['ano', 'bruto', 'Rendimento bruto do ano', 'azul', 'fa-line-chart', 'Variação do saldo bruto no ano atual, desconsiderando aplicações e resgates.'],
+    ['ano', 'liquido', 'Rendimento líquido do ano', 'verde', 'fa-money', 'Rendimento líquido do ano atual, descontando IR e IOF pagos nos resgates e variação do imposto estimado.'],
 ]; ?>
 <div class="kpi-grid">
-<?php foreach ($kpiRend as [$per, $tipo, $rot, $cor, $ico]): $r = $rendP[$per]; $v = $r[$tipo]; ?>
-  <div class="kpi <?= $cor ?>"><i class="fa <?= $ico ?> kpi-icone"></i><div class="kpi-label"><?= e($rot) ?></div><div class="kpi-valor <?= $v < -0.004 ? 'text-danger' : 'text-success' ?>"><?= brl($v) ?></div>
+<?php foreach ($kpiRend as [$per, $tipo, $rot, $cor, $ico, $dica]): $r = $rendP[$per]; $v = $r[$tipo]; ?>
+  <div class="kpi <?= $cor ?>" data-toggle="tooltip" title="<?= e($dica) ?>"><i class="fa <?= $ico ?> kpi-icone"></i><div class="kpi-label"><?= e($rot) ?></div><div class="kpi-valor <?= $v < -0.004 ? 'text-danger' : 'text-success' ?>"><?= brl($v) ?></div>
     <div class="kpi-detalhe"><?= e(data_br($r['de'])) ?> a <?= e(data_br($r['ate'])) ?> (hoje)<?= $tipo === 'liquido' ? ' · após IR e IOF' : ' · sem imposto' ?></div></div>
 <?php endforeach; ?>
 </div>
@@ -142,8 +144,8 @@ foreach ([[$invsAtivos, false], [$invsInativos, true]] as [$lista, $ina]):
   <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-bar-chart"></i></div><div class="erp-empty-state-title">Nenhum investimento cadastrado</div><div class="erp-empty-state-desc">Cadastre o investimento (ex.: CDB BV 110% do CDI) e depois registre a aplicação.</div></div>
 <?php else: ?>
 <div class="table-responsive">
-<table class="table table-striped table-hover m-0">
-  <thead><tr><th>Investimento</th><th>Rentabilidade</th><th class="num">Aplicado</th><th class="num">Saldo bruto</th><th class="num">Rendimento</th><th class="num" title="IR e IOF que seriam retidos se resgatasse tudo hoje">IR + IOF</th><th class="num">Saldo líquido</th><th class="text-center">Ações</th></tr></thead>
+<table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="10">
+  <thead><tr><th data-sort="texto">Investimento <i class="fa fa-sort"></i></th><th data-sort="texto">Rentabilidade <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Aplicado <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Saldo bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Rendimento <i class="fa fa-sort"></i></th><th data-sort="numero" class="num" data-toggle="tooltip" title="IR e IOF que seriam retidos se resgatasse tudo hoje">IR + IOF <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Saldo líquido <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
   <tbody>
   <?php foreach ($lista as $i): $rend = $i['saldo'] - $i['principal']; ?>
     <tr style="<?= $i['ativo'] ? '' : 'opacity:.55' ?>">
@@ -197,16 +199,16 @@ endforeach; ?>
       <div id="pn-mov" class="hidden">
         <p class="text-muted" id="pn-regras" style="font-size:13px;margin:0 0 12px"></p>
         <div class="painel" style="margin:0 0 16px" id="pn-lotes-box"><h4><i class="fa fa-cubes text-info"></i> Lotes (cada aplicação tem a própria data; resgates consomem o mais antigo primeiro)</h4>
-          <div class="table-responsive"><table class="table table-striped table-hover m-0">
-            <thead><tr><th>Aplicado em</th><th class="num">Dias</th><th class="num">Principal</th><th class="num">Valor bruto</th><th class="num">Ganho</th><th class="num">IOF</th><th class="num">IR</th><th class="num">Líquido</th></tr></thead>
+          <div class="table-responsive"><table class="table table-striped table-hover m-0" id="pn-t-lotes">
+            <thead><tr><th data-sort="data">Aplicado em <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Dias <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Principal <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Valor bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Ganho <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IOF <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IR <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Líquido <i class="fa fa-sort"></i></th></tr></thead>
             <tbody id="pn-lotes"></tbody></table></div></div>
         <div class="painel" style="margin:0 0 16px" id="pn-proj-box"><h4><i class="fa fa-line-chart text-success"></i> Projeção dos próximos 12 meses <small class="text-muted" id="pn-proj-info" style="font-weight:400"></small></h4>
-          <div class="table-responsive"><table class="table table-striped table-hover m-0">
-            <thead><tr><th>Fim de</th><th class="num">Saldo bruto</th><th class="num">IR + IOF se resgatar</th><th class="num">Saldo líquido</th></tr></thead>
+          <div class="table-responsive"><table class="table table-striped table-hover m-0" id="pn-t-proj">
+            <thead><tr><th data-sort="texto">Fim de <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Saldo bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IR + IOF se resgatar <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Saldo líquido <i class="fa fa-sort"></i></th></tr></thead>
             <tbody id="pn-proj"></tbody></table></div></div>
         <div class="painel" style="margin:0"><h4><i class="fa fa-history text-secondary"></i> Movimentações <a href="#" id="pn-manual" class="btn btn-outline-primary btn-sm hidden" data-modal="modal-manual" style="margin-left:auto"><i class="fa fa-plus"></i> Registrar rendimento</a></h4>
-          <div class="table-responsive"><table class="table table-striped table-hover m-0">
-            <thead><tr><th>Data</th><th>Tipo</th><th>Observação</th><th class="num">Valor bruto</th><th class="num">IR</th><th class="num">IOF</th><th class="num">Líquido</th><th class="text-center">Ações</th></tr></thead>
+          <div class="table-responsive"><table class="table table-striped table-hover m-0" id="pn-t-movs">
+            <thead><tr><th data-sort="data">Data <i class="fa fa-sort"></i></th><th data-sort="texto">Tipo <i class="fa fa-sort"></i></th><th data-sort="texto">Observação <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Valor bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IR <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IOF <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Líquido <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
             <tbody id="pn-movs"></tbody></table></div>
           <div class="text-muted hidden" id="pn-movs-vazio" style="padding:18px 20px">Sem movimentações.</div></div>
       </div>
@@ -249,7 +251,7 @@ endforeach; ?>
         <div class="form-group"><label>Valor</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="valor" inputmode="decimal" required placeholder="0,00"></div></div>
         <div class="form-group"><label>Data da aplicação</label><input class="form-control" type="date" name="data" required></div>
         <div class="form-group span-2"><label>Observação</label><input class="form-control" name="obs" maxlength="160"></div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="efetivada" value="1" id="ap-ef" style="width:auto" checked><label for="ap-ef" style="margin:0">Já foi realizada</label></div>
+        <div class="form-group" style="display:flex;align-items:center"><label class="erp-switch" for="ap-ef"><input type="checkbox" name="efetivada" value="1" id="ap-ef" checked><span class="erp-switch-slider"></span><span class="erp-switch-label">Já foi realizada</span></label></div>
       </div>
       <p class="text-muted" style="font-size:12px;margin:10px 0 0">Com conta de origem, a aplicação é uma <strong>transferência</strong>: debita a conta e abre um lote no investimento. Sem conta, só registra o lote (use para o que você já tinha aplicado antes de usar o sistema; depois acerte o saldo em “Reajustar”).</p>
     </div>
@@ -268,7 +270,7 @@ endforeach; ?>
         <div class="form-group"><label>Quanto resgatar</label><select class="form-control" name="modo"><option value="total">Tudo (resgate total)</option><option value="valor">Um valor (líquido na conta)</option></select></div>
         <div class="form-group" id="rs-valor"><label>Valor líquido na conta</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="valor" inputmode="decimal" placeholder="0,00"></div></div>
         <div class="form-group"><label>Data do resgate</label><input class="form-control" type="date" name="data" required></div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:22px"><input type="checkbox" name="efetivada" value="1" id="rs-ef" style="width:auto" checked><label for="rs-ef" style="margin:0">Já foi realizado</label></div>
+        <div class="form-group" style="display:flex;align-items:center;padding-top:22px"><label class="erp-switch" for="rs-ef"><input type="checkbox" name="efetivada" value="1" id="rs-ef" checked><span class="erp-switch-slider"></span><span class="erp-switch-label">Já foi realizado</span></label></div>
         <div class="form-group span-2"><label>Observação</label><input class="form-control" name="obs" maxlength="160"></div>
       </div>
       <input type="hidden" name="ir_manual"><input type="hidden" name="iof_manual">

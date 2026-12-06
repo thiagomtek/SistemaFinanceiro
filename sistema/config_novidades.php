@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.25', 'build' => '20261206.6', 'data' => '06/12/2026', 'hora' => '16:12',
+                'titulo' => 'Alinhamento de UI ao padrão de interface (Story 4.1)',
+                'destaque' => 'Adicionados helpers globais em app.js para tooltips com descarte seguro no re-render, ordenação dinâmica por coluna e paginação tripartite (10..100, Todos com limite de 1.000 linhas), além de controles .erp-switch e reforço de escape XSS em investimentos.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Usabilidade', 'icone' => 'fa-desktop', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Tooltips nos KPIs e descarte seguro', 'descricao' => 'Contas, Cartões, Investimentos e o painel de investimento agora exibem explicações via data-toggle="tooltip", com tooltip("dispose") antes da reinicialização em renderResumo.'),
+                        array('titulo' => 'Ordenação por coluna e paginação tripartite', 'descricao' => 'Tabelas de Cartões (cards e modal de faturas), Categorias e Investimentos (carteira, inativos, lotes, projeção e movimentações) suportam ordenação por clique (fa-sort*) e paginação tripartite com limite de segurança de 1.000 linhas em Todos.'),
+                        array('titulo' => 'Controles erp-switch e escape XSS', 'descricao' => 'Checkboxes de efetivação em Contas (#tr-ef) e Investimentos (#ap-ef, #rs-ef) convertidos para .erp-switch; dados dinâmicos de #pn-lotes e m.obs em inv_painel.js protegidos contra XSS e valores nulos.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.24', 'build' => '20261206.5', 'data' => '06/12/2026', 'hora' => '13:45',
                 'titulo' => 'Modularização de ExtratoService em submódulos coesos (Story 3.1)',
                 'destaque' => 'ExtratoService.php foi dividido em três arquivos abaixo de 500 linhas (ExtratoLeituraService.php, ExtratoConciliacaoService.php e fachada ExtratoService.php), preservando 100% das constantes e assinaturas das 44 funções extrato_* sem alterar chamadores.',

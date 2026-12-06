@@ -15,8 +15,9 @@
   function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir() { Object.keys(charts).forEach(function (k) { charts[k].destroy(); }); charts = {}; }
   function cor(v) { return v < -0.004 ? 'text-danger' : 'text-success'; }
-  function kpi(cls, icone, rotulo, valor, detalhe, colorir) {
-    return '<div class="kpi ' + cls + '"><i class="fa ' + icone + ' kpi-icone"></i><div class="kpi-label">' + escapeHtml(rotulo) + '</div>' +
+  function kpi(cls, icone, rotulo, valor, detalhe, colorir, tooltip) {
+    var tipAttr = tooltip ? ' data-toggle="tooltip" title="' + escapeHtml(tooltip) + '"' : '';
+    return '<div class="kpi ' + cls + '"' + tipAttr + '><i class="fa ' + icone + ' kpi-icone"></i><div class="kpi-label">' + escapeHtml(rotulo) + '</div>' +
       '<div class="kpi-valor ' + (colorir ? cor(valor) : '') + '">' + brl(valor) + '</div><div class="kpi-detalhe">' + escapeHtml(detalhe) + '</div></div>';
   }
 
@@ -38,15 +39,19 @@
   function renderResumo(d) {
     var k = d.kpis, s = d.serie;
     var isento = d.tributacao !== 'ir_regressivo';
+    if (window.jQuery && jQuery.fn && typeof jQuery.fn.tooltip === 'function') {
+      jQuery('[data-toggle="tooltip"]').tooltip('dispose');
+    }
     $('pn-kpis').innerHTML =
-      kpi('laranja', 'fa-bar-chart', 'Saldo bruto', k.saldo_bruto, 'Como aparece no app do banco', false) +
-      kpi('verde', 'fa-money', 'Saldo líquido', k.saldo_liquido, isento ? 'Sem imposto neste investimento' : 'Após IR e IOF estimados: ' + brl(k.impostos), false) +
-      kpi('azul', 'fa-line-chart', 'Rendimento bruto acumulado', k.acum_bruto, 'Desde ' + dataBR(d.primeira_data) + ' · aplicado ' + brl(k.aportes) + ' · resgatado ' + brl(k.resgates), true) +
-      kpi('verde', 'fa-line-chart', 'Rendimento líquido acumulado', k.acum_liquido, 'Descontado o IR e o IOF pagos e estimados', true) +
-      kpi('azul', 'fa-calendar', 'Rendimento bruto do mês', k.mes_bruto, 'Do dia 1 até hoje', true) +
-      kpi('verde', 'fa-calendar', 'Rendimento líquido do mês', k.mes_liquido, 'Do dia 1 até hoje', true) +
-      kpi('azul', 'fa-calendar-o', 'Rendimento bruto do ano', k.ano_bruto, 'De 1º de janeiro até hoje', true) +
-      kpi('verde', 'fa-calendar-o', 'Rendimento líquido do ano', k.ano_liquido, 'De 1º de janeiro até hoje', true);
+      kpi('laranja', 'fa-bar-chart', 'Saldo bruto', k.saldo_bruto, 'Como aparece no app do banco', false, 'Saldo bruto atual deste investimento, sem desconto de impostos.') +
+      kpi('verde', 'fa-money', 'Saldo líquido', k.saldo_liquido, isento ? 'Sem imposto neste investimento' : 'Após IR e IOF estimados: ' + brl(k.impostos), false, 'Valor líquido estimado caso o investimento fosse resgatado hoje.') +
+      kpi('azul', 'fa-line-chart', 'Rendimento bruto acumulado', k.acum_bruto, 'Desde ' + dataBR(d.primeira_data) + ' · aplicado ' + brl(k.aportes) + ' · resgatado ' + brl(k.resgates), true, 'Ganho bruto total desde a primeira aplicação, incluindo resgates realizados.') +
+      kpi('verde', 'fa-line-chart', 'Rendimento líquido acumulado', k.acum_liquido, 'Descontado o IR e o IOF pagos e estimados', true, 'Ganho líquido total descontando impostos pagos nos resgates e estimados no saldo.') +
+      kpi('azul', 'fa-calendar', 'Rendimento bruto do mês', k.mes_bruto, 'Do dia 1 até hoje', true, 'Rendimento bruto gerado no mês corrente.') +
+      kpi('verde', 'fa-calendar', 'Rendimento líquido do mês', k.mes_liquido, 'Do dia 1 até hoje', true, 'Rendimento líquido gerado no mês corrente após impostos.') +
+      kpi('azul', 'fa-calendar-o', 'Rendimento bruto do ano', k.ano_bruto, 'De 1º de janeiro até hoje', true, 'Rendimento bruto acumulado no ano corrente.') +
+      kpi('verde', 'fa-calendar-o', 'Rendimento líquido do ano', k.ano_liquido, 'De 1º de janeiro até hoje', true, 'Rendimento líquido acumulado no ano corrente após impostos.');
+    if (window.inicializarTooltips) { window.inicializarTooltips(); }
 
     charts.saldo = new Chart($('pn-ch-saldo'), {
       type: 'line',
@@ -86,33 +91,39 @@
     var ir = d.tributacao === 'ir_regressivo';
     $('pn-lotes-box').classList.toggle('hidden', !d.lotes.length);
     $('pn-lotes').innerHTML = d.lotes.map(function (l) {
-      return '<tr><td>' + escapeHtml(dataBR(l.data)) + '</td><td class="num">' + l.dias + '</td><td class="num">' + brl(l.principal) + '</td><td class="num"><strong>' + brl(l.valor) + '</strong></td>' +
+      var diasNum = Number(l.dias || 0);
+      var iofPct = Math.round(Number(l.iof_pct || 0));
+      var aliqIr = Number(l.aliquota_ir || 0);
+      return '<tr><td data-sort-val="' + escapeHtml(l.data || '') + '">' + escapeHtml(dataBR(l.data)) + '</td><td class="num">' + diasNum + '</td><td class="num">' + brl(l.principal) + '</td><td class="num"><strong>' + brl(l.valor) + '</strong></td>' +
         '<td class="num text-success">' + brl(l.ganho) + '</td>' +
-        '<td class="num">' + brl(l.iof) + (l.iof_pct > 0 ? ' <small class="text-muted">(' + Math.round(l.iof_pct) + '%)</small>' : '') + '</td>' +
-        '<td class="num">' + brl(l.ir) + (l.aliquota_ir > 0 ? ' <small class="text-muted">(' + String(l.aliquota_ir).replace('.', ',') + '%)</small>' : '') + '</td>' +
+        '<td class="num" data-sort-val="' + Number(l.iof || 0) + '">' + brl(l.iof) + (iofPct > 0 ? ' <small class="text-muted">(' + iofPct + '%)</small>' : '') + '</td>' +
+        '<td class="num" data-sort-val="' + Number(l.ir || 0) + '">' + brl(l.ir) + (aliqIr > 0 ? ' <small class="text-muted">(' + escapeHtml(String(aliqIr).replace('.', ',')) + '%)</small>' : '') + '</td>' +
         '<td class="num"><strong>' + brl(l.liquido) + '</strong></td></tr>';
     }).join('');
+    if (window.aplicarTabelaInterativa) { window.aplicarTabelaInterativa('#pn-t-lotes'); }
 
     $('pn-proj-box').classList.toggle('hidden', !d.projecao.length);
     $('pn-proj-info').textContent = d.cdi_anual !== null ? '(CDI de hoje: ' + Number(d.cdi_anual).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '% a.a., incluindo aplicações já agendadas)' : '';
     $('pn-proj').innerHTML = d.projecao.map(function (x) {
       return '<tr><td>' + escapeHtml(x.label) + '</td><td class="num">' + brl(x.bruto) + '</td><td class="num">' + brl(x.impostos) + '</td><td class="num"><strong>' + brl(x.liquido) + '</strong></td></tr>';
     }).join('');
+    if (window.aplicarTabelaInterativa) { window.aplicarTabelaInterativa('#pn-t-proj'); }
 
     $('pn-movs-vazio').classList.toggle('hidden', d.movs.length > 0);
     $('pn-movs').innerHTML = d.movs.map(function (m) {
       var res = m.tipo === 'resgate', neg = res || m.valor < 0;
       var badge = m.tipo === 'aporte' ? 'info' : (res ? 'warning' : 'success');
       var aviso = 'Excluir esta movimentação' + (m.ligado ? ' e a transferência de conta ligada a ela' : '') + '?';
-      return '<tr><td>' + escapeHtml(dataBR(m.data)) + (m.futuro ? ' <small class="text-muted">(agendado)</small>' : '') + '</td>' +
+      return '<tr><td data-sort-val="' + escapeHtml(m.data || '') + '">' + escapeHtml(dataBR(m.data)) + (m.futuro ? ' <small class="text-muted">(agendado)</small>' : '') + '</td>' +
         '<td><span class="erp-badge erp-badge-' + badge + '">' + escapeHtml(ROTULO[m.tipo] || m.tipo) + '</span>' + (m.ligado ? ' <i class="fa fa-exchange text-muted" title="Ligado a uma transferência de conta"></i>' : '') + '</td>' +
-        '<td>' + escapeHtml(m.obs) + '</td>' +
+        '<td>' + escapeHtml(m.obs || '') + '</td>' +
         '<td class="num ' + (neg ? 'text-danger' : 'text-success') + '">' + (neg ? '−' : '+') + ' ' + brl(Math.abs(m.valor)) + '</td>' +
         '<td class="num">' + (res ? brl(m.ir) : '') + '</td><td class="num">' + (res ? brl(m.iof) : '') + '</td>' +
         '<td class="num">' + (res ? '<strong>' + brl(m.valor - m.ir - m.iof) + '</strong>' : '') + '</td>' +
         '<td class="acoes"><form method="post" action="investimentos.php" data-confirmar="' + escapeHtml(aviso) + '"><input type="hidden" name="csrf" value="' + escapeHtml(window.CSRF || '') + '">' +
         '<input type="hidden" name="acao" value="excluir_mov"><input type="hidden" name="mov_id" value="' + Number(m.id || 0) + '"><button class="cli-btn-acao btn-acao-excluir" title="Excluir" aria-label="Excluir movimentação"><i class="fa fa-trash"></i></button></form></td></tr>';
     }).join('');
+    if (window.aplicarTabelaInterativa) { window.aplicarTabelaInterativa('#pn-t-movs'); }
 
     var manual = $('pn-manual');
     manual.classList.toggle('hidden', !(d.manual && d.ativo));

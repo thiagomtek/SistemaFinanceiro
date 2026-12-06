@@ -153,6 +153,11 @@ body.login-page { background: #0f172a; display: flex; align-items: center; justi
 .cli-btn-acao, .erp-btn-acao { text-decoration: none !important; }
 .paginacao-tri { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; background: #f8fafc; }
 .paginacao-tri .erp-pagination { display: inline-flex; align-items: center; gap: 8px; color: #64748b; }
+.table th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
+.table th[data-sort]:hover { background: #f1f5f9; color: #0f172a; }
+.table th[data-sort] .fa { margin-left: 4px; opacity: .45; font-size: 11px; }
+.table th[data-sort][aria-sort="ascending"] .fa, .table th[data-sort][aria-sort="descending"] .fa { opacity: 1; color: #0284c7; }
+.erp-tabela-aviso { padding: 8px 16px; font-size: 12px; color: #92400e; background: #fffbeb; border-top: 1px solid #fde68a; }
 
 /* Lancamentos: larguras de coluna para a lista nao espremer a descricao */
 #t-lanc th:nth-child(1) { width: 34px; }

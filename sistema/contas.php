@@ -96,8 +96,8 @@ $PAGINA = ['Contas', 'fa-university', 'contas.php', 'Onde seu dinheiro está: ba
 require __DIR__ . '/header.php';
 ?>
 <div class="kpi-grid">
-  <div class="kpi azul"><i class="fa fa-university kpi-icone"></i><div class="kpi-label">Saldo total (contas ativas)</div><div class="kpi-valor <?= $total < 0 ? 'text-danger' : '' ?>"><?= brl($total) ?></div><div class="kpi-detalhe">Considera apenas lançamentos efetivados</div></div>
-  <div class="kpi <?= $totalPrevisto < 0 ? 'vermelho' : 'verde' ?>"><i class="fa fa-clock-o kpi-icone"></i><div class="kpi-label">Saldo previsto (até <?= e(date('t/m')) ?>)</div><div class="kpi-valor <?= $totalPrevisto < 0 ? 'text-danger' : '' ?>"><?= brl($totalPrevisto) ?></div><div class="kpi-detalhe">Atual + pendentes e faturas do mês</div></div>
+  <div class="kpi azul" data-toggle="tooltip" title="Soma dos saldos atuais das contas ativas considerando apenas lançamentos efetivados."><i class="fa fa-university kpi-icone"></i><div class="kpi-label">Saldo total (contas ativas)</div><div class="kpi-valor <?= $total < 0 ? 'text-danger' : '' ?>"><?= brl($total) ?></div><div class="kpi-detalhe">Considera apenas lançamentos efetivados</div></div>
+  <div class="kpi <?= $totalPrevisto < 0 ? 'vermelho' : 'verde' ?>" data-toggle="tooltip" title="Saldo atual somado às receitas, despesas e faturas pendentes até o fim do mês."><i class="fa fa-clock-o kpi-icone"></i><div class="kpi-label">Saldo previsto (até <?= e(date('t/m')) ?>)</div><div class="kpi-valor <?= $totalPrevisto < 0 ? 'text-danger' : '' ?>"><?= brl($totalPrevisto) ?></div><div class="kpi-detalhe">Atual + pendentes e faturas do mês</div></div>
 </div>
 <?php $contasAtivos = array_values(array_filter($contas, function ($x) { return (int) $x['ativa'] === 1; }));
 $contasInativos = array_values(array_filter($contas, function ($x) { return (int) $x['ativa'] !== 1; }));
@@ -161,7 +161,7 @@ endforeach; ?>
       <div class="form-group"><label>Valor</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="valor" inputmode="decimal" required placeholder="0,00"></div></div>
       <div class="form-group"><label>Data</label><input class="form-control" type="date" name="data" required></div>
       <div class="form-group span-2"><label>Descrição (opcional)</label><input class="form-control" name="descricao" maxlength="160" placeholder="Transferência entre contas"></div>
-      <div class="form-group" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="efetivado" value="1" id="tr-ef" style="width:auto" checked><label for="tr-ef" style="margin:0">Já foi realizada</label></div>
+      <div class="form-group" style="display:flex;align-items:center"><label class="erp-switch" for="tr-ef"><input type="checkbox" name="efetivado" value="1" id="tr-ef" checked><span class="erp-switch-slider"></span><span class="erp-switch-label">Já foi realizada</span></label></div>
     </div>
     <p class="text-muted" style="font-size:12px;margin:10px 0 0">Não conta como receita nem despesa: apenas move o saldo de uma conta para a outra.</p></div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" data-fechar>Cancelar</button><button class="btn btn-success"><i class="fa fa-check"></i> Transferir</button></div>
