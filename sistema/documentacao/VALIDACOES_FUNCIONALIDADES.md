@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.24 — Modularização de ExtratoService em submódulos coesos (Story 3.1) (build 20261206.5) — 06/12/2026 13:45
+
+**Status: validada.**
+
+Arquivos: `sistema/servicos/ExtratoService.php` (429 linhas), `sistema/servicos/ExtratoLeituraService.php` (362 linhas), `sistema/servicos/ExtratoConciliacaoService.php` (461 linhas), `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `wc -l sistema/servicos/Extrato*.php` (todos abaixo de 500 linhas: 362, 461 e 429).
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/testes_extrato.php`, `tools/ci/testes_dominio.php`, `tools/ci/testes_http.php` e `tools/ci/testes_revisao.php` 100% aprovados em `php:7.4-cli`.
+
+---
+
 ## v1.18.23 — Robustez em serviços, telas/JS, índices SQL, Apache e suíte HTTP (Story 5.4) (build 20261206.4) — 06/12/2026 13:17
 
 **Status: validada.**

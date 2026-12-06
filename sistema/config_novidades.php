@@ -11,6 +11,16 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.24', 'build' => '20261206.5', 'data' => '06/12/2026', 'hora' => '13:45',
+                'titulo' => 'Modularização de ExtratoService em submódulos coesos (Story 3.1)',
+                'destaque' => 'ExtratoService.php foi dividido em três arquivos abaixo de 500 linhas (ExtratoLeituraService.php, ExtratoConciliacaoService.php e fachada ExtratoService.php), preservando 100% das constantes e assinaturas das 44 funções extrato_* sem alterar chamadores.',
+                'categorias' => array(
+                    array('nome' => 'Arquitetura e Serviços', 'icone' => 'fa-cubes', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Fachada e submódulos de extrato', 'descricao' => 'Extraídas as 13 funções de leitura/IA/OFX para ExtratoLeituraService.php e as 12 funções de montagem/pareamento/conciliação para ExtratoConciliacaoService.php, mantendo ExtratoService.php como fachada compatível via require_once.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.23', 'build' => '20261206.4', 'data' => '06/12/2026', 'hora' => '13:17',
                 'titulo' => 'Robustez em serviços, telas/JS, índices SQL, Apache e suíte HTTP (Story 5.4)',
                 'destaque' => 'Corrigidos os achados médios/baixos remanescentes nos serviços transacionais, importações/PDF/anexos/XLSX, módulos avançados/crons/PWA e telas/JS; adicionados índices de relação em lancamentos (investimento_id, fatura_id, importacao_id), bloqueio de dotfiles e composer.* no Apache, validação de assets JS e nova suíte de testes HTTP reais.',
