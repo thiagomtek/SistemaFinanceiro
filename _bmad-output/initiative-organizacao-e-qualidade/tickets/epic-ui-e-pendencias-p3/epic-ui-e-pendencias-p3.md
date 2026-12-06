@@ -13,6 +13,7 @@ sources:
 companions: []
 after: ["epic-ci-e-seguranca", "epic-banco-e-documentacao"]
 refined: true
+status: done
 risk: low
 ---
 

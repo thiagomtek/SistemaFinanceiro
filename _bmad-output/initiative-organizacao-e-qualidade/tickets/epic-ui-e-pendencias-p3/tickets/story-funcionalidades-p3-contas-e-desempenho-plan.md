@@ -3,7 +3,7 @@ title: 'Entrega das 5 funcionalidades P3 (contas, favoritos e desempenho)'
 type: feature
 ticket: 2
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '5dfb18663ad2310f14181224e1821598eb7f6014'
 route: full
 route_source: auto
