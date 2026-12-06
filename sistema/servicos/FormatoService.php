@@ -37,7 +37,8 @@ function data_br(?string $iso): string
     if (!$iso) {
         return '';
     }
-    return date('d/m/Y', strtotime($iso));
+    $ts = strtotime($iso);
+    return $ts === false ? '' : date('d/m/Y', $ts);
 }
 
 function redirect(string $url)

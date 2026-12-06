@@ -248,8 +248,8 @@ lanca(function () use ($invA, $hoje) { rf_reajustar($invA, 1, $hoje); }, 'B não
 lanca(function () use ($invA, $hoje) { rf_previa_resgate($invA, 10, $hoje); }, 'B não vê a prévia de resgate do investimento de A');
 rf_excluir_mov($movA);
 ok((int) q_val('SELECT COUNT(*) FROM investimento_movs WHERE id = ?', [$movA]) === 1, 'B não exclui movimento de A');
-investimento_salvar(['nome' => 'sequestro', 'produto' => 'cdb'], $invA);
-ok(q_val('SELECT nome FROM investimentos WHERE id = ?', [$invA]) === 'CDB de A', 'B não renomeia o investimento de A (um id alheio só cria um investimento novo de B)');
+lanca(function () use ($invA) { investimento_salvar(['nome' => 'sequestro', 'produto' => 'cdb'], $invA); }, 'B não renomeia nem cria com id de investimento de A');
+ok(q_val('SELECT nome FROM investimentos WHERE id = ?', [$invA]) === 'CDB de A', 'investimento de A permanece intacto');
 ok(anexo_dados($anexoA) === null && anexo_excluir($anexoA) === false && (int) q_val('SELECT COUNT(*) FROM anexos WHERE id = ?', [$anexoA]) === 1, 'B não lê nem exclui o anexo de A');
 lanca(function () use ($lancA) { anexar_arquivo($lancA, ['error' => UPLOAD_ERR_OK, 'size' => 10, 'name' => 'x.pdf', 'tmp_name' => '/tmp/x']); }, 'B não anexa arquivo a lançamento de A', 'inválido');
 notificacoes_marcar_lida($notifA);
@@ -769,6 +769,54 @@ ok(strpos($appJs73, '[data-confirmar-click]') !== false, 'app.js limpa dataset.c
 ok(strpos($finCss, 'min(100%, 280px)') !== false, 'financeiro.css protege .dim-grid contra overflow mobile <= 360px');
 ok(strpos($impFat73, '!c.disabled') !== false, 'importar_fatura.php ignora checkboxes disabled ao selecionar todos/novos');
 ok(strpos($cenJs73, 'isFinite') !== false && strpos($cenJs73, "TOL[a.perfil.tolerancia] || '—'") !== false, 'cenario.js protege num() com isFinite e fallback de tolerancia');
+
+echo "== Story 5.1 (E05-REQ-01/02): IDOR, sessao, APIs, senhas e guardas\n";
+ok(data_br('invalida') === '' && data_br(null) === '' && data_br('2026-12-06') === '06/12/2026', 'data_br() retorna vazio em data invalida sem 31/12/1969');
+
+// perfil_id() sem sessao falha limpo e com usuario_id() restaura
+$uidGuarda = $_SESSION['usuario_id'] ?? null;
+$pidGuarda = $_SESSION['perfil_id'] ?? null;
+unset($_SESSION['perfil_id']);
+if ($uidGuarda) {
+    ok(perfil_id() > 0, 'perfil_id() restaura perfil quando usuario_id() esta na sessao');
+}
+unset($_SESSION['usuario_id'], $_SESSION['perfil_id']);
+try {
+    perfil_id();
+    ok(false, 'perfil_id() sem sessao lanca RuntimeException');
+} catch (RuntimeException $e) {
+    ok(true, 'perfil_id() sem sessao lanca RuntimeException');
+}
+if ($uidGuarda !== null) { $_SESSION['usuario_id'] = $uidGuarda; }
+if ($pidGuarda !== null) { $_SESSION['perfil_id'] = $pidGuarda; }
+
+// login_autenticar() so retorna pendente para cadastro = publico
+$uNaoPub = q_insert(
+    'INSERT INTO usuarios (nome, email, senha_hash, papel, ativo, cadastro, aprovacao) VALUES (?,?,?,?,?,?,?)',
+    ['NaoPublico', 'naopub@t.t', password_hash('SenhaForte99!', PASSWORD_DEFAULT), 'leitor', 0, 'admin', 'pendente']
+);
+$resNaoPub = login_autenticar('naopub@t.t', 'SenhaForte99!');
+ok(!$resNaoPub['ok'] && $resNaoPub['motivo'] === 'incorreto', 'login_autenticar() nao retorna pendente quando cadastro != publico');
+q('DELETE FROM usuarios WHERE id = ?', [$uNaoPub]);
+
+// Checagens de endurecimento nos arquivos
+$impExt = $fonte('importar_extrato.php');
+ok(strpos($impExt, "pertence_ao_perfil('cartoes'") !== false && strpos($impExt, "pertence_ao_perfil('categorias'") !== false && strpos($impExt, "pertence_ao_perfil('investimentos'") !== false, 'importar_extrato.php valida cp, cat e pos_inv com pertence_ao_perfil()');
+ok(strpos($fonte('importar_fatura.php'), "pertence_ao_perfil('categorias'") !== false, 'importar_fatura.php valida $_POST[cat] com pertence_ao_perfil()');
+ok(strpos($fonte('fatura.php'), "pertence_ao_perfil('cartoes', \$postCartaoId)") !== false, 'fatura.php rejeita POST com cartao_id ausente ou alheio sem cair em $cartoes[0]');
+foreach (['cartoes.php', 'contas.php', 'categorias.php'] as $arqCad) {
+    ok(strpos($fonte($arqCad), 'if ($id > 0)') !== false && strpos($fonte($arqCad), '!pertence_ao_perfil(') !== false, "$arqCad rejeita \$id > 0 alheio com InvalidArgumentException");
+}
+$authSrc = $fonte('auth_check.php');
+ok(strpos($authSrc, 'session_name()') !== false && strpos($authSrc, 'garantir_perfil()') > strpos($authSrc, '$sessaoValida'), 'auth_check.php valida usuario antes de garantir_perfil() e expira cookie session_name()');
+$bootSrc = $fonte('bootstrap.php');
+ok(strpos($bootSrc, 'PHP_SESSION_ACTIVE') !== false && strpos($bootSrc, 'is_string($novoId)') !== false, 'sessao_reiniciar() verifica PHP_SESSION_ACTIVE e session_create_id()');
+$apiCenAt = $fonte('api_cenario_atualizar.php');
+ok(strpos($apiCenAt, 'Allow: POST') !== false && strpos($apiCenAt, 'Retry-After:') !== false && strpos($apiCenAt, 'FOR UPDATE') !== false, 'api_cenario_atualizar.php envia Allow: POST, Retry-After e usa lock transacional');
+ok(strpos($fonte('api_cenario_perfil.php'), 'isset($f[0], $f[1])') !== false, 'api_cenario_perfil.php valida isset($f[0], $f[1])');
+ok(strpos($fonte('api_resgate_previa.php'), 'is_scalar(') !== false, 'api_resgate_previa.php valida escalares na query');
+ok(strpos($fonte('login.php'), 'cadastro_senha_valida(') !== false && strpos($fonte('login.php'), 'minlength="10"') !== false, 'login.php usa cadastro_senha_valida() e minlength=10 no primeiro acesso');
+ok(strpos($fonte('usuarios.php'), 'minlength="10"') !== false && strpos($fonte('usuarios.php'), 'mínimo 10 caracteres') !== false, 'usuarios.php exige minimo 10 caracteres na UI');
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

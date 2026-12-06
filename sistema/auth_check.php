@@ -10,15 +10,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 
 if (empty($PAGINA_PUBLICA)) {
-    if (!empty($API_JSON)) {
-        exigir_login_api();
-    } else {
-        exigir_login();
+    if (!usuario_id()) {
+        if (!empty($API_JSON)) {
+            json_out(['erro' => 'Sessão expirada.'], 401);
+        }
+        redirect('login.php');
     }
-}
-
-// permissoes por tela (usuario inativo, nao aprovado ou com senha alterada perde o acesso na hora)
-if (empty($PAGINA_PUBLICA)) {
+    // permissoes por tela (usuario inativo, nao aprovado ou com senha alterada perde o acesso na hora)
     $uAuth = q_one('SELECT ativo, aprovacao, senha_hash FROM usuarios WHERE id = ?', [(int) usuario_id()]);
     $sigAtual = $uAuth ? sessao_assinatura_senha((string) $uAuth['senha_hash']) : '';
     $sigSess = (string) ($_SESSION['senha_sig'] ?? '');
@@ -33,13 +31,18 @@ if (empty($PAGINA_PUBLICA)) {
             if (session_status() === PHP_SESSION_ACTIVE) {
                 @session_destroy();
             }
-            setcookie('FINMANTER', '', ['expires' => time() - 3600, 'path' => '/', 'secure' => requisicao_https(), 'httponly' => true, 'samesite' => 'Lax']);
+            $cookieOpt = ['expires' => time() - 3600, 'path' => '/', 'secure' => requisicao_https(), 'httponly' => true, 'samesite' => 'Lax'];
+            setcookie('FINMANTER', '', $cookieOpt);
+            if (session_name() !== '') {
+                setcookie(session_name(), '', $cookieOpt);
+            }
         }
         if (!empty($API_JSON)) {
             json_out(['erro' => 'Sessão expirada.'], 401);
         }
         redirect('login.php');
     }
+    garantir_perfil();
     permissao_exigir_pagina(!empty($API_JSON));
 }
 

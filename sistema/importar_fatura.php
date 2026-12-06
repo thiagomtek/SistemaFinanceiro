@@ -90,7 +90,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $aprovados = [];
             foreach ($linhas as $i => $l) {
                 if ($todosNovos ? $l['status'] === 'novo' : isset($marcados[$i])) {
-                    $l['categoria_id'] = (int) ($_POST['cat'][$i] ?? 0) ?: null;
+                    $catId = (int) ($_POST['cat'][$i] ?? 0);
+                    if ($catId > 0 && !pertence_ao_perfil('categorias', $catId)) {
+                        throw new InvalidArgumentException('Categoria inválida.');
+                    }
+                    $l['categoria_id'] = $catId ?: null;
                     $l['restantes'] = !empty($_POST['rest'][$i]) && ($l['restantes_qtd'] ?? 0) > 0;
                     $aprovados[] = $l;
                 }

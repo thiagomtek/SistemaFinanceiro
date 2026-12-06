@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.20 — Segurança, isolamento (`perfil_id`), sessão, APIs e política única de senhas (Story 5.1) (build 20261206.1) — 06/12/2026 11:37
+
+**Status: validada.**
+
+Arquivos: `sistema/importar_extrato.php`, `sistema/importar_fatura.php`, `sistema/fatura.php`, `sistema/cartoes.php`, `sistema/contas.php`, `sistema/categorias.php`, `sistema/servicos/InvestimentoService.php`, `sistema/auth_check.php`, `sistema/bootstrap.php`, `sistema/api_cenario_atualizar.php`, `sistema/api_cenario_perfil.php`, `sistema/api_resgate_previa.php`, `sistema/login.php`, `sistema/servicos/PermissaoService.php`, `sistema/usuarios.php`, `sistema/servicos/PerfilService.php`, `sistema/servicos/FormatoService.php`, `tools/ci/testes_seguranca.php`, `tools/ci/testes_usuarios.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Sem alteração de banco.
+
+Verificado:
+- `validar_php.sh` (0 erros de sintaxe PHP 7.4) e `validar_js_embutido.sh` (0 erros de JS embutido).
+- `tools/ci/testes_seguranca.php`, `tools/ci/testes_usuarios.php` e `tools/ci/testes_dominio.php` 100% aprovados em `php:7.4-cli` com SQLite em memória.
+
+---
+
 ## v1.18.19 — Debounce/sequência em `fetch`, lote/confirmações, bfcache e responsividade `<= 360px` (Story 7.3) (build 20261205.18) — 05/12/2026 19:11
 
 **Status: validada.**

@@ -12,17 +12,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $manter = !empty($_POST['manter']);
     if ($primeiroAcesso) {
         $nome = trim($_POST['nome'] ?? '');
-        if ($nome === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($senha) < 8) {
-            $erro = 'Informe nome, e-mail válido e senha com ao menos 8 caracteres.';
+        if ($nome === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $erro = 'Informe nome e um e-mail válido.';
         } else {
-            $hashPrimeiro = password_hash($senha, PASSWORD_DEFAULT);
-            $uid = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, sistema_admin) VALUES (?,?,?,?,?)', [$nome, $email, $hashPrimeiro, 'admin', 1]); // o primeiro usuario e o administrador do sistema
-            sessao_reiniciar($manter);
-            $_SESSION['usuario_id'] = $uid;
-            $_SESSION['usuario_nome'] = $nome;
-            $_SESSION['senha_sig'] = sessao_assinatura_senha($hashPrimeiro);
-            garantir_perfil();
-            redirect('index.php');
+            try {
+                cadastro_senha_valida($senha, $nome, $email);
+                $hashPrimeiro = password_hash($senha, PASSWORD_DEFAULT);
+                $uid = q_insert('INSERT INTO usuarios (nome, email, senha_hash, papel, sistema_admin) VALUES (?,?,?,?,?)', [$nome, $email, $hashPrimeiro, 'admin', 1]); // o primeiro usuario e o administrador do sistema
+                sessao_reiniciar($manter);
+                $_SESSION['usuario_id'] = $uid;
+                $_SESSION['usuario_nome'] = $nome;
+                $_SESSION['senha_sig'] = sessao_assinatura_senha($hashPrimeiro);
+                garantir_perfil();
+                redirect('index.php');
+            } catch (InvalidArgumentException $e) {
+                $erro = $e->getMessage();
+            }
         }
     } else {
         $r = login_autenticar($email, $senha);
@@ -72,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="form-group"><label for="nome">Nome</label><input class="form-control" id="nome" name="nome" required autofocus></div>
     <?php endif; ?>
     <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
-    <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="8"' : '' ?>></div>
+    <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="10" maxlength="72"' : '' ?>></div>
     <div class="form-group">
       <label for="manter" style="font-weight:normal;cursor:pointer"><input id="manter" name="manter" type="checkbox" value="1" checked> Manter conectado</label>
       <small class="text-muted" style="display:block">A sessão não expira e dura para sempre neste aparelho, até você clicar em Sair. Não use em computador compartilhado.</small>

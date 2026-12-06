@@ -9,8 +9,16 @@ limite_exigir_api('resgate_previa', 60, 60); // calculo pesado: limite por usuar
 
 // Previa de resgate pelo valor LIQUIDO na conta (vazio = total): bruto, IR, IOF (editaveis) e liquido.
 try {
-    $valor = isset($_GET['valor']) && $_GET['valor'] !== '' ? $_GET['valor'] : null;
-    json_out(rf_previa_resgate_liquido((int) ($_GET['inv'] ?? 0), $valor, (string) ($_GET['data'] ?? date('Y-m-d')), $_GET['ir'] ?? null, $_GET['iof'] ?? null));
+    foreach (['inv', 'valor', 'data', 'ir', 'iof'] as $campo) {
+        if (isset($_GET[$campo]) && !is_scalar($_GET[$campo])) {
+            throw new InvalidArgumentException('Parâmetros inválidos.');
+        }
+    }
+    $valor = isset($_GET['valor']) && $_GET['valor'] !== '' ? (string) $_GET['valor'] : null;
+    $data = isset($_GET['data']) && $_GET['data'] !== '' ? (string) $_GET['data'] : date('Y-m-d');
+    $ir = isset($_GET['ir']) && $_GET['ir'] !== '' ? $_GET['ir'] : null;
+    $iof = isset($_GET['iof']) && $_GET['iof'] !== '' ? $_GET['iof'] : null;
+    json_out(rf_previa_resgate_liquido((int) ($_GET['inv'] ?? 0), $valor, $data, $ir, $iof));
 } catch (InvalidArgumentException $e) {
     json_out(['erro' => $e->getMessage()], 422);
 }

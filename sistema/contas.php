@@ -19,7 +19,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($dup) {
                 throw new InvalidArgumentException('Já existe uma conta com esse nome.');
             }
-            if ($id && pertence_ao_perfil('contas', $id)) {
+            if ($id > 0) {
+                if (!pertence_ao_perfil('contas', $id)) {
+                    throw new InvalidArgumentException('Conta não encontrada.');
+                }
                 q('UPDATE contas SET nome=?, tipo=?, saldo_inicial=? WHERE id=? AND perfil_id=?', [$nome, $tipo, $saldo, $id, perfil_id()]);
                 flash('Conta atualizada.');
             } else {
@@ -37,10 +40,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($r['modo'] === 'saldo_inicial'
                 ? 'Saldo reajustado alterando o saldo inicial (diferença de ' . brl($r['diferenca']) . ').'
                 : 'Saldo reajustado com uma transação de ajuste de ' . brl(abs($r['diferenca'])) . ' (' . ($r['diferenca'] > 0 ? 'receita' : 'despesa') . ').');
-        } elseif ($acao === 'alternar' && pertence_ao_perfil('contas', $id)) {
+        } elseif ($acao === 'alternar') {
+            if (!pertence_ao_perfil('contas', $id)) {
+                throw new InvalidArgumentException('Conta não encontrada.');
+            }
             q('UPDATE contas SET ativa = 1 - ativa WHERE id = ? AND perfil_id = ?', [$id, perfil_id()]);
             flash('Situação da conta alterada.');
-        } elseif ($acao === 'excluir' && pertence_ao_perfil('contas', $id)) {
+        } elseif ($acao === 'excluir') {
+            if (!pertence_ao_perfil('contas', $id)) {
+                throw new InvalidArgumentException('Conta não encontrada.');
+            }
             $pid = perfil_id();
             $usos = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ? AND (conta_id = ? OR conta_destino_id = ?)', [$pid, $id, $id])
                 + (int) q_val('SELECT COUNT(*) FROM faturas f JOIN contas c ON c.id = f.conta_id WHERE f.conta_id = ? AND c.perfil_id = ?', [$id, $pid]);

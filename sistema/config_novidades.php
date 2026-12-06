@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.20', 'build' => '20261206.1', 'data' => '06/12/2026', 'hora' => '11:37',
+                'titulo' => 'Endurecimento de isolamento por perfil, sessão, APIs e política única de senhas (Story 5.1)',
+                'destaque' => 'Corrigido IDOR em importações de extrato/fatura e fallback silencioso de cartão em fatura.php; edição com ID alheio ou inexistente em cartões, contas, categorias e investimentos passa a lançar erro explícito em vez de criar registro novo; auth_check.php valida usuário antes de garantir perfil e expira cookie de sessão; sessao_reiniciar() protege contra sessão inativa; api_cenario_atualizar.php usa lock transacional e headers Allow/Retry-After; política única de 10+ caracteres com cadastro_senha_valida() no primeiro acesso e usuários, mais rate limit na troca de senha.',
+                'categorias' => array(
+                    array('nome' => 'Segurança e Isolamento', 'icone' => 'fa-shield', 'cor' => '#dc2626', 'itens' => array(
+                        array('titulo' => 'Bloqueio de IDOR e criação silenciosa', 'descricao' => 'importar_extrato.php valida cp, cat e pos_inv com pertence_ao_perfil(); importar_fatura.php valida $_POST[cat]; fatura.php rejeita POST com cartao_id inválido/alheio; cartoes.php, contas.php, categorias.php e InvestimentoService lançam InvalidArgumentException quando $id > 0 não pertence ao perfil.'),
+                        array('titulo' => 'Sessão, APIs e política única de senhas', 'descricao' => 'auth_check.php valida ativo/aprovacao/senha_sig antes de garantir_perfil() e expira session_name(); sessao_reiniciar() checa PHP_SESSION_ACTIVE e session_create_id(); api_cenario_atualizar.php usa lock transacional e Allow/Retry-After; login.php e PermissaoService adotam cadastro_senha_valida() (10+ caracteres) e rate limit em perfil_trocar_senha().'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.19', 'build' => '20261205.18', 'data' => '05/12/2026', 'hora' => '19:11',
                 'titulo' => 'Resiliência de fetch (debounce/sequência), lote, confirmações e responsividade 360px (Story 7.3)',
                 'destaque' => 'Prévia de resgate e projeção usam controle de sequência e debounce evitando respostas fora de ordem; ação em lote e confirmações de exclusão (anexo e extrato) funcionam com bfcache (pageshow); corrigidos overflows horizontais em viewports <= 360px; checkboxes desabilitados ignorados na importação de fatura e formatação numérica protegida contra NaN.',

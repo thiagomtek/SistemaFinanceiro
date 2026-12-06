@@ -42,6 +42,12 @@ function garantir_perfil(): void
 
 function perfil_id(): int
 {
+    if (!isset($_SESSION['perfil_id']) && usuario_id()) {
+        garantir_perfil();
+    }
+    if (!isset($_SESSION['perfil_id'])) {
+        throw new RuntimeException('Perfil não inicializado na sessão.');
+    }
     return (int) $_SESSION['perfil_id'];
 }
 

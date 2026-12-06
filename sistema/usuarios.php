@@ -172,7 +172,7 @@ $recusados = cadastro_lista('recusado');
       <div class="form-grid">
         <div class="form-group"><label>Nome</label><input class="form-control" name="nome" maxlength="120" required></div>
         <div class="form-group"><label>E-mail (login)</label><input class="form-control" type="email" name="email" maxlength="160" required></div>
-        <div class="form-group"><label>Senha <small class="text-muted" id="us-senha-dica">(mínimo 8 caracteres)</small></label><input class="form-control" type="password" name="senha" autocomplete="new-password" minlength="8"></div>
+        <div class="form-group"><label>Senha <small class="text-muted" id="us-senha-dica">(mínimo 10 caracteres)</small></label><input class="form-control" type="password" name="senha" autocomplete="new-password" minlength="10" maxlength="72"></div>
         <div class="form-group"><label>Papel</label>
           <select class="form-control" name="papel" id="us-papel"><?php foreach (PAPEIS as $k => $rot): ?><option value="<?= e($k) ?>" <?= $k === 'leitor' ? 'selected' : '' ?><?= $k === 'admin' ? ' data-so-admin="1"' : '' ?>><?= e($rot) ?></option><?php endforeach; ?></select></div>
         <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:24px"><input type="checkbox" name="ativo" value="1" id="us-ativo" style="width:auto" checked><label for="us-ativo" style="margin:0">Usuário ativo</label></div>
@@ -213,7 +213,7 @@ $recusados = cadastro_lista('recusado');
   document.getElementById('modal-usuario').addEventListener('click', function () {});
   new MutationObserver(function () {
     var novo = !document.querySelector('#form-usuario [name=id]').value;
-    document.getElementById('us-senha-dica').textContent = novo ? '(mínimo 8 caracteres)' : '(deixe em branco para manter a atual)';
+    document.getElementById('us-senha-dica').textContent = novo ? '(mínimo 10 caracteres)' : '(deixe em branco para manter a atual)';
     document.querySelector('#form-usuario [name=senha]').required = novo;
     atualizar();
   }).observe(document.getElementById('modal-usuario'), { attributes: true, attributeFilter: ['class'] });

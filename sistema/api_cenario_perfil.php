@@ -16,7 +16,7 @@ if (!is_array($d)) {
 try {
     $faixas = [];
     foreach ((array) ($d['faixas'] ?? []) as $k => $f) {
-        if (is_array($f) && count($f) === 2 && is_numeric($f[0]) && is_numeric($f[1])) {
+        if (is_array($f) && count($f) === 2 && isset($f[0], $f[1]) && is_numeric($f[0]) && is_numeric($f[1])) {
             $faixas[(string) $k] = [(float) $f[0], (float) $f[1]];
         }
     }
