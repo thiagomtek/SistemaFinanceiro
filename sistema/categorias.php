@@ -93,11 +93,12 @@ require __DIR__ . '/header.php';
       <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-tags"></i></div><p class="erp-empty-state-desc">Nenhuma categoria de <?= e($tipo) ?> cadastrada.</p></div>
     <?php else: ?>
     <div class="table-responsive">
-    <table class="table table-striped table-hover m-0">
+    <table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="10">
+      <thead><tr><th data-sort="texto">Categoria <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
       <tbody>
       <?php foreach ($listaTipo as $c): ?>
         <tr>
-          <td style="<?= $c['pai_id'] ? 'padding-left:34px' : '' ?>">
+          <td data-sort-val="<?= e($c['nome']) ?>" style="<?= $c['pai_id'] ? 'padding-left:34px' : '' ?>">
             <span class="cor-bolinha" style="background:<?= e($c['cor']) ?>"></span>
             <?= $c['pai_id'] ? '<i class="fa fa-level-up fa-rotate-90 text-muted"></i> ' : '<strong>' ?><?= e($c['nome']) ?><?= $c['pai_id'] ? '' : '</strong>' ?>
             <small class="text-muted"> · <?= (int) ($usos[$c['id']] ?? 0) ?> lanç.</small>

@@ -206,5 +206,69 @@ $resInv52 = resumo_mes('2028-13');
 ok($resInv52['rec'] === 0.0 && $resInv52['desp'] === 0.0, 'resumo_mes com $ym invalido retorna zeros sem warning');
 ok(despesas_por_categoria('invalido') === [], 'despesas_por_categoria com $ym invalido retorna array vazio');
 
+echo "== Funcionalidades P3 (E04-REQ-05/06/07): estilo de contas, favoritos e dashboard\n";
+$estVal = conta_normalizar_estilo('#0EA5E9', 'fa-wallet');
+ok($estVal['cor'] === '#0ea5e9' && $estVal['icone'] === 'fa-wallet', 'conta_normalizar_estilo aceita cor #RRGGBB e icone da whitelist');
+$estInv = conta_normalizar_estilo('azul', 'fa-invalido');
+ok($estInv['cor'] === CONTA_COR_PADRAO && $estInv['icone'] === CONTA_ICONE_PADRAO, 'conta_normalizar_estilo aplica fallback para cor/icone invalidos');
+
+$ctEstilo = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial, cor, icone) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Conta Estilo P3', 'corrente', 100, $estVal['cor'], $estVal['icone']]);
+$rowCtEst = q_one('SELECT cor, icone FROM contas WHERE id = ? AND perfil_id = ?', [$ctEstilo, perfil_id()]);
+ok($rowCtEst && $rowCtEst['cor'] === '#0ea5e9' && $rowCtEst['icone'] === 'fa-wallet', 'conta persiste cor e icone personalizados');
+
+// Favoritos de descricao: CRUD + isolamento por perfil_id
+$catFavId = (int) q_val("SELECT id FROM categorias WHERE perfil_id = ? AND tipo = 'despesa' AND sistema = 0 LIMIT 1", [perfil_id()]);
+$favId1 = favorito_salvar(['tipo' => 'despesa', 'descricao' => 'Supermercado P3', 'categoria_id' => $catFavId, 'conta_id' => $ctEstilo, 'valor' => '250,50']);
+ok($favId1 > 0, 'favorito_salvar cria favorito no perfil atual');
+$favIdUp = favorito_salvar(['tipo' => 'despesa', 'descricao' => 'Supermercado P3', 'categoria_id' => $catFavId, 'conta_id' => $ctEstilo, 'valor' => '300,00']);
+ok($favIdUp === $favId1, 'favorito_salvar atualiza favorito existente com mesma descricao/tipo');
+$listaFav = favoritos_do_perfil('despesa');
+ok(count($listaFav) >= 1 && $listaFav[0]['descricao'] === 'Supermercado P3', 'favoritos_do_perfil lista favoritos do perfil');
+
+// Outro perfil nao acessa nem exclui favorito do perfil 1
+$pidOrig = perfil_id();
+$uid2 = q_insert("INSERT INTO usuarios (nome, email, senha_hash, papel) VALUES (?,?,?,?)", ['Outro P3', 'outro_p3@teste.local', 'x', 'editor']);
+$pid2 = q_insert("INSERT INTO perfis (usuario_id, nome, tipo) VALUES (?,?,?)", [$uid2, 'Perfil P3 2', 'PF']);
+$_SESSION['perfil_id'] = $pid2;
+ok(favoritos_do_perfil() === [], 'favoritos_do_perfil isola favoritos por perfil_id');
+$bloqFavEx = false;
+try {
+    favorito_excluir($favId1);
+} catch (InvalidArgumentException $e) {
+    $bloqFavEx = true;
+}
+ok($bloqFavEx, 'favorito_excluir bloqueia exclusao de favorito de outro perfil');
+$bloqFavConta = false;
+try {
+    favorito_salvar(['tipo' => 'despesa', 'descricao' => 'IDOR P3', 'conta_id' => $ctEstilo]);
+} catch (InvalidArgumentException $e) {
+    $bloqFavConta = true;
+}
+ok($bloqFavConta, 'favorito_salvar bloqueia conta_id de outro perfil');
+$_SESSION['perfil_id'] = $pidOrig;
+ok(favorito_excluir($favId1) === true, 'favorito_excluir remove favorito do proprio perfil');
+
+// Dashboard: receitas_por_categoria e meu_desempenho
+$catRecA = q_insert("INSERT INTO categorias (perfil_id, nome, tipo, cor) VALUES (?,?,?,?)", [perfil_id(), 'Salario P3', 'receita', '#16a34a']);
+$catRecB = q_insert("INSERT INTO categorias (perfil_id, nome, tipo, cor) VALUES (?,?,?,?)", [perfil_id(), 'Freelance P3', 'receita', '#0ea5e9']);
+criar_lancamento(['tipo' => 'receita', 'descricao' => 'Pagto A', 'valor' => '2000', 'data' => '2028-05-10', 'efetivado' => 1, 'conta_id' => $ctEstilo, 'categoria_id' => $catRecA]);
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Conta A', 'valor' => '1000', 'data' => '2028-05-15', 'efetivado' => 1, 'conta_id' => $ctEstilo, 'categoria_id' => $catFavId]);
+criar_lancamento(['tipo' => 'receita', 'descricao' => 'Pagto B', 'valor' => '2500', 'data' => '2028-06-10', 'efetivado' => 1, 'conta_id' => $ctEstilo, 'categoria_id' => $catRecA]);
+criar_lancamento(['tipo' => 'receita', 'descricao' => 'Freela B', 'valor' => '500', 'data' => '2028-06-12', 'efetivado' => 1, 'conta_id' => $ctEstilo, 'categoria_id' => $catRecB]);
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Conta B', 'valor' => '1500', 'data' => '2028-06-15', 'efetivado' => 1, 'conta_id' => $ctEstilo, 'categoria_id' => $catFavId]);
+
+$recCat = receitas_por_categoria('2028-06');
+ok(count($recCat) === 2 && (float) $recCat[0]['total'] === 2500.0 && $recCat[0]['nome'] === 'Salario P3', 'receitas_por_categoria agrupa e ordena receitas do mes');
+ok(receitas_por_categoria('invalido') === [], 'receitas_por_categoria com $ym invalido retorna array vazio');
+
+$desemp = meu_desempenho('2028-06');
+igual($desemp['resultado'], 1500.0, 'meu_desempenho calcula resultado do mes');
+igual($desemp['taxa_poupanca'], 50.0, 'meu_desempenho calcula taxa de poupanca');
+igual($desemp['var_rec_pct'], 50.0, 'meu_desempenho calcula variacao de receitas vs mes anterior');
+igual($desemp['var_desp_pct'], 50.0, 'meu_desempenho calcula variacao de despesas vs mes anterior');
+$desempInv = meu_desempenho('2028-13');
+ok($desempInv['taxa_poupanca'] === 0.0 && $desempInv['tem_base_rec'] === false, 'meu_desempenho com $ym invalido retorna zeros sem divisao por zero');
+ok((PAGINA_MODULO['api_favoritos.php'] ?? '') === 'lancamentos', 'PermissaoService mapeia api_favoritos.php para modulo lancamentos');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

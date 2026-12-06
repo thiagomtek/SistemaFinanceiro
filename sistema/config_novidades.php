@@ -11,6 +11,33 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.26', 'build' => '20261206.7', 'data' => '06/12/2026', 'hora' => '17:05',
+                'titulo' => 'Contas personalizadas, favoritos de descrição e painel de desempenho (P3)',
+                'destaque' => 'Entregues as 5 funcionalidades P3: cor e ícone customizáveis nas contas, atalho "Adicionar despesa" por conta, favoritos de descrição no modal de lançamentos, rosca de receitas por categoria e painel "Meu desempenho" no dashboard.',
+                'categorias' => array(
+                    array('nome' => 'Contas e Lançamentos', 'icone' => 'fa-university', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Cor e ícone das contas', 'descricao' => 'Cada conta agora permite escolher cor hexadecimal e ícone em Contas, refletidos nos cards de Contas e no Saldo por conta do Dashboard.'),
+                        array('titulo' => 'Atalho Adicionar despesa', 'descricao' => 'Cards de contas ativas exibem o atalho "Adicionar despesa" que abre o modal de lançamentos já pré-preenchido com tipo despesa e a conta selecionada (oculto em modo somente leitura).'),
+                        array('titulo' => 'Favoritos de descrição', 'descricao' => 'Novo botão ♥ e pílulas de favoritos no modal de lançamentos para salvar, aplicar e remover descrições frequentes por perfil via api_favoritos.php.'),
+                    )),
+                    array('nome' => 'Dashboard', 'icone' => 'fa-pie-chart', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Receitas por categoria e Meu desempenho', 'descricao' => 'Novo gráfico de rosca de receitas por categoria e painel "Meu desempenho" com taxa de poupança, resultado efetivado e variações em relação ao mês anterior, com descarte seguro de instâncias Chart.js.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.25', 'build' => '20261206.6', 'data' => '06/12/2026', 'hora' => '16:12',
+                'titulo' => 'Alinhamento de UI ao padrão de interface (Story 4.1)',
+                'destaque' => 'Adicionados helpers globais em app.js para tooltips com descarte seguro no re-render, ordenação dinâmica por coluna e paginação tripartite (10..100, Todos com limite de 1.000 linhas), além de controles .erp-switch e reforço de escape XSS em investimentos.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Usabilidade', 'icone' => 'fa-desktop', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Tooltips nos KPIs e descarte seguro', 'descricao' => 'Contas, Cartões, Investimentos e o painel de investimento agora exibem explicações via data-toggle="tooltip", com tooltip("dispose") antes da reinicialização em renderResumo.'),
+                        array('titulo' => 'Ordenação por coluna e paginação tripartite', 'descricao' => 'Tabelas de Cartões (cards e modal de faturas), Categorias e Investimentos (carteira, inativos, lotes, projeção e movimentações) suportam ordenação por clique (fa-sort*) e paginação tripartite com limite de segurança de 1.000 linhas em Todos.'),
+                        array('titulo' => 'Controles erp-switch e escape XSS', 'descricao' => 'Checkboxes de efetivação em Contas (#tr-ef) e Investimentos (#ap-ef, #rs-ef) convertidos para .erp-switch; dados dinâmicos de #pn-lotes e m.obs em inv_painel.js protegidos contra XSS e valores nulos.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.24', 'build' => '20261206.5', 'data' => '06/12/2026', 'hora' => '13:45',
                 'titulo' => 'Modularização de ExtratoService em submódulos coesos (Story 3.1)',
                 'destaque' => 'ExtratoService.php foi dividido em três arquivos abaixo de 500 linhas (ExtratoLeituraService.php, ExtratoConciliacaoService.php e fachada ExtratoService.php), preservando 100% das constantes e assinaturas das 44 funções extrato_* sem alterar chamadores.',

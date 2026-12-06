@@ -9,6 +9,36 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.26 — Entrega das 5 funcionalidades P3 (contas, favoritos e desempenho) (build 20261206.7) — 06/12/2026 17:05
+
+**Status: validada.**
+
+Arquivos: `sql/alteracoes/20261206_03_contas_estilo_e_favoritos.sql`, `sql/schema.sql`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `sistema/documentacao/DICIONARIO_DADOS.md`, `sistema/servicos/CadastroService.php`, `sistema/servicos/PermissaoService.php`, `sistema/servicos/DashboardService.php`, `sistema/api_favoritos.php`, `sistema/contas.php`, `sistema/lancamentos.php`, `sistema/assets/js/lancamentos.js`, `sistema/index.php`, `sistema/assets/js/dashboard.js`, `sistema/assets/css/financeiro.css`, `tools/ci/testes_dominio.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Alteração de banco: colunas `contas.cor` e `contas.icone` e nova tabela `descricoes_favoritas` (`sql/alteracoes/20261206_03_contas_estilo_e_favoritos.sql`), validadas via `tools/ci/sqlite_schema.php` e pendentes de aplicação em produção com backup prévio.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (13 bloco(s) em 9 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`, incluindo os novos testes P3 de estilo de conta, favoritos isolados por `perfil_id()`, `receitas_por_categoria()` e `meu_desempenho()`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_revisao.php`, `tools/ci/testes_seguranca.php` e `tools/ci/testes_http.php` — todos aprovados com código de saída `0`.
+
+---
+
+## v1.18.25 — Alinhamento de UI ao padrão de interface (Story 4.1) (build 20261206.6) — 06/12/2026 16:12
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/js/app.js`, `sistema/assets/css/financeiro.css`, `sistema/contas.php`, `sistema/cartoes.php`, `sistema/categorias.php`, `sistema/investimentos.php`, `sistema/assets/js/inv_painel.js`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (13 bloco(s) em 9 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+- Revisão de diff confirmando ausência de alterações em `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css` e `sistema/servicos/*Service.php`.
+
+---
+
 ## Auditoria e reforço de validação nas suítes de módulos (Story 3.2) — 06/12/2026 14:42
 
 **Status: validada.**

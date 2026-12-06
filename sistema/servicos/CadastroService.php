@@ -212,3 +212,121 @@ function categoria_sistema_id(string $nome, string $tipo): int
     garantir_categorias_sistema(perfil_id());
     return (int) q_val('SELECT id FROM categorias WHERE perfil_id = ? AND tipo = ? AND nome = ? AND pai_id IS NULL', [perfil_id(), $tipo, $nome]);
 }
+
+// ------------------------------------------------------ estilo de contas e favoritos de descricao
+
+const CONTA_COR_PADRAO = '#2563eb';
+const CONTA_ICONE_PADRAO = 'fa-university';
+const CONTA_CORES = [
+    '#2563eb' => 'Azul',
+    '#0ea5e9' => 'Ciano',
+    '#16a34a' => 'Verde',
+    '#0d9488' => 'Turquesa',
+    '#7c3aed' => 'Roxo',
+    '#db2777' => 'Rosa',
+    '#ea580c' => 'Laranja',
+    '#dc2626' => 'Vermelho',
+    '#ca8a04' => 'Âmbar',
+    '#475569' => 'Cinza',
+];
+const CONTA_ICONES = [
+    'fa-university' => 'Banco',
+    'fa-money' => 'Dinheiro',
+    'fa-credit-card' => 'Cartão / Digital',
+    'fa-briefcase' => 'Trabalho / Empresa',
+    'fa-line-chart' => 'Investimentos',
+    'fa-building' => 'Instituição',
+    'fa-shield' => 'Reserva',
+    'fa-usd' => 'Câmbio',
+    'fa-star' => 'Principal',
+    'fa-wallet' => 'Carteira',
+];
+
+/** Normaliza cor hexadecimal (#RRGGBB) e icone contra a whitelist da conta. */
+function conta_normalizar_estilo(?string $cor, ?string $icone): array
+{
+    $c = trim((string) $cor);
+    $corNorm = preg_match('/^#[0-9a-fA-F]{6}$/', $c) ? strtolower($c) : CONTA_COR_PADRAO;
+    $ic = trim((string) $icone);
+    $iconeNorm = array_key_exists($ic, CONTA_ICONES) ? $ic : CONTA_ICONE_PADRAO;
+    return ['cor' => $corNorm, 'icone' => $iconeNorm];
+}
+
+/** Lista descricoes favoritas do perfil atual, opcionalmente filtradas por tipo. */
+function favoritos_do_perfil(?string $tipo = null): array
+{
+    $sql = 'SELECT f.id, f.tipo, f.descricao, f.categoria_id, f.conta_id, f.valor,
+                   cat.nome AS cat_nome, c.nome AS conta_nome
+            FROM descricoes_favoritas f
+            LEFT JOIN categorias cat ON cat.id = f.categoria_id AND cat.perfil_id = f.perfil_id
+            LEFT JOIN contas c ON c.id = f.conta_id AND c.perfil_id = f.perfil_id
+            WHERE f.perfil_id = ?';
+    $par = [perfil_id()];
+    if ($tipo !== null && in_array($tipo, ['receita', 'despesa', 'transferencia'], true)) {
+        $sql .= ' AND f.tipo = ?';
+        $par[] = $tipo;
+    }
+    return q_all($sql . ' ORDER BY f.descricao ASC', $par);
+}
+
+/** Salva ou atualiza um favorito de descricao escopado por perfil_id(). */
+function favorito_salvar(array $d): int
+{
+    $pid = perfil_id();
+    $tipo = in_array($d['tipo'] ?? '', ['receita', 'despesa', 'transferencia'], true) ? (string) $d['tipo'] : 'despesa';
+    $descricao = trim((string) ($d['descricao'] ?? ''));
+    if ($descricao === '') {
+        throw new InvalidArgumentException('Informe a descrição para salvar nos favoritos.');
+    }
+    if (mb_strlen($descricao) > 160) {
+        $descricao = mb_substr($descricao, 0, 160);
+    }
+
+    $categoriaId = !empty($d['categoria_id']) ? (int) $d['categoria_id'] : null;
+    if ($tipo === 'transferencia') {
+        $categoriaId = null;
+    } elseif ($categoriaId !== null && !pertence_ao_perfil('categorias', $categoriaId)) {
+        throw new InvalidArgumentException('Categoria inválida para este perfil.');
+    }
+
+    $contaId = !empty($d['conta_id']) ? (int) $d['conta_id'] : null;
+    if ($contaId !== null && !pertence_ao_perfil('contas', $contaId)) {
+        throw new InvalidArgumentException('Conta inválida para este perfil.');
+    }
+
+    $valor = null;
+    if (isset($d['valor']) && $d['valor'] !== '' && $d['valor'] !== null) {
+        $v = parse_valor($d['valor']);
+        if ($v > 0) {
+            $valor = arredondar_moeda($v);
+        }
+    }
+
+    $existente = q_val('SELECT id FROM descricoes_favoritas WHERE perfil_id = ? AND tipo = ? AND descricao = ?', [$pid, $tipo, $descricao]);
+    if ($existente) {
+        q(
+            'UPDATE descricoes_favoritas SET categoria_id = ?, conta_id = ?, valor = ? WHERE id = ? AND perfil_id = ?',
+            [$categoriaId, $contaId, $valor, (int) $existente, $pid]
+        );
+        return (int) $existente;
+    }
+
+    return q_insert(
+        'INSERT INTO descricoes_favoritas (perfil_id, tipo, descricao, categoria_id, conta_id, valor) VALUES (?,?,?,?,?,?)',
+        [$pid, $tipo, $descricao, $categoriaId, $contaId, $valor]
+    );
+}
+
+/** Exclui um favorito de descricao do perfil atual. */
+function favorito_excluir(int $id): bool
+{
+    if ($id <= 0) {
+        throw new InvalidArgumentException('Favorito inválido.');
+    }
+    $pid = perfil_id();
+    if (!q_val('SELECT id FROM descricoes_favoritas WHERE id = ? AND perfil_id = ?', [$id, $pid])) {
+        throw new InvalidArgumentException('Favorito não encontrado.');
+    }
+    q('DELETE FROM descricoes_favoritas WHERE id = ? AND perfil_id = ?', [$id, $pid]);
+    return true;
+}

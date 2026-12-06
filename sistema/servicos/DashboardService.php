@@ -45,6 +45,78 @@ function despesas_por_categoria(string $ym): array
     );
 }
 
+function receitas_por_categoria(string $ym): array
+{
+    if (mes_valido($ym, '') === '') {
+        return [];
+    }
+    $ini = $ym . '-01';
+    return q_all(
+        "SELECT COALESCE(p.nome, c.nome, 'Sem categoria') AS nome, COALESCE(p.cor, c.cor, '#94a3b8') AS cor, SUM(l.valor) AS total
+         FROM lancamentos l
+         LEFT JOIN categorias c ON c.id = l.categoria_id
+         LEFT JOIN categorias p ON p.id = c.pai_id
+         WHERE l.perfil_id = ? AND l.tipo = 'receita' AND l.data >= ? AND l.data < ? AND "
+         . sql_sem_restante('l') . ' AND ' . sql_sem_reajuste_saldo('l') . ' AND ' . sql_sem_historico('l') . '
+         GROUP BY 1, 2 ORDER BY total DESC',
+        [perfil_id(), $ini, add_meses($ini, 1)]
+    );
+}
+
+/** Indicadores comparativos e taxa de poupanca do mes (Meu desempenho). */
+function meu_desempenho(string $ym): array
+{
+    if (mes_valido($ym, '') === '') {
+        return [
+            'mes' => '',
+            'mes_anterior' => '',
+            'rec' => 0.0,
+            'rec_ef' => 0.0,
+            'desp' => 0.0,
+            'desp_ef' => 0.0,
+            'resultado' => 0.0,
+            'resultado_ef' => 0.0,
+            'taxa_poupanca' => 0.0,
+            'var_rec_pct' => 0.0,
+            'var_desp_pct' => 0.0,
+            'tem_base_rec' => false,
+            'tem_base_desp' => false,
+        ];
+    }
+    $ymAnt = substr(add_meses($ym . '-01', -1), 0, 7);
+    $atual = resumo_mes($ym);
+    $ant = resumo_mes($ymAnt);
+
+    $rec = (float) $atual['rec'];
+    $recEf = (float) $atual['rec_ef'];
+    $desp = (float) $atual['desp'];
+    $despEf = (float) $atual['desp_ef'];
+    $resultado = round($rec - $desp, 2);
+    $resultadoEf = round($recEf - $despEf, 2);
+    $taxaPoupanca = $rec > 0.004 ? round((($rec - $desp) / $rec) * 100, 1) : 0.0;
+
+    $temBaseRec = $ant['rec'] > 0.004;
+    $varRecPct = $temBaseRec ? round((($rec - $ant['rec']) / $ant['rec']) * 100, 1) : 0.0;
+    $temBaseDesp = $ant['desp'] > 0.004;
+    $varDespPct = $temBaseDesp ? round((($desp - $ant['desp']) / $ant['desp']) * 100, 1) : 0.0;
+
+    return [
+        'mes' => $ym,
+        'mes_anterior' => $ymAnt,
+        'rec' => $rec,
+        'rec_ef' => $recEf,
+        'desp' => $desp,
+        'desp_ef' => $despEf,
+        'resultado' => $resultado,
+        'resultado_ef' => $resultadoEf,
+        'taxa_poupanca' => $taxaPoupanca,
+        'var_rec_pct' => $varRecPct,
+        'var_desp_pct' => $varDespPct,
+        'tem_base_rec' => $temBaseRec,
+        'tem_base_desp' => $temBaseDesp,
+    ];
+}
+
 function receitas_despesas_meses(int $passados = 6, int $futuros = 0, ?string $base = null): array
 {
     $base = mes_valido($base, '') !== '' ? $base . '-01' : date('Y-m-01');

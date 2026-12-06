@@ -130,10 +130,10 @@ foreach ($cartoesAtivos as $kc) {
 }
 ?>
 <div class="kpi-grid">
-  <div class="kpi roxo"><i class="fa fa-credit-card kpi-icone"></i><div class="kpi-label">Faturas em aberto</div><div class="kpi-valor"><?= brl($totAberto) ?></div><div class="kpi-detalhe"><?= $vencidas ? '<span class="text-danger">' . $vencidas . ' vencida(s)</span>' : 'Nenhuma vencida' ?></div></div>
-  <div class="kpi azul"><i class="fa fa-calendar kpi-icone"></i><div class="kpi-label">Próximo vencimento</div><div class="kpi-valor" style="font-size:18px"><?= $proxVenc ? e(data_br($proxVenc['vencimento'])) : '—' ?></div><div class="kpi-detalhe"><?= $proxVenc ? e($proxVenc['cartao']) . ' · ' . brl($proxVenc['total']) : 'Sem faturas a vencer' ?></div></div>
-  <div class="kpi laranja"><i class="fa fa-tachometer kpi-icone"></i><div class="kpi-label">Limite utilizado</div><div class="kpi-valor"><?= $limiteTotal > 0 ? number_format($usadoTotal / $limiteTotal * 100, 1, ',', '.') . '%' : '—' ?></div><div class="kpi-detalhe"><?= brl($usadoTotal) ?> de <?= brl($limiteTotal) ?></div></div>
-  <div class="kpi verde"><i class="fa fa-check-circle kpi-icone"></i><div class="kpi-label">Limite disponível</div><div class="kpi-valor"><?= brl($limiteTotal - $usadoTotal) ?></div><div class="kpi-detalhe"><?= count($cartoesAtivos) ?> cartão(ões) ativo(s)</div></div>
+  <div class="kpi roxo" data-toggle="tooltip" title="Soma das faturas ainda não pagas de todos os cartões ativos."><i class="fa fa-credit-card kpi-icone"></i><div class="kpi-label">Faturas em aberto</div><div class="kpi-valor"><?= brl($totAberto) ?></div><div class="kpi-detalhe"><?= $vencidas ? '<span class="text-danger">' . $vencidas . ' vencida(s)</span>' : 'Nenhuma vencida' ?></div></div>
+  <div class="kpi azul" data-toggle="tooltip" title="Data e valor da próxima fatura a vencer entre os cartões ativos."><i class="fa fa-calendar kpi-icone"></i><div class="kpi-label">Próximo vencimento</div><div class="kpi-valor" style="font-size:18px"><?= $proxVenc ? e(data_br($proxVenc['vencimento'])) : '—' ?></div><div class="kpi-detalhe"><?= $proxVenc ? e($proxVenc['cartao']) . ' · ' . brl($proxVenc['total']) : 'Sem faturas a vencer' ?></div></div>
+  <div class="kpi laranja" data-toggle="tooltip" title="Percentual do limite total já comprometido por compras e parcelas em aberto."><i class="fa fa-tachometer kpi-icone"></i><div class="kpi-label">Limite utilizado</div><div class="kpi-valor"><?= $limiteTotal > 0 ? number_format($usadoTotal / $limiteTotal * 100, 1, ',', '.') . '%' : '—' ?></div><div class="kpi-detalhe"><?= brl($usadoTotal) ?> de <?= brl($limiteTotal) ?></div></div>
+  <div class="kpi verde" data-toggle="tooltip" title="Diferença entre o limite total dos cartões ativos e o valor utilizado."><i class="fa fa-check-circle kpi-icone"></i><div class="kpi-label">Limite disponível</div><div class="kpi-valor"><?= brl($limiteTotal - $usadoTotal) ?></div><div class="kpi-detalhe"><?= count($cartoesAtivos) ?> cartão(ões) ativo(s)</div></div>
 </div>
 
 <div class="card card-outline card-info">
@@ -211,12 +211,12 @@ foreach ($cartoesAtivos as $kc) {
   </div>
   <?php if ($faturas): ?>
   <div class="table-responsive">
-    <table class="table table-striped table-hover m-0" id="t-fat-<?= (int) $c['id'] ?>">
-      <thead><tr><th>Fatura</th><th>Fechamento</th><th>Vencimento</th><th class="num">Itens</th><th class="num">Total</th><th class="text-center">Situação</th><th class="text-center">Ações</th></tr></thead>
+    <table class="table table-striped table-hover m-0" id="t-fat-<?= (int) $c['id'] ?>" data-tabela-interativa data-pp-inicial="10">
+      <thead><tr><th data-sort="data">Fatura <i class="fa fa-sort"></i></th><th data-sort="data">Fechamento <i class="fa fa-sort"></i></th><th data-sort="data">Vencimento <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Itens <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Total <i class="fa fa-sort"></i></th><th data-sort="texto" class="text-center">Situação <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
       <tbody>
       <?php foreach ($faturas as $i => $f): [$stRot, $stCls] = fatura_status_visual($f['status']); ?>
-        <tr class="<?= isset($visiveis[$i]) ? '' : 'fat-extra hidden' ?>">
-          <td><strong><a href="fatura.php?cartao=<?= (int) $c['id'] ?>&amp;mes=<?= e($f['mes']) ?>"><?= e(mes_label($f['mes'])) ?></a></strong></td>
+        <tr>
+          <td data-sort-val="<?= e($f['mes']) ?>"><strong><a href="fatura.php?cartao=<?= (int) $c['id'] ?>&amp;mes=<?= e($f['mes']) ?>"><?= e(mes_label($f['mes'])) ?></a></strong></td>
           <td><?= e(data_br($f['fechamento'])) ?></td>
           <td><?= e(data_br($f['vencimento'])) ?></td>
           <td class="num"><?= (int) $f['qtd'] ?></td>
@@ -238,8 +238,7 @@ foreach ($cartoesAtivos as $kc) {
       </tbody>
     </table>
   </div>
-  <?php $ocultas = count($faturas) - count($visiveis); ?>
-    <div class="card-footer text-center"><a href="#" class="js-todas-faturas" data-tabela="t-fat-<?= (int) $c['id'] ?>" data-cartao="<?= e($c['nome']) ?>">Ver todas as faturas (<?= count($faturas) ?>)<?= $ocultas > 0 ? ' · +' . (int) $ocultas . ' fora desta lista' : '' ?></a></div>
+    <div class="card-footer text-center"><a href="#" class="js-todas-faturas" data-tabela="t-fat-<?= (int) $c['id'] ?>" data-cartao="<?= e($c['nome']) ?>">Ver todas as faturas (<?= count($faturas) ?>)</a></div>
   <?php else: ?>
     <div class="card-body text-muted" style="padding-top:0">Sem compras neste cartão ainda.</div>
   <?php endif; ?>
@@ -262,11 +261,14 @@ document.querySelectorAll('.js-todas-faturas').forEach(function (a) {
     var t = document.getElementById(a.dataset.tabela).cloneNode(true);
     t.removeAttribute('id');
     t.querySelectorAll('.fat-extra').forEach(function (tr) { tr.classList.remove('hidden', 'fat-extra'); });
+    t.querySelectorAll('tbody tr').forEach(function (tr) { tr.style.display = ''; });
     document.getElementById('mf-titulo').textContent = 'Todas as faturas · ' + a.dataset.cartao;
+    var mf = document.getElementById('modal-faturas');
+    mf.querySelectorAll('.paginacao-tri, .erp-tabela-aviso').forEach(function (el) { el.remove(); });
     var corpo = document.getElementById('mf-corpo');
     corpo.innerHTML = '';
     corpo.appendChild(t);
-    var mf = document.getElementById('modal-faturas');
+    if (window.aplicarTabelaInterativa) { window.aplicarTabelaInterativa(t); }
     mf.classList.add('show');
     var btnFechar = mf.querySelector('[data-fechar]');
     if (btnFechar) { btnFechar.focus(); }

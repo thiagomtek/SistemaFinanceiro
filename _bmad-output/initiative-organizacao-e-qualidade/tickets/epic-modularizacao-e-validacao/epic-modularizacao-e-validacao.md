@@ -13,6 +13,7 @@ sources:
 companions: []
 after: ["epic-ci-e-seguranca"]
 refined: true
+status: done
 risk: medium
 ---
 

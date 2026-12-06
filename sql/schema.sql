@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS contas (
   tipo ENUM('corrente','poupanca','carteira','investimento','outro') NOT NULL DEFAULT 'corrente',
   saldo_inicial DECIMAL(14,2) NOT NULL DEFAULT 0,
   ativa TINYINT(1) NOT NULL DEFAULT 1,
+  cor CHAR(7) NOT NULL DEFAULT '#2563eb',
+  icone VARCHAR(40) NOT NULL DEFAULT 'fa-university',
   UNIQUE KEY uq_conta_nome (perfil_id, nome),
   CONSTRAINT fk_contas_perfil FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -297,4 +299,19 @@ CREATE TABLE IF NOT EXISTS extrato_hashes (
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_extrato_hash (perfil_id, hash_unico),
   CONSTRAINT fk_extrato_hash_perfil FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS descricoes_favoritas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  perfil_id INT UNSIGNED NOT NULL,
+  tipo ENUM('receita','despesa','transferencia') NOT NULL DEFAULT 'despesa',
+  descricao VARCHAR(160) NOT NULL,
+  categoria_id INT UNSIGNED NULL,
+  conta_id INT UNSIGNED NULL,
+  valor DECIMAL(14,2) NULL,
+  criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_fav_desc (perfil_id, tipo, descricao),
+  CONSTRAINT fk_fav_perfil FOREIGN KEY (perfil_id) REFERENCES perfis(id) ON DELETE CASCADE,
+  CONSTRAINT fk_fav_cat FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE SET NULL,
+  CONSTRAINT fk_fav_conta FOREIGN KEY (conta_id) REFERENCES contas(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

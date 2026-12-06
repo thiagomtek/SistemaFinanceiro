@@ -176,7 +176,229 @@ document.addEventListener('DOMContentLoaded', function () {
     if (f.dataset.enviando === '1') { e.preventDefault(); return; }
     travarFormularioPost(f, e.submitter);
   });
+
+  if (window.inicializarTooltips) { window.inicializarTooltips(); }
+  document.querySelectorAll('table[data-tabela-interativa]').forEach(function (t) {
+    if (window.aplicarTabelaInterativa) { window.aplicarTabelaInterativa(t); }
+  });
 });
+
+window.inicializarTooltips = function (escopo) {
+  if (!window.jQuery || !jQuery.fn || typeof jQuery.fn.tooltip !== 'function') { return; }
+  var $els = escopo ? jQuery(escopo).find('[data-toggle="tooltip"]') : jQuery('[data-toggle="tooltip"]');
+  try { $els.tooltip('dispose'); } catch (e) {}
+  $els.tooltip({ container: 'body', trigger: 'hover focus' });
+};
+
+window.aplicarTabelaInterativa = function (tabela, opcoes) {
+  var tbl = typeof tabela === 'string' ? document.querySelector(tabela) : tabela;
+  if (!tbl || !tbl.tBodies || !tbl.tBodies.length) { return; }
+  var opts = Object.assign({
+    ppInicial: Number(tbl.getAttribute('data-pp-inicial')) || 10,
+    limiteTodos: Number(tbl.getAttribute('data-limite-todos')) || 1000,
+    paginacao: tbl.getAttribute('data-paginacao') !== 'false'
+  }, opcoes || {});
+
+  function resetarOrdenacao() {
+    state.pagina = 1;
+    state.sortCol = -1;
+    state.sortDir = null;
+    if (tbl.tHead) {
+      tbl.tHead.querySelectorAll('th[data-sort]').forEach(function (h) {
+        h.setAttribute('aria-sort', 'none');
+        var ic = h.querySelector('i.fa');
+        if (ic) { ic.className = 'fa fa-sort'; }
+      });
+    }
+  }
+
+  var tbody = tbl.tBodies[0];
+  var state = tbl._erpTabelaState;
+  if (!state) {
+    state = {
+      pagina: 1,
+      pp: String(opts.ppInicial),
+      sortCol: -1,
+      sortDir: null,
+      pagEl: null,
+      avisoEl: null
+    };
+    tbl._erpTabelaState = state;
+    resetarOrdenacao();
+
+    var thead = tbl.tHead;
+    if (thead) {
+      var ths = thead.querySelectorAll('th[data-sort]');
+      ths.forEach(function (th) {
+        if (!th.hasAttribute('tabindex')) { th.setAttribute('tabindex', '0'); }
+        if (!th.hasAttribute('role')) { th.setAttribute('role', 'button'); }
+        var acionar = function () {
+          var colIdx = th.cellIndex;
+          var tipo = th.getAttribute('data-sort') || 'texto';
+          var dir = (state.sortCol === colIdx && state.sortDir === 'asc') ? 'desc' : 'asc';
+          state.sortCol = colIdx;
+          state.sortDir = dir;
+          thead.querySelectorAll('th[data-sort]').forEach(function (h) {
+            var ic = h.querySelector('i.fa');
+            if (h === th) {
+              h.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+              if (ic) { ic.className = 'fa ' + (dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down'); }
+            } else {
+              h.setAttribute('aria-sort', 'none');
+              if (ic) { ic.className = 'fa fa-sort'; }
+            }
+          });
+          ordenarLinhas(colIdx, tipo, dir);
+          state.pagina = 1;
+          renderizar();
+        };
+        th.addEventListener('click', acionar);
+        th.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); acionar(); }
+        });
+      });
+    }
+  } else {
+    resetarOrdenacao();
+  }
+
+  function valorCelula(tr, colIdx, tipo) {
+    var td = tr.cells[colIdx];
+    if (!td) { return tipo === 'numero' ? -Infinity : ''; }
+    var bruto = td.hasAttribute('data-sort-val') ? td.getAttribute('data-sort-val') : td.textContent;
+    var txt = String(bruto || '').trim();
+    if (tipo === 'numero') {
+      if (td.hasAttribute('data-sort-val')) {
+        var nv = Number(txt);
+        return isNaN(nv) ? -Infinity : nv;
+      }
+      if (txt === '' || txt === '—' || txt === '-') { return -Infinity; }
+      var limpo = txt.replace(/\u2212/g, '-').replace(/[^\d,.\-]/g, '').replace(/\./g, '').replace(',', '.');
+      var n = parseFloat(limpo);
+      return isNaN(n) ? -Infinity : n;
+    }
+    if (tipo === 'data') {
+      var mBr = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (mBr) { return mBr[3] + '-' + mBr[2] + '-' + mBr[1]; }
+      var mIso = txt.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (mIso) { return mIso[1]; }
+      return txt.toLowerCase();
+    }
+    return txt;
+  }
+
+  function ordenarLinhas(colIdx, tipo, dir) {
+    var linhas = Array.prototype.slice.call(tbody.rows);
+    var fator = dir === 'desc' ? -1 : 1;
+    linhas.sort(function (a, b) {
+      var va = valorCelula(a, colIdx, tipo);
+      var vb = valorCelula(b, colIdx, tipo);
+      if (tipo === 'numero') {
+        if (va === vb) { return 0; }
+        return (va < vb ? -1 : 1) * fator;
+      }
+      if (tipo === 'data') {
+        if (va === vb) { return 0; }
+        return (va < vb ? -1 : 1) * fator;
+      }
+      return String(va).localeCompare(String(vb), 'pt-BR', { sensitivity: 'base', numeric: true }) * fator;
+    });
+    linhas.forEach(function (tr) { tbody.appendChild(tr); });
+  }
+
+  function garantirControles() {
+    if (!opts.paginacao) { return; }
+    var ancora = tbl.closest('.table-responsive') || tbl;
+    if (!state.pagEl || !document.contains(state.pagEl)) {
+      var pag = document.createElement('div');
+      pag.className = 'card-footer paginacao-tri';
+      ancora.insertAdjacentElement('afterend', pag);
+      state.pagEl = pag;
+    }
+    if (!state.avisoEl || !document.contains(state.avisoEl)) {
+      var av = document.createElement('div');
+      av.className = 'erp-tabela-aviso hidden';
+      state.pagEl.insertAdjacentElement('beforebegin', av);
+      state.avisoEl = av;
+    }
+  }
+
+  function renderizar() {
+    var linhas = Array.prototype.slice.call(tbody.rows);
+    var total = linhas.length;
+    if (!opts.paginacao) {
+      linhas.forEach(function (tr) { tr.style.display = ''; });
+      return;
+    }
+    garantirControles();
+    if (total === 0) {
+      state.pagEl.classList.add('hidden');
+      state.avisoEl.classList.add('hidden');
+      return;
+    }
+    state.pagEl.classList.remove('hidden');
+
+    var todos = state.pp === 'todos';
+    var ppNum = todos ? opts.limiteTodos : (Number(state.pp) || 10);
+    var totalExibivel = todos ? Math.min(total, opts.limiteTodos) : total;
+    var totalPaginas = todos ? 1 : Math.max(1, Math.ceil(totalExibivel / ppNum));
+    if (state.pagina > totalPaginas) { state.pagina = totalPaginas; }
+    if (state.pagina < 1) { state.pagina = 1; }
+
+    var ini = (state.pagina - 1) * ppNum;
+    var fim = todos ? totalExibivel : Math.min(totalExibivel, ini + ppNum);
+
+    linhas.forEach(function (tr, idx) {
+      tr.style.display = (idx >= ini && idx < fim) ? '' : 'none';
+    });
+
+    if (todos && total > opts.limiteTodos) {
+      state.avisoEl.classList.remove('hidden');
+      state.avisoEl.innerHTML = '<i class="fa fa-exclamation-triangle"></i> Exibindo os primeiros ' + opts.limiteTodos.toLocaleString('pt-BR') + ' de ' + total.toLocaleString('pt-BR') + ' registros.';
+    } else {
+      state.avisoEl.classList.add('hidden');
+      state.avisoEl.innerHTML = '';
+    }
+
+    var opcoesHtml = [10, 20, 25, 50, 100, 'todos'].map(function (o) {
+      var val = String(o);
+      var rot = o === 'todos' ? 'Todos' : String(o);
+      return '<option value="' + val + '"' + (state.pp === val ? ' selected' : '') + '>' + rot + '</option>';
+    }).join('');
+
+    var paginasHtml = '<li class="page-item' + (state.pagina <= 1 ? ' disabled' : '') + '"><a class="page-link" href="#" data-pg="' + Math.max(1, state.pagina - 1) + '" aria-label="Anterior">&lsaquo;</a></li>';
+    var pIni = Math.max(1, state.pagina - 2);
+    var pFim = Math.min(totalPaginas, state.pagina + 2);
+    for (var i = pIni; i <= pFim; i++) {
+      paginasHtml += '<li class="page-item' + (i === state.pagina ? ' active' : '') + '"><a class="page-link" href="#" data-pg="' + i + '">' + i + '</a></li>';
+    }
+    paginasHtml += '<li class="page-item' + (state.pagina >= totalPaginas ? ' disabled' : '') + '"><a class="page-link" href="#" data-pg="' + Math.min(totalPaginas, state.pagina + 1) + '" aria-label="Próxima">&rsaquo;</a></li>';
+
+    state.pagEl.innerHTML =
+      '<span class="text-muted">Mostrando ' + (ini + 1) + '–' + fim + ' de ' + total + '</span>' +
+      '<nav class="erp-pagination"><ul class="pagination">' + paginasHtml + '</ul></nav>' +
+      '<span class="erp-pagination">Itens por página <select aria-label="Itens por página">' + opcoesHtml + '</select></span>';
+
+    state.pagEl.querySelectorAll('a[data-pg]').forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        if (a.parentElement.classList.contains('disabled')) { return; }
+        state.pagina = Number(a.getAttribute('data-pg')) || 1;
+        renderizar();
+      });
+    });
+    var sel = state.pagEl.querySelector('select');
+    if (sel) {
+      sel.addEventListener('change', function () {
+        state.pp = sel.value;
+        state.pagina = 1;
+        renderizar();
+      });
+    }
+  }
+
+  renderizar();
+};
 
 function preencherModal(modal, dados) {
   limparModal(modal);
