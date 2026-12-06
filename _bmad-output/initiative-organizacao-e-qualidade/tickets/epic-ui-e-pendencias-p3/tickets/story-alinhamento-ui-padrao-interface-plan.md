@@ -3,7 +3,7 @@ title: 'Alinhamento de UI ao padrão de interface'
 type: feature
 ticket: 1
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '7112219d75b68d4b6c6fb3c9422ea8e33c25f7ec'
 route: full
 route_source: auto
