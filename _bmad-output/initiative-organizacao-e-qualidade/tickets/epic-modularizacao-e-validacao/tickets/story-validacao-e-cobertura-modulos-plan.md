@@ -3,7 +3,7 @@ title: 'Auditoria e reforço de validação nas suítes de módulos'
 type: chore
 ticket: '2'
 created: '2026-12-06'
-status: built
+status: done
 baseline_revision: '2b68f563d264843aaff610ffb81d0fa005d9da5c'
 route: full
 route_source: auto
