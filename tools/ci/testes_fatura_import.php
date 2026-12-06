@@ -296,8 +296,12 @@ criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Compra antiga', 'valo
 ok(cartao_tem_historico($cNovo), 'compra no passado: tem histórico (só inativar)');
 $aV = cartao_itens_a_vencer($cNovo);
 ok(in_array($lf[0], $aV['ids'], true), 'a compra futura está entre os itens a vencer');
+lanca_ex(function () use ($cNovo) { cartao_inativar($cNovo); }, 'inativar cartão com fatura aberta é recusado');
+foreach (faturas_do_cartao(q_one('SELECT * FROM cartoes WHERE id = ?', [$cNovo])) as $fCNovo) {
+    pagar_fatura($cNovo, $fCNovo['mes'], $itau, date('Y-m-d'));
+}
 $n = cartao_inativar($cNovo);
-ok($n >= 1 && q_val('SELECT COUNT(*) FROM lancamentos WHERE id = ?', [$lf[0]]) == 0, 'inativar exclui os itens a vencer (' . $n . ')');
+igual($n, 0, 'inativar com faturas pagas não exclui itens');
 igual(q_val('SELECT ativo FROM cartoes WHERE id = ?', [$cNovo]), 0, 'cartão inativado', 0);
 ok(q_val("SELECT COUNT(*) FROM lancamentos WHERE descricao = 'Compra antiga'") == 1, 'o histórico passado fica');
 

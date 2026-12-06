@@ -86,10 +86,10 @@ ok(mes_valido('2026-13', '2000-01') === '2000-01', 'mês 13 cai no padrão');
 ok(mes_valido('2026-00', '2000-01') === '2000-01', 'mês 00 cai no padrão');
 ok(mes_valido(null, 'x') === 'x' && mes_valido(['a'], 'x') === 'x', 'não texto cai no padrão');
 ok(mes_valido('todos', '2000-01', ['todos']) === 'todos', 'valor extra permitido');
-ok(receitas_despesas_meses(0, 0, '2026-13') !== [], 'base inválida não quebra o gráfico');
 
 echo "== 'Saldo restante' do pagamento parcial nao e despesa nova; pagamento de fatura nao conta duas vezes\n";
 novo_usuario('a@t');
+ok(receitas_despesas_meses(0, 0, '2026-13') !== [], 'base inválida não quebra o gráfico');
 $itau = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Itaú', 'corrente', 5000]);
 $cartao = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Visa', $itau, 9000, 25, 5]);
 $cat = categorias_do_perfil('despesa')[0];
@@ -421,17 +421,42 @@ try {
 }
 ok($falhouZero, 'parcelar R$ 0,02 em 3x e recusado (sem parcela zerada)');
 
-// 4) Inativar cartao encerra series fixas e recorrencias_estender() nao recria lancamentos no cartao inativo
+// 4) Inativar cartao bloqueia com fatura aberta ou restante pendente; quando quitado, encerra series fixas e recorrencias_estender() nao recria
 $cartaoInat = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao Inat S12', $contaS12, 5000, 10, 20]);
 criar_lancamento_ids([
     'tipo' => 'despesa', 'descricao' => 'Streaming S12', 'valor' => '50',
-    'data' => add_meses(date('Y-m-05'), -2), 'cartao_id' => $cartaoInat, 'repeticao' => 'fixa',
+    'data' => date('Y-m-05'), 'cartao_id' => $cartaoInat, 'repeticao' => 'fixa',
 ]);
+$bloqInatAberta = false;
+try {
+    cartao_inativar($cartaoInat);
+} catch (InvalidArgumentException $e) {
+    $bloqInatAberta = true;
+}
+ok($bloqInatAberta && (int) q_val('SELECT ativo FROM cartoes WHERE id = ?', [$cartaoInat]) === 1, 'cartao_inativar bloqueia enquanto houver fatura em aberto');
+
+// Paga todas as faturas geradas do cartao para poder inativar
+foreach (faturas_do_cartao(q_one('SELECT * FROM cartoes WHERE id = ?', [$cartaoInat])) as $fInat) {
+    pagar_fatura($cartaoInat, $fInat['mes'], $contaS12, date('Y-m-d'));
+}
 cartao_inativar($cartaoInat);
+ok((int) q_val('SELECT ativo FROM cartoes WHERE id = ?', [$cartaoInat]) === 0, 'cartao_inativar marca ativo = 0 quando todas as faturas estao pagas');
 $antesEst = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE cartao_id = ?', [$cartaoInat]);
 recorrencias_estender();
 $depoisEst = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE cartao_id = ?', [$cartaoInat]);
 ok($depoisEst === $antesEst, 'recorrencias_estender nao recria lancamentos em cartao inativado (' . $antesEst . ' -> ' . $depoisEst . ')');
+
+// Teste dedicado: cartao_inativar bloqueia quando ha ajuste = 'restante' pendente
+$cartaoRest52 = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartao Rest 52', $contaS12, 5000, 10, 20]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Compra Rest 52', 'valor' => '200', 'data' => '2026-08-05', 'cartao_id' => $cartaoRest52, 'fatura_mes' => '2026-08']);
+pagar_fatura($cartaoRest52, '2026-08', $contaS12, '2026-08-20', '50');
+$bloqInatRest52 = false;
+try {
+    cartao_inativar($cartaoRest52);
+} catch (InvalidArgumentException $e) {
+    $bloqInatRest52 = true;
+}
+ok($bloqInatRest52 && (int) q_val('SELECT ativo FROM cartoes WHERE id = ?', [$cartaoRest52]) === 1, 'cartao_inativar bloqueia quando ha saldo restante pendente');
 
 // 5) Excluir ultima ocorrencia de serie fixa com escopo 'um' encerra a serie
 $idsFixaUm = criar_lancamento_ids([

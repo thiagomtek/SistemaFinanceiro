@@ -95,7 +95,10 @@ function alocacao_classe(array $i): string
         case 'fii':
             return 'imobiliario';
         case 'renda_fixa':
-            return $i['indexador'] === 'pre' ? 'prazo' : 'pos';
+            if (($i['indexador'] ?? '') === 'pre' || ($i['liquidez'] ?? '') === 'vencimento') {
+                return 'prazo';
+            }
+            return 'pos';
         default:
             return 'outros';
     }
@@ -111,12 +114,15 @@ function alocacao_reserva(?string $hoje = null): array
     $hoje = $hoje ?: date('Y-m-d');
     $fim = substr($hoje, 0, 7) . '-01';
     $ini = add_meses($fim, -6);
-    $total = (float) q_val(
-        "SELECT COALESCE(SUM(valor),0) FROM lancamentos WHERE perfil_id = ? AND tipo = 'despesa' AND data >= ? AND data < ? AND fatura_id IS NULL AND ajuste IS NULL
+    $row = q_one(
+        'SELECT COALESCE(SUM(valor),0) AS total, COUNT(DISTINCT ' . sql_mes('data') . ") AS meses
+         FROM lancamentos WHERE perfil_id = ? AND tipo = 'despesa' AND data >= ? AND data < ? AND fatura_id IS NULL AND ajuste IS NULL
            AND (efetivado = 1 OR cartao_id IS NOT NULL) AND " . sql_sem_restante() . ' AND ' . sql_sem_historico(),
         [perfil_id(), $ini, $fim]
     );
-    $media = $total / 6;
+    $total = (float) ($row['total'] ?? 0);
+    $mesesComDespesa = max(1, (int) ($row['meses'] ?? 0));
+    $media = $total / $mesesComDespesa;
     $liquido = max(0.0, saldo_total_contas());
     foreach (investimentos_com_saldo() as $i) {
         if ((int) $i['ativo'] === 1 && $i['tipo'] === 'renda_fixa' && $i['liquidez'] === 'diaria' && $i['indexador'] !== 'pre') {

@@ -204,5 +204,54 @@ $cartaoOutro51 = q_insert('INSERT INTO cartoes (perfil_id, nome, limite, dia_fec
 q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartaoOutro51, '2026-06', 100, '2026-06-20', $contaOutro51]);
 ok(cartao_tem_historico($cartaoOutro51) === false, 'cartao_tem_historico ignora cartao e faturas de outro perfil');
 
+echo "== Story 5.2 (E05-REQ-03): recorrencias_gerar > 5000 dias e LANCAMENTOS_MAX_POR_PERFIL com rollback\n";
+$ctRec52 = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Rec 52', 'corrente', 1000]);
+$grp52 = bin2hex(random_bytes(8));
+$ini52 = date('Y-m-d', strtotime('-5500 day'));
+$fim52 = date('Y-m-d', strtotime('-1 day'));
+q_insert(
+    "INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Diaria Antiga 52', 10, $ini52, 1, $ctRec52, $grp52, 'fixa', 'dia']
+);
+q_insert(
+    "INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Diaria Antiga 52', 10, $fim52, 1, $ctRec52, $grp52, 'fixa', 'dia']
+);
+$criadas52 = recorrencias_gerar(1);
+$minNova52 = q_val("SELECT MIN(data) FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? AND data > ?", [perfil_id(), $grp52, $fim52]);
+$dupsPassado52 = (int) q_val("SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ? AND grupo_id = ? AND data <= ?", [perfil_id(), $grp52, $fim52]);
+ok($criadas52 > 0 && $dupsPassado52 === 2 && $minNova52 === date('Y-m-d'), 'recorrencias_gerar > 5000 dias avanca $k alem de fim sem duplicar passado');
+q('DELETE FROM lancamentos WHERE perfil_id = ? AND grupo_id = ?', [perfil_id(), $grp52]);
+
+// Teste de teto LANCAMENTOS_MAX_POR_PERFIL com rollback atomico
+$atualAntes52 = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ?', [perfil_id()]);
+$faltam52 = LANCAMENTOS_MAX_POR_PERFIL - $atualAntes52 - 5;
+$grpLim52 = bin2hex(random_bytes(8));
+q_insert(
+    "INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, grupo_id, recorrencia, periodo) VALUES (?,?,?,?,?,?,?,?,?,?)",
+    [perfil_id(), 'despesa', 'Diaria Limite 52', 10, date('Y-m-d'), 1, $ctRec52, $grpLim52, 'fixa', 'dia']
+);
+$faltam52--;
+if ($faltam52 > 0) {
+    $pdo52 = db();
+    $pdo52->beginTransaction();
+    $hoje52 = date('Y-m-d');
+    $stmt52 = $pdo52->prepare("INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id) VALUES (?, 'despesa', 'Bulk 52', 1, ?, 1, ?)");
+    for ($bi = 0; $bi < $faltam52; $bi++) {
+        $stmt52->execute([perfil_id(), $hoje52, $ctRec52]);
+    }
+    $pdo52->commit();
+}
+$antesRoll52 = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ?', [perfil_id()]);
+$bloqLim52 = false;
+try {
+    recorrencias_gerar(1);
+} catch (InvalidArgumentException $e) {
+    $bloqLim52 = true;
+}
+$depoisRoll52 = (int) q_val('SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ?', [perfil_id()]);
+ok($bloqLim52 && $depoisRoll52 === $antesRoll52, 'recorrencias_gerar faz rollback e lanca InvalidArgumentException ao atingir LANCAMENTOS_MAX_POR_PERFIL');
+q("DELETE FROM lancamentos WHERE perfil_id = ? AND (descricao = 'Bulk 52' OR grupo_id = ?)", [perfil_id(), $grpLim52]);
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

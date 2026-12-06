@@ -197,5 +197,17 @@ $espLiq72 = round(max(0.0, saldo_total_contas()) + array_sum(array_map(function 
 }, investimentos_com_saldo())), 2);
 ok(abs($res72['liquido'] - $espLiq72) < 0.02, 'alocacao_reserva usa saldo liquido dos investimentos (esperado ' . $espLiq72 . ', obtido ' . $res72['liquido'] . ')');
 
+echo "== Story 5.2 (E05-REQ-06): liquidez vencimento em prazo e divisor real de meses na reserva\n";
+ok(alocacao_classe(['tipo' => 'renda_fixa', 'indexador' => 'cdi', 'liquidez' => 'vencimento', 'moeda' => 'BRL']) === 'prazo', 'RF CDI com liquidez vencimento e classificada como prazo');
+ok(alocacao_classe(['tipo' => 'renda_fixa', 'indexador' => 'cdi', 'liquidez' => 'diaria', 'moeda' => 'BRL']) === 'pos', 'RF CDI com liquidez diaria e classificada como pos');
+
+$ctRecAloc = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Aloc 52', 'corrente', 6000]);
+$resZeroAloc = alocacao_reserva('2031-08-15');
+igual($resZeroAloc['media_despesas'], 0.0, 'alocacao_reserva sem despesas usa divisor minimo 1 sem erro');
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Mes 1', 'valor' => '1000', 'data' => '2031-06-10', 'efetivado' => 1, 'conta_id' => $ctRecAloc]);
+criar_lancamento_ids(['tipo' => 'despesa', 'descricao' => 'Mes 2', 'valor' => '2000', 'data' => '2031-07-10', 'efetivado' => 1, 'conta_id' => $ctRecAloc]);
+$resDoisAloc = alocacao_reserva('2031-08-15');
+igual($resDoisAloc['media_despesas'], 1500.0, 'alocacao_reserva com despesas em 2 de 6 meses divide por 2', 0.01);
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);
