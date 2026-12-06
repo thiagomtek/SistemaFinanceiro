@@ -35,6 +35,7 @@
       if (!ok && o.selected) { cat.value = ''; }
     });
     if (t !== 'despesa') { cartao.value = ''; }
+    if (typeof renderizarFavoritos === 'function') { renderizarFavoritos(); }
   }
   [tipo, cartao, rep].forEach(function (el) { el.addEventListener('change', atualizar); });
   form.addEventListener('reset', function () { setTimeout(atualizar, 0); });
@@ -71,14 +72,150 @@
     if (b) { try { document.getElementById('ex-desc').textContent = JSON.parse(b.dataset.preencher).descricao_ex; } catch (err) {} }
   });
 
-  // "Salvar e criar nova": a pagina recarrega com ?novo=1 e reabre o formulario
-  var params = new URLSearchParams(window.location.search);
-  if (params.get('novo') === '1') {
+  // "Salvar e criar nova" e atalho ?novo=1&tipo=...&conta_id=...: reabre o formulario pre-preenchido
+  function abrirNovoDaUrl() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('novo') !== '1') { return; }
+    var preTipo = params.get('tipo');
+    var preConta = params.get('conta_id');
     params.delete('novo');
+    params.delete('tipo');
+    params.delete('conta_id');
     var limpa = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
     try { window.history.replaceState(null, '', limpa); } catch (err) {}
     var abrir = document.querySelector('[data-modal="modal-lanc"][data-novo]');
-    if (abrir) { abrir.click(); }
+    if (abrir) {
+      abrir.click();
+      if (preTipo && ['receita', 'despesa', 'transferencia'].indexOf(preTipo) !== -1) {
+        tipo.value = preTipo;
+      }
+      atualizar();
+      if (preConta) {
+        var selConta = form.querySelector('[name="conta_id"]');
+        if (selConta) { selConta.value = preConta; }
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', abrirNovoDaUrl);
+  } else {
+    abrirNovoDaUrl();
+  }
+
+  // Favoritos de descricao (api_favoritos.php)
+  var favBox = document.getElementById('lanc-fav-box');
+  var btnFavSalvar = document.getElementById('btn-fav-salvar');
+  var inpDesc = document.getElementById('lanc-descricao');
+  var favLista = [];
+  var favCarregado = false;
+
+  function atualizarBotaoFav() {
+    if (!btnFavSalvar || !inpDesc) { return; }
+    var atual = inpDesc.value.trim().toLowerCase();
+    var marcado = atual !== '' && favLista.some(function (f) {
+      return f.tipo === tipo.value && String(f.descricao || '').trim().toLowerCase() === atual;
+    });
+    var ic = btnFavSalvar.querySelector('i');
+    if (ic) { ic.className = 'fa ' + (marcado ? 'fa-heart' : 'fa-heart-o'); }
+  }
+
+  function renderizarFavoritos() {
+    if (!favBox) { return; }
+    var itens = favLista.filter(function (f) { return f.tipo === tipo.value; });
+    if (!itens.length) {
+      favBox.innerHTML = '';
+      atualizarBotaoFav();
+      return;
+    }
+    favBox.innerHTML = '<small class="text-muted" style="margin-right:2px"><i class="fa fa-heart text-danger"></i> Favoritos:</small>' + itens.map(function (f) {
+      return '<span class="fin-fav-chip"><button type="button" class="fin-fav-aplicar" data-id="' + Number(f.id) + '">' + escapeHtml(f.descricao) + '</button>' +
+        '<button type="button" class="fin-fav-del fin-so-edicao" data-id="' + Number(f.id) + '" title="Remover favorito" aria-label="Remover favorito">&times;</button></span>';
+    }).join('');
+    atualizarBotaoFav();
+  }
+
+  function carregarFavoritos() {
+    if (!favBox || !window.finFetchJson) { return; }
+    window.finFetchJson('api_favoritos.php').then(function (d) {
+      favLista = Array.isArray(d.itens) ? d.itens : [];
+      favCarregado = true;
+      renderizarFavoritos();
+    }).catch(function () {});
+  }
+
+  if (favBox) {
+    new MutationObserver(function () {
+      var modal = document.getElementById('modal-lanc');
+      if (modal && modal.classList.contains('show') && !favCarregado) {
+        carregarFavoritos();
+      }
+    }).observe(document.getElementById('modal-lanc'), { attributes: true, attributeFilter: ['class'] });
+
+    if (inpDesc) { inpDesc.addEventListener('input', atualizarBotaoFav); }
+
+    favBox.addEventListener('click', function (e) {
+      var btnAp = e.target.closest('.fin-fav-aplicar');
+      if (btnAp) {
+        var id = Number(btnAp.dataset.id);
+        var item = favLista.find(function (f) { return Number(f.id) === id; });
+        if (!item) { return; }
+        if (inpDesc) { inpDesc.value = item.descricao || ''; }
+        if (item.categoria_id && cat) { cat.value = String(item.categoria_id); }
+        var selC = form.querySelector('[name="conta_id"]');
+        if (item.conta_id && selC) { selC.value = String(item.conta_id); }
+        var inpVal = form.querySelector('[name="valor"]');
+        if (item.valor !== null && item.valor !== undefined && Number(item.valor) > 0 && inpVal && !inpVal.value) {
+          inpVal.value = Number(item.valor).toFixed(2).replace('.', ',');
+        }
+        atualizarBotaoFav();
+        return;
+      }
+      var btnDel = e.target.closest('.fin-fav-del');
+      if (btnDel && window.finFetchJson) {
+        var delId = Number(btnDel.dataset.id);
+        window.finFetchJson('api_favoritos.php?id=' + delId, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': window.CSRF }
+        }).then(function (d) {
+          favLista = Array.isArray(d.itens) ? d.itens : favLista.filter(function (f) { return Number(f.id) !== delId; });
+          renderizarFavoritos();
+          if (window.ERP && ERP.toast) { ERP.toast.show('Favorito removido.', 'info'); }
+        }).catch(function (err) {
+          if (window.ERP && ERP.toast) { ERP.toast.show(err.message || 'Erro ao remover favorito.', 'danger'); }
+        });
+      }
+    });
+
+    if (btnFavSalvar && window.finFetchJson) {
+      btnFavSalvar.addEventListener('click', function () {
+        var desc = inpDesc ? inpDesc.value.trim() : '';
+        if (!desc) {
+          if (window.ERP && ERP.toast) { ERP.toast.show('Informe a descrição antes de favoritar.', 'warning'); }
+          if (inpDesc) { inpDesc.focus(); }
+          return;
+        }
+        var selC = form.querySelector('[name="conta_id"]');
+        var inpVal = form.querySelector('[name="valor"]');
+        window.finFetchJson('api_favoritos.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.CSRF },
+          body: JSON.stringify({
+            tipo: tipo.value,
+            descricao: desc,
+            categoria_id: cat && cat.value ? Number(cat.value) : null,
+            conta_id: selC && selC.value ? Number(selC.value) : null,
+            valor: inpVal && inpVal.value ? inpVal.value : null
+          })
+        }).then(function (d) {
+          favLista = Array.isArray(d.itens) ? d.itens : favLista;
+          favCarregado = true;
+          renderizarFavoritos();
+          if (window.ERP && ERP.toast) { ERP.toast.show('Descrição salva nos favoritos.', 'success'); }
+        }).catch(function (err) {
+          if (window.ERP && ERP.toast) { ERP.toast.show(err.message || 'Erro ao salvar favorito.', 'danger'); }
+        });
+      });
+    }
   }
 
   // confirmar / reverter a situacao (recebido, pago): sempre com confirmacao em modal

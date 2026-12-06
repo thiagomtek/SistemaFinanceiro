@@ -13,6 +13,8 @@ $totInv = totais_investidos();
 $investido = $totInv['bruto'];
 $investidoLiq = $totInv['liquido'];
 $porCat = despesas_por_categoria($mes);
+$porCatRec = receitas_por_categoria($mes);
+$desempenho = meu_desempenho($mes);
 $serie = receitas_despesas_meses(5, 3, $mes);
 $mesesAte = ((int) substr($mes, 0, 4) - (int) substr($mesHoje, 0, 4)) * 12 + ((int) substr($mes, 5, 2) - (int) substr($mesHoje, 5, 2));
 $proj = projetar(min(60, max(6, $mesesAte + 1)), true);
@@ -96,11 +98,37 @@ require __DIR__ . '/header.php';
     <?php endforeach; ?></tbody></table><?php endif; ?>
   </div>
 </div>
+<div class="grid-2">
+  <div class="painel"><h4><i class="fa fa-pie-chart text-success"></i> Receitas por categoria — <?= e(mes_label($mes)) ?></h4>
+    <?php if ($porCatRec): ?><div class="chart-box"><canvas id="ch-rec-cat"></canvas></div><?php else: ?><div class="vazio"><i class="fa fa-pie-chart"></i>Sem receitas neste mês.</div><?php endif; ?></div>
+  <div class="painel"><h4><i class="fa fa-tachometer text-primary"></i> Meu desempenho — <?= e(mes_label($mes)) ?></h4>
+    <table class="table table-striped table-hover m-0">
+      <tbody>
+        <tr>
+          <td>Taxa de poupança</td>
+          <td class="num"><strong class="<?= $desempenho['taxa_poupanca'] < 0 ? 'text-danger' : 'text-success' ?>"><?= e(number_format($desempenho['taxa_poupanca'], 1, ',', '.')) ?>%</strong></td>
+        </tr>
+        <tr>
+          <td>Resultado efetivado</td>
+          <td class="num"><strong class="<?= $desempenho['resultado_ef'] < 0 ? 'text-danger' : 'text-success' ?>"><?= brl($desempenho['resultado_ef']) ?></strong></td>
+        </tr>
+        <tr>
+          <td>Receitas vs <?= e(mes_label($mesAnt)) ?></td>
+          <td class="num"><?php if ($desempenho['tem_base_rec']): ?><span class="erp-badge <?= $desempenho['var_rec_pct'] >= 0 ? 'erp-badge-success' : 'erp-badge-danger' ?>"><?= ($desempenho['var_rec_pct'] > 0 ? '+' : '') . e(number_format($desempenho['var_rec_pct'], 1, ',', '.')) ?>%</span><?php else: ?><span class="text-muted">Sem base no mês anterior</span><?php endif; ?></td>
+        </tr>
+        <tr>
+          <td>Despesas vs <?= e(mes_label($mesAnt)) ?></td>
+          <td class="num"><?php if ($desempenho['tem_base_desp']): ?><span class="erp-badge <?= $desempenho['var_desp_pct'] <= 0 ? 'erp-badge-success' : 'erp-badge-danger' ?>"><?= ($desempenho['var_desp_pct'] > 0 ? '+' : '') . e(number_format($desempenho['var_desp_pct'], 1, ',', '.')) ?>%</span><?php else: ?><span class="text-muted">Sem base no mês anterior</span><?php endif; ?></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
 <?php if ($contas): ?>
 <div class="painel"><h4><i class="fa fa-university"></i> Saldo por conta</h4>
   <div class="kpi-grid" style="margin:0">
-  <?php foreach ($contas as $c): $s = $saldos[$c['id']] ?? 0; ?>
-    <div class="kpi" style="border-left-color:<?= $s < 0 ? '#dc2626' : '#2563eb' ?>"><div class="kpi-label"><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>" style="font-size:18px"><?= brl($s) ?></div></div>
+  <?php foreach ($contas as $c): $s = $saldos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
+    <div class="kpi" style="border-left-color:<?= $s < 0 ? '#dc2626' : e($est['cor']) ?>"><div class="kpi-label"><i class="fa <?= e($est['icone']) ?>" style="color:<?= e($est['cor']) ?>;margin-right:4px"></i><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>" style="font-size:18px"><?= brl($s) ?></div></div>
   <?php endforeach; ?></div></div>
 <?php endif; ?>
 
@@ -108,6 +136,7 @@ require __DIR__ . '/header.php';
 window.DASH = <?= json_encode([
     'rd' => ['labels' => array_map('mes_label', array_keys($serie)), 'rec' => array_column($serie, 'rec'), 'desp' => array_column($serie, 'desp'), 'atual' => mes_label($mes)],
     'cat' => ['labels' => array_column($porCat, 'nome'), 'valores' => array_map('floatval', array_column($porCat, 'total')), 'cores' => array_column($porCat, 'cor')],
+    'rec_cat' => ['labels' => array_column($porCatRec, 'nome'), 'valores' => array_map('floatval', array_column($porCatRec, 'total')), 'cores' => array_column($porCatRec, 'cor')],
     'proj' => ['labels' => array_slice(array_column($proj['serie'], 'label'), 0, 12), 'saldo' => array_slice(array_column($proj['serie'], 'saldo'), 0, 12), 'pat' => array_slice(array_column($proj['serie'], 'patrimonio'), 0, 12), 'patliq' => array_slice(array_column($proj['serie'], 'patrimonio_liquido'), 0, 12)],
 ], JSON_UNESCAPED_UNICODE) ?>;
 </script>

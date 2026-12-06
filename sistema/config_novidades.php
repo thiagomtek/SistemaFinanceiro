@@ -11,6 +11,21 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.26', 'build' => '20261206.7', 'data' => '06/12/2026', 'hora' => '17:05',
+                'titulo' => 'Contas personalizadas, favoritos de descrição e painel de desempenho (P3)',
+                'destaque' => 'Entregues as 5 funcionalidades P3: cor e ícone customizáveis nas contas, atalho "Adicionar despesa" por conta, favoritos de descrição no modal de lançamentos, rosca de receitas por categoria e painel "Meu desempenho" no dashboard.',
+                'categorias' => array(
+                    array('nome' => 'Contas e Lançamentos', 'icone' => 'fa-university', 'cor' => '#2563eb', 'itens' => array(
+                        array('titulo' => 'Cor e ícone das contas', 'descricao' => 'Cada conta agora permite escolher cor hexadecimal e ícone em Contas, refletidos nos cards de Contas e no Saldo por conta do Dashboard.'),
+                        array('titulo' => 'Atalho Adicionar despesa', 'descricao' => 'Cards de contas ativas exibem o atalho "Adicionar despesa" que abre o modal de lançamentos já pré-preenchido com tipo despesa e a conta selecionada (oculto em modo somente leitura).'),
+                        array('titulo' => 'Favoritos de descrição', 'descricao' => 'Novo botão ♥ e pílulas de favoritos no modal de lançamentos para salvar, aplicar e remover descrições frequentes por perfil via api_favoritos.php.'),
+                    )),
+                    array('nome' => 'Dashboard', 'icone' => 'fa-pie-chart', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Receitas por categoria e Meu desempenho', 'descricao' => 'Novo gráfico de rosca de receitas por categoria e painel "Meu desempenho" com taxa de poupança, resultado efetivado e variações em relação ao mês anterior, com descarte seguro de instâncias Chart.js.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.25', 'build' => '20261206.6', 'data' => '06/12/2026', 'hora' => '16:12',
                 'titulo' => 'Alinhamento de UI ao padrão de interface (Story 4.1)',
                 'destaque' => 'Adicionados helpers globais em app.js para tooltips com descarte seguro no re-render, ordenação dinâmica por coluna e paginação tripartite (10..100, Todos com limite de 1.000 linhas), além de controles .erp-switch e reforço de escape XSS em investimentos.',

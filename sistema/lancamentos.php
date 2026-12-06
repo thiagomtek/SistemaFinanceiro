@@ -367,7 +367,13 @@ require __DIR__ . '/header.php';
         <div class="form-group"><label>Tipo</label>
           <select class="form-control" name="tipo" id="lanc-tipo"><option value="despesa">Despesa</option><option value="receita">Receita</option><option value="transferencia">Transferência</option></select></div>
         <div class="form-group"><label>Valor</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="valor" inputmode="decimal" placeholder="0,00" required></div></div>
-        <div class="form-group span-2"><label>Descrição</label><input class="form-control" name="descricao" maxlength="160" required></div>
+        <div class="form-group span-2"><label>Descrição</label>
+          <div class="d-flex gap-2 align-center">
+            <input class="form-control" name="descricao" id="lanc-descricao" maxlength="160" required style="flex:1">
+            <button type="button" class="btn btn-outline-danger btn-sm fin-so-edicao" id="btn-fav-salvar" title="Salvar descrição nos favoritos" aria-label="Salvar descrição nos favoritos" style="height:38px;min-width:38px"><i class="fa fa-heart-o"></i></button>
+          </div>
+          <div id="lanc-fav-box" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px"></div>
+        </div>
         <div class="form-group"><label>Data</label><input class="form-control" type="date" name="data" value="<?= date('Y-m-d') ?>" required></div>
         <div class="form-group" data-campo="categoria"><label>Categoria</label>
           <select class="form-control" name="categoria_id" id="lanc-categoria"><option value="">— sem categoria —</option>

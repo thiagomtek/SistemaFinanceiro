@@ -7,7 +7,16 @@
   var moeda = function (ctx) { return ' ' + brl(ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed); };
   var eixoY = { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: '#f1f5f9' } };
 
-  new Chart(document.getElementById('ch-rd'), {
+  window._dashCharts = window._dashCharts || {};
+  function criarGrafico(id, cfg) {
+    var el = document.getElementById(id);
+    if (!el) { return null; }
+    if (window._dashCharts[id]) { window._dashCharts[id].destroy(); }
+    window._dashCharts[id] = new Chart(el, cfg);
+    return window._dashCharts[id];
+  }
+
+  criarGrafico('ch-rd', {
     type: 'bar',
     data: {
       labels: D.rd.labels,
@@ -19,16 +28,23 @@
     options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
   });
 
-  var cat = document.getElementById('ch-cat');
-  if (cat) {
-    new Chart(cat, {
+  if (D.cat) {
+    criarGrafico('ch-cat', {
       type: 'doughnut',
       data: { labels: D.cat.labels, datasets: [{ data: D.cat.valores, backgroundColor: D.cat.cores, borderWidth: 2 }] },
       options: { maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: window.innerWidth < 640 ? 'bottom' : 'right' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + brl(c.parsed); } } } } }
     });
   }
 
-  new Chart(document.getElementById('ch-proj'), {
+  if (D.rec_cat) {
+    criarGrafico('ch-rec-cat', {
+      type: 'doughnut',
+      data: { labels: D.rec_cat.labels, datasets: [{ data: D.rec_cat.valores, backgroundColor: D.rec_cat.cores, borderWidth: 2 }] },
+      options: { maintainAspectRatio: false, cutout: '58%', plugins: { legend: { position: window.innerWidth < 640 ? 'bottom' : 'right' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.label + ': ' + brl(c.parsed); } } } } }
+    });
+  }
+
+  criarGrafico('ch-proj', {
     type: 'line',
     data: { labels: D.proj.labels, datasets: [
       { label: 'Patrimônio (contas + investimentos)', data: D.proj.pat, borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.10)', fill: true, tension: .25, pointRadius: 3 },

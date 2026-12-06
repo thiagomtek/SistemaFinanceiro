@@ -12,6 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nome = trim($_POST['nome'] ?? '');
             $tipo = array_key_exists($_POST['tipo'] ?? '', TIPOS_CONTA) ? $_POST['tipo'] : 'corrente';
             $saldo = parse_valor($_POST['saldo_inicial'] ?? 0);
+            $estilo = conta_normalizar_estilo($_POST['cor'] ?? null, $_POST['icone'] ?? null);
             if ($nome === '') {
                 throw new InvalidArgumentException('Informe o nome da conta.');
             }
@@ -23,11 +24,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!pertence_ao_perfil('contas', $id)) {
                     throw new InvalidArgumentException('Conta não encontrada.');
                 }
-                q('UPDATE contas SET nome=?, tipo=?, saldo_inicial=? WHERE id=? AND perfil_id=?', [$nome, $tipo, $saldo, $id, perfil_id()]);
+                q('UPDATE contas SET nome=?, tipo=?, saldo_inicial=?, cor=?, icone=? WHERE id=? AND perfil_id=?', [$nome, $tipo, $saldo, $estilo['cor'], $estilo['icone'], $id, perfil_id()]);
                 flash('Conta atualizada.');
             } else {
                 limite_entidade_exigir('contas', 'contas');
-                q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), $nome, $tipo, $saldo]);
+                q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial, cor, icone) VALUES (?,?,?,?,?,?)', [perfil_id(), $nome, $tipo, $saldo, $estilo['cor'], $estilo['icone']]);
                 flash('Conta cadastrada.');
             }
         } elseif ($acao === 'transferir') {
@@ -121,14 +122,14 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
   <div class="vazio"><i class="fa fa-university"></i>Nenhuma conta cadastrada. Crie a primeira para começar a lançar receitas e despesas.</div>
 <?php else: ?>
 <div class="grid-cards" style="padding:16px">
-  <?php foreach ($lista as $c): $s = $saldos[$c['id']] ?? 0; $pv = $previstos[$c['id']] ?? 0; ?>
-  <div class="card card-outline <?= $c['ativa'] ? 'card-primary' : 'card-secondary' ?>" style="margin:0">
+  <?php foreach ($lista as $c): $s = $saldos[$c['id']] ?? 0; $pv = $previstos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
+  <div class="card card-outline <?= $c['ativa'] ? 'card-primary' : 'card-secondary' ?>" style="margin:0;border-top-color:<?= e($est['cor']) ?>">
     <div class="card-header">
-      <h3 class="card-title"><i class="fa fa-university text-primary"></i> <?= e($c['nome']) ?> <small class="text-muted" style="font-weight:400;margin-left:6px"><?= e(TIPOS_CONTA[$c['tipo']] ?? $c['tipo']) ?></small></h3>
+      <h3 class="card-title"><i class="fa <?= e($est['icone']) ?>" style="color:<?= e($est['cor']) ?>"></i> <?= e($c['nome']) ?> <small class="text-muted" style="font-weight:400;margin-left:6px"><?= e(TIPOS_CONTA[$c['tipo']] ?? $c['tipo']) ?></small></h3>
       <div class="card-tools">
         <a href="lancamentos.php?conta=<?= (int) $c['id'] ?>" class="cli-btn-acao btn-acao-ver" title="Ver lançamentos"><i class="fa fa-list"></i></a>
         <a href="#" class="erp-btn-acao btn-acao-sucesso" title="Reajustar saldo" data-modal="modal-reajuste" data-preencher="<?= e(json_encode(['id' => $c['id'], 'atual_txt' => number_format($s, 2, ',', '.'), 'data' => date('Y-m-d'), 'conta_nome' => $c['nome']])) ?>"><i class="fa fa-sliders"></i></a>
-        <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar" data-modal="modal-conta" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'saldo_inicial' => $c['saldo_inicial']])) ?>"><i class="fa fa-pencil"></i></a>
+        <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar" data-modal="modal-conta" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'saldo_inicial' => $c['saldo_inicial'], 'cor' => $est['cor'], 'icone' => $est['icone']])) ?>"><i class="fa fa-pencil"></i></a>
         <form method="post" style="display:inline" data-confirmar="<?= $c['ativa'] ? 'Inativar a conta &quot;' . e($c['nome']) . '&quot;? Ela deixa de aparecer nas listas e nos saldos, mas o histórico é mantido.' : 'Reativar a conta &quot;' . e($c['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
           <button class="cli-btn-acao btn-acao-reativar" title="<?= $c['ativa'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $c['ativa'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
         <form method="post" style="display:inline" data-confirmar="Excluir a conta &quot;<?= e($c['nome']) ?>&quot;?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
@@ -140,6 +141,11 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
       <div style="font-size:24px;font-weight:700" class="<?= $s < 0 ? 'text-danger' : 'text-success' ?>"><?= brl($s) ?></div>
       <div class="d-flex justify-between" style="font-size:13px;margin-top:8px"><span class="text-muted">Saldo previsto (até o fim do mês)</span><strong class="<?= $pv < 0 ? 'text-danger' : '' ?>"><?= brl($pv) ?></strong></div>
       <div class="d-flex justify-between" style="font-size:13px"><span class="text-muted">Saldo inicial</span><span><?= brl($c['saldo_inicial']) ?></span></div>
+      <?php if ($c['ativa'] && permissao_pode('lancamentos', 'editar')): ?>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid #f1f5f9">
+        <a href="lancamentos.php?novo=1&amp;tipo=despesa&amp;conta_id=<?= (int) $c['id'] ?>" class="btn btn-outline-danger btn-sm fin-so-edicao"><i class="fa fa-plus-circle"></i> Adicionar despesa</a>
+      </div>
+      <?php endif; ?>
     </div>
   </div>
   <?php endforeach; ?>
@@ -218,8 +224,12 @@ endforeach; ?>
     <div class="modal-header"><h4 class="modal-title"><i class="fa fa-university"></i> Conta</h4><button type="button" class="close" data-fechar>&times;</button></div>
     <div class="modal-body">
       <div class="form-group"><label>Nome</label><input class="form-control" name="nome" maxlength="80" required placeholder="Ex.: Itaú, Nubank, Carteira"></div>
-      <div class="form-group"><label>Tipo</label><select class="form-control" name="tipo"><?php foreach (TIPOS_CONTA as $k => $v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select></div>
-      <div class="form-group"><label>Saldo inicial</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="saldo_inicial" inputmode="decimal" value="0" placeholder="0,00"></div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Tipo</label><select class="form-control" name="tipo"><?php foreach (TIPOS_CONTA as $k => $v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?></select></div>
+        <div class="form-group"><label>Saldo inicial</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="saldo_inicial" inputmode="decimal" value="0" placeholder="0,00"></div></div>
+        <div class="form-group"><label>Cor</label><input class="form-control" type="color" name="cor" value="<?= e(CONTA_COR_PADRAO) ?>" style="height:38px;padding:4px"></div>
+        <div class="form-group"><label>Ícone</label><select class="form-control" name="icone"><?php foreach (CONTA_ICONES as $ic => $rot): ?><option value="<?= e($ic) ?>"><?= e($rot) ?></option><?php endforeach; ?></select></div>
+      </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" data-fechar>Cancelar</button><button class="btn btn-primary"><i class="fa fa-check"></i> Salvar</button></div>
   </form>

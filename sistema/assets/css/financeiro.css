@@ -230,7 +230,15 @@ body.login-page { background: #0f172a; display: flex; align-items: center; justi
 .modo-leitura [data-novo], .modo-leitura .cli-btn-acao.btn-acao-editar, .modo-leitura .cli-btn-acao.btn-acao-excluir, .modo-leitura .cli-btn-acao.btn-acao-reativar,
 .modo-leitura .cli-btn-acao.btn-acao-sucesso, .modo-leitura .btn-confirmar, .modo-leitura form[data-confirmar], .modo-leitura .barra-lote, .modo-leitura .chk-lote,
 .modo-leitura #lote-todos, .modo-leitura [data-modal="modal-pagar"], .modo-leitura [data-modal="modal-aplicar"], .modo-leitura [data-modal="modal-resgatar"],
-.modo-leitura [data-modal="modal-transferir"], .modo-leitura [data-modal="modal-reajuste"], .modo-leitura [data-modal="modal-reajustar"], .modo-leitura [data-modal="modal-ajustar"] { display: none !important; }
+.modo-leitura [data-modal="modal-transferir"], .modo-leitura [data-modal="modal-reajuste"], .modo-leitura [data-modal="modal-reajustar"], .modo-leitura [data-modal="modal-ajustar"],
+.modo-leitura .fin-so-edicao { display: none !important; }
+
+/* Favoritos de descricao no modal de lancamentos */
+.fin-fav-chip { display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 8px; font-size: 12px; color: #334155; }
+.fin-fav-chip button { border: 0; background: transparent; padding: 0; color: inherit; cursor: pointer; font-size: 12px; line-height: 1; }
+.fin-fav-chip .fin-fav-aplicar:hover { color: #2563eb; text-decoration: underline; }
+.fin-fav-chip .fin-fav-del { color: #64748b; margin-left: 2px; }
+.fin-fav-chip .fin-fav-del:hover { color: #dc2626; }
 
 /* ---- Acessibilidade: contraste (AA, 4,5:1) dos botoes com texto branco, foco visivel e menos movimento ---- */
 .btn-success { background-color: #15803d; border-color: #15803d; }

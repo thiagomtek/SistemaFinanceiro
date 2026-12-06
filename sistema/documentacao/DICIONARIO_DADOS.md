@@ -156,6 +156,8 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 | `tipo` | `ENUM('corrente','poupanca','carteira','investimento','outro')` | `NOT NULL` | `'corrente'` | Classificação da conta |
 | `saldo_inicial` | `DECIMAL(14,2)` | `NOT NULL` | `0` | Saldo de abertura |
 | `ativa` | `TINYINT(1)` | `NOT NULL` | `1` | `1` = ativa, `0` = arquivada/inativa |
+| `cor` | `CHAR(7)` | `NOT NULL` | `'#2563eb'` | Cor hexadecimal (`#RRGGBB`) do card/ícone da conta |
+| `icone` | `VARCHAR(40)` | `NOT NULL` | `'fa-university'` | Classe Font Awesome do ícone da conta |
 
 - **Chaves e índices:**
   - `PRIMARY KEY (id)`
@@ -536,3 +538,29 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 - **Chaves e índices:**
   - `PRIMARY KEY (mes)`
 - **Chaves estrangeiras:** nenhuma.
+
+---
+
+### 2.5 `descricoes_favoritas`
+
+- **Papel de escopo:** Escopo direto por `perfil_id`. Armazena favoritos de descrição reutilizáveis no modal de lançamentos.
+- **Engine / Charset:** `InnoDB` / `utf8mb4`
+
+| Coluna | Tipo | Nulo | Default | Comentário / Observação |
+|---|---|---|---|---|
+| `id` | `INT UNSIGNED` | `NOT NULL` | `AUTO_INCREMENT` | Chave primária |
+| `perfil_id` | `INT UNSIGNED` | `NOT NULL` | — | Perfil proprietário |
+| `tipo` | `ENUM('receita','despesa','transferencia')` | `NOT NULL` | `'despesa'` | Tipo do lançamento |
+| `descricao` | `VARCHAR(160)` | `NOT NULL` | — | Descrição favorita (única por `perfil_id` e `tipo`) |
+| `categoria_id` | `INT UNSIGNED` | `NULL` | `NULL` | Categoria sugerida (opcional) |
+| `conta_id` | `INT UNSIGNED` | `NULL` | `NULL` | Conta sugerida (opcional) |
+| `valor` | `DECIMAL(14,2)` | `NULL` | `NULL` | Valor sugerido (opcional) |
+| `criado_em` | `TIMESTAMP` | `NOT NULL` | `CURRENT_TIMESTAMP` | Data/hora de criação |
+
+- **Chaves e índices:**
+  - `PRIMARY KEY (id)`
+  - `UNIQUE KEY uq_fav_desc (perfil_id, tipo, descricao)`
+- **Chaves estrangeiras:**
+  - `fk_fav_perfil`: `(perfil_id)` → `perfis(id)` `ON DELETE CASCADE`
+  - `fk_fav_cat`: `(categoria_id)` → `categorias(id)` `ON DELETE SET NULL`
+  - `fk_fav_conta`: `(conta_id)` → `contas(id)` `ON DELETE SET NULL`
