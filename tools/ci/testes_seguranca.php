@@ -552,15 +552,21 @@ $tmpHttp = sys_get_temp_dir() . '/fin_testes_seg_' . getmypid() . '_' . mt_rand(
 mkdir($tmpHttp, 0700, true);
 $routerSeg = $tmpHttp . '/router_seg.php';
 $fmtPath = realpath(__DIR__ . '/../../sistema/servicos/FormatoService.php');
+$manifestPath = realpath(__DIR__ . '/../../sistema/manifest.php');
 $procSeg = null;
 $pipesSeg = [];
 try {
     file_put_contents($routerSeg, <<<PHP
 <?php
 declare(strict_types=1);
+\$uri = \$_SERVER['REQUEST_URI'] ?? '/';
+if (\$uri === '/sistema/manifest.php') {
+    \$_SERVER['SCRIPT_NAME'] = '/sistema/manifest.php';
+    require '{$manifestPath}';
+    exit;
+}
 session_start();
 require '{$fmtPath}';
-\$uri = \$_SERVER['REQUEST_URI'] ?? '/';
 if (\$uri === '/json') {
     json_out(['ok' => true, 'valor' => 10.0], 200);
 }
@@ -611,6 +617,14 @@ PHP
                 ok(stripos($hdrCsrf, 'Cache-Control: no-store') !== false, 'csrf_exigir() em $API_JSON envia Cache-Control: no-store');
                 ok(stripos($hdrCsrf, 'Content-Type: application/json') !== false && is_array($decCsrf) && !empty($decCsrf['erro']), 'csrf_exigir() em $API_JSON retorna JSON {"erro":"..."}');
             }
+            $ctxMan = stream_context_create(['http' => [
+                'method' => 'GET',
+                'ignore_errors' => true,
+                'header' => "Host: pwa-teste.local:9443\r\nX-Forwarded-Proto: https\r\n",
+            ]]);
+            $bodyMan = @file_get_contents('http://127.0.0.1:' . $portaSeg . '/sistema/manifest.php', false, $ctxMan);
+            $decMan = is_string($bodyMan) ? json_decode($bodyMan, true) : null;
+            ok(is_array($decMan) && ($decMan['scope'] ?? '') === 'https://pwa-teste.local:9443/sistema/', 'manifest.php deriva base dinamicamente a partir de Host e X-Forwarded-Proto');
         }
     }
 } finally {
@@ -817,6 +831,11 @@ ok(strpos($fonte('api_cenario_perfil.php'), 'isset($f[0], $f[1])') !== false, 'a
 ok(strpos($fonte('api_resgate_previa.php'), 'is_scalar(') !== false, 'api_resgate_previa.php valida escalares na query');
 ok(strpos($fonte('login.php'), 'cadastro_senha_valida(') !== false && strpos($fonte('login.php'), 'minlength="10"') !== false, 'login.php usa cadastro_senha_valida() e minlength=10 no primeiro acesso');
 ok(strpos($fonte('usuarios.php'), 'minlength="10"') !== false && strpos($fonte('usuarios.php'), 'mínimo 10 caracteres') !== false, 'usuarios.php exige minimo 10 caracteres na UI');
+
+echo "== Story 5.3 (E05-REQ-08): manifest.php dinamico e fallback offline 503 em sw.php\n";
+$manifestPhp = $fonte('manifest.php');
+ok(strpos($manifestPhp, 'servidor.tail074692.ts.net') === false && strpos($manifestPhp, 'requisicao_https()') !== false, 'manifest.php nao contem URL hardcoded Tailscale e usa requisicao_https()');
+ok(strpos($swPhp, "new Response('Offline', { status: 503") !== false && strpos($swPhp, "hit || new Response('', { status: 503 })") !== false, 'sw.php retorna Response 503 valida quando offline sem cache');
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

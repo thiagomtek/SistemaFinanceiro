@@ -359,5 +359,70 @@ $rFat32 = extrato_aplicar([[
 $valPagoEx32 = (float) q_val('SELECT valor_pago FROM faturas WHERE cartao_id = ? AND mes = ?', [$cardEx32, '2026-05']);
 ok($rFat32['feitos'] === 1 && abs($valPagoEx32 - 400.0) < 0.01, 'pagamento de fatura via extrato usa o valor real do extrato (obtido ' . $valPagoEx32 . ')');
 
+echo "== Story 5.3 (E05-REQ-07): extrato_hashes, fatura/resgate/rendimento e transacao em extrato_aplicar_posicoes\n";
+// 1) Par entre arquivos: ambos os hashes [h0, h1] sao gravados em extrato_hashes e detectados por extrato_hashes_existentes()
+$cParA = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Par A 53', 'corrente', 2000]);
+$cParB = q_insert('INSERT INTO contas (perfil_id, nome, tipo, saldo_inicial) VALUES (?,?,?,?)', [perfil_id(), 'Conta Par B 53', 'corrente', 1000]);
+$hPar0 = sha1('par_h0_53');
+$hPar1 = sha1('par_h1_53');
+$rPar = extrato_aplicar([[
+    'data' => '2026-06-01', 'descricao' => 'TED Par 53', 'valor' => 300.0,
+    'hashes' => [$hPar0, $hPar1], 'categoria_id' => null,
+    'op' => ['op' => 'transferir', 'de' => $cParA, 'para' => $cParB, 'valor' => 300.0],
+]]);
+$exPar = extrato_hashes_existentes([$hPar0, $hPar1]);
+ok($rPar['feitos'] === 1 && isset($exPar[$hPar0], $exPar[$hPar1]), 'par entre arquivos persiste ambos os hashes em extrato_hashes');
+$rPar2 = extrato_aplicar([[
+    'data' => '2026-06-01', 'descricao' => 'TED Par 53 (2o arquivo)', 'valor' => 300.0,
+    'hashes' => [$hPar1], 'categoria_id' => null,
+    'op' => ['op' => 'receita', 'conta' => $cParB, 'valor' => 300.0],
+]]);
+$qtdPar2 = (int) q_val("SELECT COUNT(*) FROM lancamentos WHERE perfil_id = ? AND descricao = 'TED Par 53 (2o arquivo)'", [perfil_id()]);
+ok($rPar2['feitos'] === 0 && count($rPar2['erros']) === 1 && $qtdPar2 === 0, 'reimportar apenas o 2o arquivo do par falha na chave unica e faz rollback');
+
+// 2) fatura grava hash_unico no lancamento e em extrato_hashes
+$exFat32 = extrato_hashes_existentes(['hash_fat_ex32']);
+$hashLancFat = q_val("SELECT hash_unico FROM lancamentos WHERE perfil_id = ? AND fatura_id IS NOT NULL AND hash_unico = 'hash_fat_ex32'", [perfil_id()]);
+ok(isset($exFat32['hash_fat_ex32']) && $hashLancFat === 'hash_fat_ex32', 'fatura via extrato grava hash_unico no lancamento e em extrato_hashes');
+
+// 3) resgatar sem conta e rendimento gravam em extrato_hashes e bloqueiam reimportacao
+$inv53 = q_insert('INSERT INTO investimentos (perfil_id, nome, tipo, instituicao, indexador, percentual_cdi, tributacao) VALUES (?,?,?,?,?,?,?)', [perfil_id(), 'CDB Story53', 'renda_fixa', 'Banco 53', 'cdi', 100, 'ir_regressivo']);
+q_insert('INSERT INTO investimento_movs (investimento_id, data, tipo, valor) VALUES (?,?,?,?)', [$inv53, '2026-05-01', 'aporte', 1000.0]);
+$hRend53 = sha1('rend_53');
+$rRend1 = extrato_aplicar([[
+    'data' => '2026-06-02', 'data_in' => '2026-06-02', 'descricao' => 'Rendimento 53', 'valor' => 25.0,
+    'hashes' => [$hRend53], 'categoria_id' => null,
+    'op' => ['op' => 'rendimento', 'inv' => $inv53, 'valor' => 25.0],
+]]);
+$rRend2 = extrato_aplicar([[
+    'data' => '2026-06-02', 'data_in' => '2026-06-02', 'descricao' => 'Rendimento 53', 'valor' => 25.0,
+    'hashes' => [$hRend53], 'categoria_id' => null,
+    'op' => ['op' => 'rendimento', 'inv' => $inv53, 'valor' => 25.0],
+]]);
+$qtdRend = (int) q_val("SELECT COUNT(*) FROM investimento_movs WHERE investimento_id = ? AND tipo = 'rendimento'", [$inv53]);
+ok($rRend1['feitos'] === 1 && $rRend2['feitos'] === 0 && $qtdRend === 1, 'rendimento grava hash em extrato_hashes e bloqueia duplicidade');
+
+$hResg53 = sha1('resg_sem_conta_53');
+$rResg1 = extrato_aplicar([[
+    'data' => '2026-06-03', 'data_in' => '2026-06-03', 'descricao' => 'Resgate sem conta 53', 'valor' => 200.0,
+    'hashes' => [$hResg53], 'categoria_id' => null,
+    'op' => ['op' => 'resgatar', 'inv' => $inv53, 'conta' => 0, 'bruto' => 200.0],
+]]);
+$rResg2 = extrato_aplicar([[
+    'data' => '2026-06-03', 'data_in' => '2026-06-03', 'descricao' => 'Resgate sem conta 53', 'valor' => 200.0,
+    'hashes' => [$hResg53], 'categoria_id' => null,
+    'op' => ['op' => 'resgatar', 'inv' => $inv53, 'conta' => 0, 'bruto' => 200.0],
+]]);
+$qtdResg = (int) q_val("SELECT COUNT(*) FROM investimento_movs WHERE investimento_id = ? AND tipo = 'resgate'", [$inv53]);
+ok($rResg1['feitos'] === 1 && $rResg2['feitos'] === 0 && $qtdResg === 1, 'resgatar sem conta grava hash em extrato_hashes e bloqueia duplicidade');
+
+// 4) Falha em rf_posicao_inicial() dentro de extrato_aplicar_posicoes() reverte criacao do investimento
+$rPosFail = extrato_aplicar_posicoes([[
+    'inv' => 'novo', 'tipo_ativo' => 'CDB', 'emissor' => 'Banco Orfao 53', 'nome' => 'CDB Falha Posicao 53',
+    'pct' => 100, 'bruto' => 0.0, 'ir' => 0.0, 'data' => '2026-06-05',
+]]);
+$qtdInvOrfao = (int) q_val("SELECT COUNT(*) FROM investimentos WHERE perfil_id = ? AND nome LIKE '%CDB Falha Posicao 53%'", [perfil_id()]);
+ok($rPosFail['feitos'] === 0 && count($rPosFail['erros']) === 1 && $qtdInvOrfao === 0, 'extrato_aplicar_posicoes reverte investimento se rf_posicao_inicial falhar (qtd=' . $qtdInvOrfao . ')');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

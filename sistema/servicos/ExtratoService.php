@@ -840,9 +840,14 @@ function extrato_montar(array $arquivos, array $destinos, array $over = [], stri
 function extrato_hashes_existentes(array $hashes): array
 {
     $out = [];
+    $pid = perfil_id();
     foreach (array_chunk(array_values(array_unique(array_filter($hashes))), 400) as $lote) {
         $marcas = implode(',', array_fill(0, count($lote), '?'));
-        foreach (q_all("SELECT hash_unico FROM lancamentos WHERE perfil_id = ? AND hash_unico IN ($marcas)", array_merge([perfil_id()], $lote)) as $r) {
+        $params = array_merge([$pid], $lote);
+        foreach (q_all("SELECT hash_unico FROM lancamentos WHERE perfil_id = ? AND hash_unico IN ($marcas)", $params) as $r) {
+            $out[$r['hash_unico']] = true;
+        }
+        foreach (q_all("SELECT hash_unico FROM extrato_hashes WHERE perfil_id = ? AND hash_unico IN ($marcas)", $params) as $r) {
             $out[$r['hash_unico']] = true;
         }
     }
@@ -992,11 +997,26 @@ function extrato_bruto_do_liquido(int $invId, float $liquido, string $data): ?fl
     return rf_bruto_do_liquido($invId, $liquido, $data);
 }
 
+function extrato_marcar_hashes(?int $lancId, array $hashes): void
+{
+    $lista = array_values(array_unique(array_filter(array_map('strval', $hashes), static function ($h) {
+        return $h !== '';
+    })));
+    if (!$lista) {
+        return;
+    }
+    $pid = perfil_id();
+    if ($lancId) {
+        q('UPDATE lancamentos SET hash_unico = ? WHERE id = ? AND perfil_id = ?', [$lista[0], $lancId, $pid]);
+    }
+    foreach ($lista as $h) {
+        q_insert('INSERT INTO extrato_hashes (perfil_id, hash_unico) VALUES (?, ?)', [$pid, $h]);
+    }
+}
+
 function extrato_marcar_hash(?int $lancId, string $hash): void
 {
-    if ($lancId && $hash !== '') {
-        q('UPDATE lancamentos SET hash_unico = ? WHERE id = ? AND perfil_id = ?', [$hash, $lancId, perfil_id()]);
-    }
+    extrato_marcar_hashes($lancId, $hash !== '' ? [$hash] : []);
 }
 
 /** Executa uma linha aprovada dentro de transacao atomica (hash_unico incluso). Devolve um texto curto do que foi feito. Lanca excecao em caso de erro. */
@@ -1008,7 +1028,7 @@ function extrato_executar(array $r): string
     }
     $hoje = date('Y-m-d');
     $obs = 'Extrato';
-    $h = $r['hashes'][0] ?? '';
+    $hashes = (array) ($r['hashes'] ?? []);
     $desc = $r['descricao'];
     // Calcula bruto do resgate ANTES da transacao para nao manter transacao aberta durante eventual chamada HTTP ao BCB (indices_garantir)
     $brutoResgate = null;
@@ -1022,24 +1042,25 @@ function extrato_executar(array $r): string
     }
     try {
         $rot = '';
+        $lancId = null;
         switch ($op['op']) {
             case 'receita':
             case 'despesa':
                 $ids = criar_lancamento_ids(['tipo' => $op['op'], 'descricao' => $desc, 'valor' => $op['valor'], 'data' => $r['data'], 'efetivado' => $r['data'] <= $hoje ? 1 : 0,
                     'conta_id' => $op['conta'], 'categoria_id' => $r['categoria_id'], 'observacao' => $obs]);
-                extrato_marcar_hash($ids[0], $h);
+                $lancId = $ids[0];
                 $rot = ucfirst($op['op']);
                 break;
             case 'transferir':
                 $ids = criar_lancamento_ids(['tipo' => 'transferencia', 'descricao' => $desc, 'valor' => $op['valor'], 'data' => $r['data'], 'efetivado' => $r['data'] <= $hoje ? 1 : 0,
                     'conta_id' => $op['de'], 'conta_destino_id' => $op['para'], 'observacao' => $obs]);
-                extrato_marcar_hash($ids[0], $h);
+                $lancId = $ids[0];
                 $rot = 'Transferência';
                 break;
             case 'aplicar':
                 $data = $op['conta'] ? $r['data'] : $r['data_in'];
                 $lid = rf_aplicar((int) $op['conta'], (int) $op['inv'], $op['valor'], $data, $data <= $hoje, $obs);
-                extrato_marcar_hash($lid ?: null, $h);
+                $lancId = $lid ?: null;
                 $rot = 'Aplicação';
                 break;
             case 'resgatar':
@@ -1049,7 +1070,7 @@ function extrato_executar(array $r): string
                     if (!empty($res['lancamento_id'])) {
                         // o extrato da conta e a referencia: o credito fica exatamente como o banco mostrou
                         q('UPDATE lancamentos SET valor = ? WHERE id = ? AND perfil_id = ?', [round((float) $op['liquido'], 2), $res['lancamento_id'], perfil_id()]);
-                        extrato_marcar_hash((int) $res['lancamento_id'], $h);
+                        $lancId = (int) $res['lancamento_id'];
                     }
                 } else {
                     rf_resgatar((int) $op['inv'], 0, $op['bruto'], $r['data'], $r['data'] <= $hoje, $obs);
@@ -1065,10 +1086,11 @@ function extrato_executar(array $r): string
                 break;
             case 'fatura':
                 $valFat = isset($op['valor']) && (float) $op['valor'] > 0 ? (float) $op['valor'] : null;
-                pagar_fatura((int) $op['cartao'], (string) $op['ym'], (int) $op['conta'], $r['data'], $valFat);
+                $lancId = pagar_fatura((int) $op['cartao'], (string) $op['ym'], (int) $op['conta'], $r['data'], $valFat);
                 $rot = 'Pagamento de fatura';
                 break;
         }
+        extrato_marcar_hashes($lancId, $hashes);
         if ($iniciou) {
             $pdo->commit();
         }
@@ -1151,9 +1173,24 @@ function extrato_aplicar_posicoes(array $itens): array
             if ($p['inv'] === 'novo') {
                 $produto = stripos($p['tipo_ativo'], 'cdb') !== false ? 'cdb' : 'rdb';
                 $nome = trim(($p['emissor'] !== '' ? $p['emissor'] . ' · ' : '') . $p['nome']);
-                $id = investimento_salvar(['nome' => $nome, 'produto' => $produto, 'instituicao' => $p['emissor'], 'indexador' => 'cdi',
-                    'percentual_cdi' => $p['pct'] > 0 ? $p['pct'] : 100, 'liquidez' => 'diaria']);
-                rf_posicao_inicial($id, (float) $p['bruto'], $p['ir']);
+                $pdo = db();
+                $iniciou = !$pdo->inTransaction();
+                if ($iniciou) {
+                    $pdo->beginTransaction();
+                }
+                try {
+                    $id = investimento_salvar(['nome' => $nome, 'produto' => $produto, 'instituicao' => $p['emissor'], 'indexador' => 'cdi',
+                        'percentual_cdi' => $p['pct'] > 0 ? $p['pct'] : 100, 'liquidez' => 'diaria']);
+                    rf_posicao_inicial($id, (float) $p['bruto'], $p['ir']);
+                    if ($iniciou) {
+                        $pdo->commit();
+                    }
+                } catch (Throwable $t) {
+                    if ($iniciou && $pdo->inTransaction()) {
+                        $pdo->rollBack();
+                    }
+                    throw $t;
+                }
             } else {
                 try {
                     rf_reajustar((int) $p['inv'], $p['bruto'], $p['data'], 'Posição do extrato de custódia', 'bruto');

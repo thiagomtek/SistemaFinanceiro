@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.22', 'build' => '20261206.3', 'data' => '06/12/2026', 'hora' => '12:59',
+                'titulo' => 'Integridade de extratos, importações, crons CLI e PWA (Story 5.3)',
+                'destaque' => 'Criada a tabela extrato_hashes para indexar todos os hashes de operações de extrato (pares entre arquivos, pagamento de fatura, resgate sem conta e rendimento); criação de investimento + posição inicial em extrato_aplicar_posicoes() agora roda em transação PDO; ImportacaoService alinha a contagem de ocorrências de hash entre análise e aplicação; crons CLI protegem $_SESSION sem notices e restauram em finally; manifest.php deriva a URL base dinamicamente e sw.php retorna Response 503 válida offline.',
+                'categorias' => array(
+                    array('nome' => 'Importações, Crons e PWA', 'icone' => 'fa-shield', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Extratos, posições e planilhas', 'descricao' => 'extrato_executar() e extrato_hashes_existentes() persistem e consultam todos os hashes em extrato_hashes e lancamentos.hash_unico (incluindo pagar_fatura()); extrato_aplicar_posicoes() envolve investimento_salvar() + rf_posicao_inicial() em transação; importar_aplicar() calcula $ocorr no início do loop antes de filtros e mutações.'),
+                        array('titulo' => 'Crons CLI e PWA', 'descricao' => 'push_notificar_pendentes() e risco_snapshot_todos() usam $_SESSION ?? [] e restauram em try...finally; manifest.php monta $base dinamicamente via requisicao_https() e Host; sw.php garante Response 503 quando offline sem cache.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.21', 'build' => '20261206.2', 'data' => '06/12/2026', 'hora' => '12:45',
                 'titulo' => 'Integridade contábil em lançamentos, cartões, renda fixa, dashboard e alocação (Story 5.2)',
                 'destaque' => 'Corrigido avanço de ocorrências em séries fixas diárias > 5000 dias com respeito ao teto por perfil em transação; bloqueada troca de tipo em ajuste=saldo e edição direta de ajuste=fatura; inativação de cartão bloqueada quando houver fatura em aberto ou saldo restante pendente; revalidação de resgate líquido editado, mesma data e IR/IOF proporcionais em Renda Fixa; Dashboard exclui reajustes de saldo e histórico importado e valida meses; Alocação classifica liquidez no vencimento em prazo e calcula reserva pelos meses reais com despesa.',

@@ -123,7 +123,7 @@ function limite_utilizado(array $cartao): float
  * proxima fatura como "Saldo restante" (sem juros calculados: o banco cobra os encargos na proxima fatura; ajuste-a se precisar).
  * Valor maior que o total e recusado.
  */
-function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $valor = null): void
+function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $valor = null): int
 {
     $pid = perfil_id();
     $cartao = q_one('SELECT * FROM cartoes WHERE id = ? AND perfil_id = ?', [$cartao_id, $pid]);
@@ -164,7 +164,7 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
             }
         }
         $fid = q_insert('INSERT INTO faturas (cartao_id, mes, valor_pago, data_pagamento, conta_id) VALUES (?,?,?,?,?)', [$cartao_id, $ym, $pago, $dataNorm, $conta_id]);
-        q_insert(
+        $lancId = q_insert(
             'INSERT INTO lancamentos (perfil_id, tipo, descricao, valor, data, efetivado, conta_id, fatura_id) VALUES (?,?,?,?,?,?,?,?)',
             [$pid, 'despesa', 'Fatura ' . $cartao['nome'] . ' ' . mes_label($ym) . ($restante > 0.004 ? ' (pagamento parcial)' : ''), $pago, $dataNorm, 1, $conta_id, $fid]
         );
@@ -177,6 +177,7 @@ function pagar_fatura(int $cartao_id, string $ym, int $conta_id, string $data, $
         if ($iniciou) {
             $pdo->commit();
         }
+        return (int) $lancId;
     } catch (PDOException $e) {
         if ($iniciou && $pdo->inTransaction()) {
             $pdo->rollBack();

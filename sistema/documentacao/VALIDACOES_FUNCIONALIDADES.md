@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.22 — Integridade de extratos, importações, crons CLI e PWA (Story 5.3) (build 20261206.3) — 06/12/2026 12:59
+
+**Status: validada.**
+
+Arquivos: `sql/schema.sql`, `sql/alteracoes/20261206_extrato_hashes.sql`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `sistema/servicos/CartaoService.php`, `sistema/servicos/ExtratoService.php`, `sistema/servicos/ImportacaoService.php`, `sistema/servicos/PushService.php`, `sistema/servicos/RiscoService.php`, `sistema/manifest.php`, `sistema/sw.php`, `tools/ci/testes_extrato.php`, `tools/ci/testes_fatura_import.php`, `tools/ci/testes_push.php`, `tools/ci/testes_risco.php`, `tools/ci/testes_seguranca.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`. Alteração de banco: tabela `extrato_hashes` (`perfil_id`, `hash_unico` único) validada em SQLite e pendente de aplicação em produção com backup prévio.
+
+Verificado:
+- `tools/ci/validar_php.sh` (0 erros de sintaxe PHP 7.4).
+- `tools/ci/testes_extrato.php`, `tools/ci/testes_fatura_import.php`, `tools/ci/testes_push.php`, `tools/ci/testes_risco.php`, `tools/ci/testes_seguranca.php` e `tools/ci/testes_dominio.php` 100% aprovados em `php:7.4-cli` com SQLite em memória (incluindo requisição HTTP real a `manifest.php`).
+
+---
+
 ## v1.18.21 — Integridade contábil em lançamentos, cartões, renda fixa, dashboard e alocação (Story 5.2) (build 20261206.2) — 06/12/2026 12:45
 
 **Status: validada.**

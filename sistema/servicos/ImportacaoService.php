@@ -351,6 +351,9 @@ function importar_aplicar(array $linhas, array $mapContas, array $mapCats, strin
 
         $ocorr = [];
         foreach ($linhas as $l) {
+            $base = importar_hash($l, 0);
+            $ocorr[$base] = ($ocorr[$base] ?? -1) + 1;
+            $hash = importar_hash($l, $ocorr[$base]);
             if ($apartirDe && $l['data'] < $apartirDe) {
                 $stats['anteriores']++;
                 continue;
@@ -420,9 +423,6 @@ function importar_aplicar(array $linhas, array $mapContas, array $mapCats, strin
                 }
             }
 
-            $base = importar_hash($l, 0);
-            $ocorr[$base] = ($ocorr[$base] ?? -1) + 1;
-            $hash = importar_hash($l, $ocorr[$base]);
             if (q_val('SELECT id FROM lancamentos WHERE perfil_id = ? AND hash_unico = ?', [$pid, $hash])) {
                 $stats['duplicados']++;
                 continue;

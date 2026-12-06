@@ -101,5 +101,16 @@ q('UPDATE investimentos SET ativo = 0 WHERE id = ?', [$cdb]);
 $e2 = risco_exposicao();
 ok(!in_array('cdi', array_column($e2['por_indexador'], 'chave'), true), 'investimento inativo sai da exposição');
 
+echo "== Story 5.3 (E05-REQ-08): risco_snapshot_todos em CLI sem \$_SESSION e restauracao em finally\n";
+q('UPDATE usuarios SET ultimo_acesso = ? WHERE id = ?', [date('Y-m-d H:i:s'), $_SESSION['usuario_id']]);
+$sessAntesRisco = $_SESSION;
+unset($_SESSION);
+$snapsCli = risco_snapshot_todos();
+ok(is_array($snapsCli) && count($snapsCli) >= 1 && empty($_SESSION), 'risco_snapshot_todos executa com $_SESSION indefinido sem vazar sessao');
+$_SESSION = ['usuario_id' => 999999, 'perfil_id' => 999999];
+risco_snapshot_todos();
+ok($_SESSION === ['usuario_id' => 999999, 'perfil_id' => 999999], 'risco_snapshot_todos restaura $_SESSION original em finally');
+$_SESSION = $sessAntesRisco;
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

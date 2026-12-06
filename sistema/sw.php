@@ -30,14 +30,18 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== location.origin || url.pathname.indexOf(new URL(BASE).pathname) !== 0) { return; }
   // paginas: sempre da rede (dados financeiros); sem rede, mostra a pagina offline
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(function () { return caches.match(BASE + 'offline.html'); }));
+    e.respondWith(fetch(req).catch(function () {
+      return caches.match(BASE + 'offline.html').then(function (r) {
+        return r || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      });
+    }));
     return;
   }
   // estaticos versionados (css, js, fontes, icones): cache primeiro com atualizacao em segundo plano
   if (/\/assets\//.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(function (c) {
       return c.match(req).then(function (hit) {
-        var rede = fetch(req).then(function (r) { if (r && r.ok) { c.put(req, r.clone()); } return r; }).catch(function () { return hit; });
+        var rede = fetch(req).then(function (r) { if (r && r.ok) { c.put(req, r.clone()); } return r; }).catch(function () { return hit || new Response('', { status: 503 }); });
         return hit || rede;
       });
     }));

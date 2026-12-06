@@ -43,7 +43,7 @@ function assinatura(string $endpoint): array
 $admin = q_insert('INSERT INTO usuarios (nome, email, senha_hash) VALUES (?,?,?)', ['Admin', 'admin@t.t', 'x']);
 $_SESSION['usuario_id'] = $admin;
 garantir_perfil();
-$outro = usuario_salvar(['nome' => 'Outra', 'email' => 'outra@t.t', 'senha' => 'senhaoutra1', 'papel' => 'leitor'], 0, $admin);
+$outro = usuario_salvar(['nome' => 'Outra', 'email' => 'outra@t.t', 'senha' => 'SenhaForte!99', 'papel' => 'leitor'], 0, $admin);
 $FCM = 'https://fcm.googleapis.com/fcm/send/abc123';
 
 echo "== desligado sem chaves\n";
@@ -183,6 +183,16 @@ $_SESSION = ['usuario_id' => $admin, 'perfil_id' => perfil_id()];
 $resResil = push_notificar_pendentes($diaResil);
 ok($resResil['usuarios'] >= 2 && $resResil['falhas'] >= 1 && $recebeuOutro, 'push_notificar_pendentes isola falha de um usuario e continua enviando para os demais');
 ok(($_SESSION['usuario_id'] ?? null) === $admin, 'push_notificar_pendentes restaura a sessao original mesmo apos falha');
+
+echo "== Story 5.3 (E05-REQ-08): push_notificar_pendentes em CLI sem \$_SESSION\n";
+$pidAntes53 = perfil_id();
+unset($_SESSION);
+$GLOBALS['FIN_PUSH_MOCK'] = function (array $subs, string $payload): array {
+    return array_map(function ($s) { return ['endpoint' => $s['endpoint'], 'ok' => true, 'expirada' => false, 'motivo' => '']; }, $subs);
+};
+$resCli = push_notificar_pendentes(date('Y-m-d', strtotime('+6 days')));
+ok($resCli['usuarios'] >= 1 && empty($_SESSION), 'push_notificar_pendentes executa com $_SESSION indefinido e nao vaza sessao');
+$_SESSION = ['usuario_id' => $admin, 'perfil_id' => $pidAntes53];
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

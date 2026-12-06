@@ -214,7 +214,7 @@ function push_notificar_pendentes(?string $hoje = null): array
     if (!push_disponivel()) {
         return $res;
     }
-    $guarda = $_SESSION;
+    $guarda = $_SESSION ?? [];
     try {
         foreach (q_all("SELECT DISTINCT u.id FROM usuarios u INNER JOIN push_assinaturas p ON p.usuario_id = u.id WHERE u.ativo = 1 AND u.aprovacao = 'aprovado' ORDER BY u.id") as $row) {
             $uid = (int) $row['id'];

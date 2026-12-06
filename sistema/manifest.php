@@ -4,7 +4,11 @@ define('FIN_SEM_SESSAO', true); // sem sessao: nao cria arquivo de sessao nem co
 require_once __DIR__ . '/bootstrap.php';
 header('Content-Type: application/manifest+json; charset=utf-8');
 header('Cache-Control: no-cache');
-$base = 'https://servidor.tail074692.ts.net:8453/sistema/';
+$esquema = requisicao_https() ? 'https' : 'http';
+$hostBruto = trim(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost'))[0]);
+$host = preg_match('/^[a-z0-9.-]+(:\d{1,5})?$/i', $hostBruto) ? $hostBruto : 'localhost';
+$dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/sistema/manifest.php'))), '/') . '/';
+$base = $esquema . '://' . $host . $dir;
 echo json_encode([
     'id' => $base . '?app=sistema-financeiro',
     'name' => 'Sistema Financeiro',
