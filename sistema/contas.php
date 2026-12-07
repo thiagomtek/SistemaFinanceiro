@@ -112,7 +112,7 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
     <h3 class="card-title"><i class="fa fa-list text-primary"></i> <?= $ina ? 'Contas inativas' : 'Contas cadastradas' ?> <small class="text-muted" style="font-weight:400">(<?= count($lista) ?>)</small></h3>
     <?php if (!$ina): ?><div class="card-tools">
       <a href="#" class="btn btn-success btn-sm" data-modal="modal-transferir" data-preencher="<?= e(json_encode(['data' => date('Y-m-d'), 'efetivado' => 1])) ?>"><i class="fa fa-exchange"></i> Transferir entre contas</a>
-      <a href="investimentos.php" class="btn btn-outline-secondary btn-sm"><i class="fa fa-bar-chart"></i> Aplicar em investimento</a>
+      <?php if (permissao_pode('investimentos', 'editar')): ?><a href="investimentos.php" class="btn btn-outline-secondary btn-sm fin-so-edicao"><i class="fa fa-bar-chart"></i> Aplicar em investimento</a><?php endif; ?>
       <a href="#" class="btn btn-primary btn-sm" data-modal="modal-conta" data-novo><i class="fa fa-plus"></i> Nova conta</a>
     </div><?php endif; ?>
   </div>

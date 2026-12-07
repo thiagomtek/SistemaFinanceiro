@@ -140,7 +140,7 @@ foreach ($cartoesAtivos as $kc) {
   <div class="card-header">
     <h3 class="card-title"><i class="fa fa-credit-card text-info"></i> Meus cartões <small class="text-muted" style="font-weight:400">(<?= count($cartoesAtivos) ?><?= $cartoesInativos ? ' ativos · ' . count($cartoesInativos) . ' inativos' : '' ?>)</small></h3>
     <div class="card-tools">
-      <a href="importar_fatura.php" class="btn btn-outline-success btn-sm"><i class="fa fa-upload"></i> Importar fatura</a>
+      <?php if (permissao_pode('importacoes', 'editar')): ?><a href="importar_fatura.php" class="btn btn-outline-success btn-sm fin-so-edicao"><i class="fa fa-upload"></i> Importar fatura</a><?php endif; ?>
       <a href="#" class="btn btn-primary btn-sm" data-modal="modal-cartao" data-novo><i class="fa fa-plus"></i> Novo cartão</a>
     </div>
   </div>

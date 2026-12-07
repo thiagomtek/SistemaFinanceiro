@@ -23,7 +23,7 @@ require __DIR__ . '/header.php';
     <div id="c-dolar"></div>
   </div>
 
-  <div class="painel"><h4><i class="fa fa-pie-chart text-primary"></i> Sugestões por classe de ativo <a href="#" class="btn btn-outline-secondary btn-sm" data-modal="modal-perfil" style="margin-left:auto"><i class="fa fa-sliders"></i> Perfil e faixas</a></h4>
+  <div class="painel"><h4><i class="fa fa-pie-chart text-primary"></i> Sugestões por classe de ativo <?php if (permissao_pode('projecao', 'editar')): ?><a href="#" class="btn btn-outline-secondary btn-sm fin-so-edicao" data-modal="modal-perfil" style="margin-left:auto"><i class="fa fa-sliders"></i> Perfil e faixas</a><?php endif; ?></h4>
     <div id="c-aloc"></div>
   </div>
 

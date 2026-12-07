@@ -232,7 +232,7 @@ require __DIR__ . '/header.php';
 <div class="card card-outline card-success">
   <div class="card-header">
     <h3 class="card-title"><i class="fa fa-list text-success"></i> Lançamentos do período <small class="text-muted" style="font-weight:400">(<?= (int) $tot['n'] ?>)</small></h3>
-    <div class="card-tools"><a href="#" class="btn btn-outline-secondary btn-sm" data-modal="modal-viz" title="Colunas, saldo do dia e agrupar lançamentos do cartão"><i class="fa fa-sliders"></i> Visualização</a> <a href="importar_extrato.php" class="btn btn-outline-success btn-sm"><i class="fa fa-upload"></i> Importar extrato</a> <a href="#" class="btn btn-primary btn-sm" data-modal="modal-lanc" data-novo><i class="fa fa-plus"></i> Novo lançamento</a></div>
+    <div class="card-tools"><a href="#" class="btn btn-outline-secondary btn-sm" data-modal="modal-viz" title="Colunas, saldo do dia e agrupar lançamentos do cartão"><i class="fa fa-sliders"></i> Visualização</a> <?php if (permissao_pode('importacoes', 'editar')): ?><a href="importar_extrato.php" class="btn btn-outline-success btn-sm fin-so-edicao"><i class="fa fa-upload"></i> Importar extrato</a> <?php endif; ?><a href="#" class="btn btn-primary btn-sm" data-modal="modal-lanc" data-novo><i class="fa fa-plus"></i> Novo lançamento</a></div>
   </div>
   <div class="card-body p-0">
 <?php if (!$linhas): ?>

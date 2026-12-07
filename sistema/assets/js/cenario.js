@@ -140,9 +140,10 @@
   });
 
   function renderDia(dia) {
+    var podeAtualizar = !!$('c-atualizar');
     if (!dia) {
       $('c-dia-info').textContent = '';
-      $('c-dia').innerHTML = '<p class="text-muted" style="font-size:13px;margin:0">Ainda não há leitura de notícias. Clique em <strong>Atualizar agora</strong> ou aguarde a rotina diária.</p>';
+      $('c-dia').innerHTML = '<p class="text-muted" style="font-size:13px;margin:0">Ainda não há leitura de notícias.' + (podeAtualizar ? ' Clique em <strong>Atualizar agora</strong> ou aguarde a rotina diária.' : ' Aguarde a rotina diária.') + '</p>';
       return;
     }
     $('c-dia-info').textContent = '· ' + dataBR(dia.data) + (dia.origem === 'ia' ? ' · resumo por IA (Gemini)' : ' · sem resumo por IA');
@@ -177,7 +178,8 @@
   function renderPercebida(p) {
     var h = '';
     var g = p.itens.geral;
-    h += '<p style="font-size:13.5px;margin:0 0 8px">' + (g ? 'IPCA geral em 12 meses até ' + dataBR(g.data).slice(3) + ': <strong>' + pc(g.valor) + '</strong>. Veja o que sobe mais (ou menos) que o índice:' : 'Sem dados do IPCA do IBGE ainda: clique em Atualizar agora.') + '</p>';
+    var podeAtualizar = !!$('c-atualizar');
+    h += '<p style="font-size:13.5px;margin:0 0 8px">' + (g ? 'IPCA geral em 12 meses até ' + dataBR(g.data).slice(3) + ': <strong>' + pc(g.valor) + '</strong>. Veja o que sobe mais (ou menos) que o índice:' : (podeAtualizar ? 'Sem dados do IPCA do IBGE ainda: clique em Atualizar agora.' : 'Sem dados do IPCA do IBGE ainda.')) + '</p>';
     if (p.itens.itens.length) {
       h += '<div class="table-responsive"><table class="table table-striped table-hover m-0"><thead><tr><th>Item do IPCA</th><th class="num">12 meses</th><th class="num">Diferença para o IPCA geral</th></tr></thead><tbody>' +
         p.itens.itens.map(function (x) {

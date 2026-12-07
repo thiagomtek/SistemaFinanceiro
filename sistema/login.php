@@ -77,7 +77,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="form-group"><label for="nome">Nome</label><input class="form-control" id="nome" name="nome" required autofocus></div>
     <?php endif; ?>
     <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
-    <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="10" maxlength="72"' : '' ?>></div>
+    <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="10" maxlength="72"' : '' ?>><?php if ($primeiroAcesso): ?><small class="text-muted">Entre 10 e 72 caracteres, sem o seu nome ou e-mail e nada previsível.</small><?php endif; ?></div>
     <div class="form-group">
       <label for="manter" style="font-weight:normal;cursor:pointer"><input id="manter" name="manter" type="checkbox" value="1" checked> Manter conectado</label>
       <small class="text-muted" style="display:block">A sessão não expira e dura para sempre neste aparelho, até você clicar em Sair. Não use em computador compartilhado.</small>
@@ -87,5 +87,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <p style="text-align:center;margin:14px 0 0;font-size:13px">Ainda não tem conta? <a href="cadastro.php"><strong>Criar conta</strong></a></p>
     <?php endif; ?>
   </form>
+<script>
+(function () {
+  var form = document.querySelector('form.login-box');
+  var btn = form ? form.querySelector('button[type="submit"]') : null;
+  if (!form || !btn) { return; }
+  var orig = btn.innerHTML;
+  form.addEventListener('submit', function (e) {
+    if (btn.disabled) { e.preventDefault(); return; }
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Aguarde…';
+  });
+  window.addEventListener('pageshow', function () {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  });
+})();
+</script>
 </body>
 </html>

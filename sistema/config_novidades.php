@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.28', 'build' => '20261206.9', 'data' => '06/12/2026', 'hora' => '21:11',
+                'titulo' => 'Fluxo de Categorias, permissões em modo leitura e microcopy de Cenário',
+                'destaque' => 'Categorias agora pré-seleciona o tipo ao criar, filtra categorias principais por tipo e preserva a hierarquia pai › filha; CTAs e telas de importação respeitam o modo leitura; Cenário omite instruções exclusivas de administrador; Login, Cadastro e Projeção ganharam melhorias de usabilidade.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Fluxos', 'icone' => 'fa-tags', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Categorização hierárquica e modal inteligente', 'descricao' => 'Em Categorias, "+ Nova categoria" pré-seleciona Receita ou Despesa conforme o card, filtra as opções de categoria principal pelo tipo e remove a ordenação plana que quebrava a hierarquia pai › filha.'),
+                        array('titulo' => 'Permissões e modo leitura consistentes', 'descricao' => 'Botões de Importar extrato, Importar fatura, Aplicar em investimento e Perfil e faixas ficam ocultos sem permissão de edição; Importar extrato e Importar fatura exibem aviso de modo leitura e desabilitam controles.'),
+                        array('titulo' => 'Cenário, Login, Cadastro e Projeção', 'descricao' => 'Cenário omite a instrução "Atualizar agora" para não-administradores; Login exibe regras de senha no primeiro acesso; Login e Cadastro travam duplo envio com spinner; Projeção organiza notas longas em blocos expansíveis.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.27', 'build' => '20261206.8', 'data' => '06/12/2026', 'hora' => '21:05',
                 'titulo' => 'Responsividade mobile e ajuste de sufixos na Projeção',
                 'destaque' => 'Corrigida a sobreposição de sufixos multi-palavra (% do CDI e % a.a.) em Projeção, adicionados wrappers .table-responsive e classes fluidas em telas e modais para viewports até 640px, e reposicionamento dinâmico da legenda dos gráficos de rosca no Dashboard.',
