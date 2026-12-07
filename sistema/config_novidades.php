@@ -11,6 +11,16 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.31', 'build' => '20261206.12', 'data' => '06/12/2026', 'hora' => '21:48',
+                'titulo' => 'Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox',
+                'destaque' => 'Controles .erp-switch e .erp-checkbox com input:disabled agora exibem opacidade reduzida e cursor not-allowed em importações e modo leitura.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Estado :disabled em .erp-switch e .erp-checkbox', 'descricao' => 'Adicionado feedback visual em financeiro.css para switches e checkboxes desabilitados (usados em Importar extrato e Importar fatura para usuários leitores ou linhas sem destino).'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.30', 'build' => '20261206.11', 'data' => '06/12/2026', 'hora' => '21:30',
                 'titulo' => 'Padronização de tokens (38px, KPIs, .erp-switch, .erp-badge, modais e paginação)',
                 'destaque' => 'Controles de filtro e selects de paginação alinhados em 38px com .form-control; paginação inicial de Lançamentos em 10 itens com aviso acima de 5.000 registros; KPIs com .kpi-icone e grade .kpi-grid-5 equilibrada; checkboxes, badges e botões de ação migrados para .erp-checkbox, .erp-switch, .erp-badge e .erp-btn-acao; modais padronizados com #0f172a, .form-grid e proteção de backdrop sobre ERP.confirm.',

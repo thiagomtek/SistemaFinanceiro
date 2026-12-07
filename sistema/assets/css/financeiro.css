@@ -189,6 +189,15 @@ body.login-page { background: #0f172a; display: flex; align-items: center; justi
 .us-col-perm { width: 200px; }
 .pf-input-pct { width: 90px; display: inline-block; }
 
+/* Estado desabilitado para controles customizados do ERP */
+.erp-switch:has(input:disabled),
+.erp-checkbox:has(input:disabled) { cursor: not-allowed !important; }
+.erp-switch input:disabled + .erp-switch-slider,
+.erp-switch input:disabled ~ .erp-switch-label,
+.erp-checkbox input:disabled + .erp-checkbox-box,
+.erp-checkbox input:disabled ~ .erp-checkbox-label { opacity: .55; cursor: not-allowed !important; }
+.erp-checkbox input:disabled:not(:checked) + .erp-checkbox-box { background-color: #e2e8f0 !important; border-color: #cbd5e1 !important; }
+
 /* ---- Responsivo (celular e tablet) ---- */
 @media (max-width: 991px) {
   .grid-2 { grid-template-columns: 1fr !important; }

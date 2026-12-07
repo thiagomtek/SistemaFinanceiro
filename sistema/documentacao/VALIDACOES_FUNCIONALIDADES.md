@@ -9,6 +9,19 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.31 — Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox (build 20261206.12) — 06/12/2026 21:48
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/financeiro.css`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (15 bloco(s) em 11 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+
+---
+
 ## v1.18.30 — Padronização de tokens (38px, KPIs, .erp-switch, .erp-badge, modais e paginação) (Story 6.4) (build 20261206.11) — 06/12/2026 21:30
 
 **Status: validada.**
