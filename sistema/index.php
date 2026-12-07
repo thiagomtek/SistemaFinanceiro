@@ -90,19 +90,19 @@ require __DIR__ . '/header.php';
   <div class="painel"><h4><i class="fa fa-line-chart text-success"></i> Patrimônio projetado — contas + investimentos <a href="projecao.php" style="margin-left:auto;font-weight:400;font-size:12px">detalhes ›</a></h4><div class="chart-box"><canvas id="ch-proj"></canvas></div></div>
   <div class="painel"><h4><i class="fa fa-calendar"></i> Próximos vencimentos</h4>
     <?php if (!$proximos): ?><div class="vazio"><i class="fa fa-check-circle"></i>Nada pendente.</div><?php else: ?>
-    <table class="table table-striped table-hover m-0"><tbody>
+    <div class="table-responsive"><table class="table table-striped table-hover m-0"><tbody>
     <?php foreach ($proximos as $p): $atrasado = $p['data'] < $hoje; ?>
       <tr><td class="nowrap"><?= e(data_br($p['data'])) ?> <?= $atrasado ? '<span class="erp-badge erp-badge-danger">atrasado</span>' : '' ?></td>
         <td><?= $p['fatura'] ? '<i class="fa fa-credit-card text-info"></i> ' : '' ?><?= e($p['descricao']) ?></td>
         <td class="num <?= classe_valor($p['tipo']) ?>"><?= $p['tipo'] === 'receita' ? '+' : '−' ?> <?= brl($p['valor']) ?></td></tr>
-    <?php endforeach; ?></tbody></table><?php endif; ?>
+    <?php endforeach; ?></tbody></table></div><?php endif; ?>
   </div>
 </div>
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-pie-chart text-success"></i> Receitas por categoria — <?= e(mes_label($mes)) ?></h4>
     <?php if ($porCatRec): ?><div class="chart-box"><canvas id="ch-rec-cat"></canvas></div><?php else: ?><div class="vazio"><i class="fa fa-pie-chart"></i>Sem receitas neste mês.</div><?php endif; ?></div>
   <div class="painel"><h4><i class="fa fa-tachometer text-primary"></i> Meu desempenho — <?= e(mes_label($mes)) ?></h4>
-    <table class="table table-striped table-hover m-0">
+    <div class="table-responsive"><table class="table table-striped table-hover m-0">
       <tbody>
         <tr>
           <td>Taxa de poupança</td>
@@ -121,7 +121,7 @@ require __DIR__ . '/header.php';
           <td class="num"><?php if ($desempenho['tem_base_desp']): ?><span class="erp-badge <?= $desempenho['var_desp_pct'] <= 0 ? 'erp-badge-success' : 'erp-badge-danger' ?>"><?= ($desempenho['var_desp_pct'] > 0 ? '+' : '') . e(number_format($desempenho['var_desp_pct'], 1, ',', '.')) ?>%</span><?php else: ?><span class="text-muted">Sem base no mês anterior</span><?php endif; ?></td>
         </tr>
       </tbody>
-    </table>
+    </table></div>
   </div>
 </div>
 <?php if ($contas): ?>

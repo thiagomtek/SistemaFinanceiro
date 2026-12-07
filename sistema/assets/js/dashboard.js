@@ -53,4 +53,21 @@
     ] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + moeda(c); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
   });
+
+  var posLegendaAtual = window.innerWidth < 640 ? 'bottom' : 'right';
+  var timerResize = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(timerResize);
+    timerResize = setTimeout(function () {
+      var novaPos = window.innerWidth < 640 ? 'bottom' : 'right';
+      if (novaPos === posLegendaAtual) { return; }
+      posLegendaAtual = novaPos;
+      ['ch-cat', 'ch-rec-cat'].forEach(function (id) {
+        var chart = window._dashCharts && window._dashCharts[id];
+        if (!chart || !chart.options || !chart.options.plugins || !chart.options.plugins.legend) { return; }
+        chart.options.plugins.legend.position = novaPos;
+        chart.update();
+      });
+    }, 150);
+  });
 })();

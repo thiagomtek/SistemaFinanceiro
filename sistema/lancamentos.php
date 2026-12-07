@@ -220,7 +220,7 @@ require __DIR__ . '/header.php';
   <div class="campo"><label>Cartão</label><select class="form-control" name="cartao" onchange="this.form.submit()"><?= opcoes($cartoes, 'id', 'nome', $cartaoF, true, 'Todos') ?></select></div>
   <div class="campo"><label>Categoria</label><select class="form-control" name="categoria" onchange="this.form.submit()"><?= opcoes(array_filter($cats, function ($c) { return !$c['pai_id']; }), 'id', 'nome', $catF, true, 'Todas') ?></select></div>
   <div class="campo"><label>Situação</label><select class="form-control" name="sit" onchange="this.form.submit()"><option value="">Todas</option><option value="efetivado" <?= $sit === 'efetivado' ? 'selected' : '' ?>>Efetivadas</option><option value="pendente" <?= $sit === 'pendente' ? 'selected' : '' ?>>Pendentes</option></select></div>
-  <div class="campo" style="flex:1;min-width:180px"><label>Buscar</label><input class="form-control" name="q" value="<?= e($busca) ?>" placeholder="Descrição, tag ou observação"></div>
+  <div class="campo campo-busca"><label>Buscar</label><input class="form-control" name="q" value="<?= e($busca) ?>" placeholder="Descrição, tag ou observação"></div>
   <?php if ($fatura): ?><input type="hidden" name="fatura" value="<?= e($fatura) ?>"><?php endif; ?>
   <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" style="height:36px"><i class="fa fa-search"></i> Filtrar</button></div>
 </form>

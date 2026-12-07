@@ -98,8 +98,8 @@
     $('pf-padrao').checked = p.faixas_editadas.length === 0;
     $('pf-erro').textContent = '';
     $('pf-tab').querySelector('tbody').innerHTML = aloc.classes.map(function (c) {
-      return '<tr><td>' + escapeHtml(c.rotulo) + '</td><td class="num"><input class="form-control" style="width:90px;display:inline-block" type="number" min="0" max="100" step="1" data-k="' + c.chave + '" data-t="min" value="' + c.faixa[0] + '"></td>' +
-        '<td class="num"><input class="form-control" style="width:90px;display:inline-block" type="number" min="0" max="100" step="1" data-k="' + c.chave + '" data-t="max" value="' + c.faixa[1] + '"></td></tr>';
+      return '<tr><td>' + escapeHtml(c.rotulo) + '</td><td class="num"><input class="form-control pf-input-pct" type="number" min="0" max="100" step="1" data-k="' + c.chave + '" data-t="min" value="' + c.faixa[0] + '"></td>' +
+        '<td class="num"><input class="form-control pf-input-pct" type="number" min="0" max="100" step="1" data-k="' + c.chave + '" data-t="max" value="' + c.faixa[1] + '"></td></tr>';
     }).join('');
     aplicarPadrao();
   }

@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.27', 'build' => '20261206.8', 'data' => '06/12/2026', 'hora' => '21:05',
+                'titulo' => 'Responsividade mobile e ajuste de sufixos na Projeção',
+                'destaque' => 'Corrigida a sobreposição de sufixos multi-palavra (% do CDI e % a.a.) em Projeção, adicionados wrappers .table-responsive e classes fluidas em telas e modais para viewports até 640px, e reposicionamento dinâmico da legenda dos gráficos de rosca no Dashboard.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Mobile', 'icone' => 'fa-mobile', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Sufixos sem sobreposição em Projeção', 'descricao' => 'Adicionadas classes .fin-field-suffix-lg e .fin-field-suffix-md em financeiro.css para reservar espaço adequado aos sufixos % do CDI e % a.a. sem afetar os demais campos de %.'),
+                        array('titulo' => 'Tabelas e formulários fluidos em <= 640px', 'descricao' => 'Tabelas do Dashboard e da matriz de permissões em Usuários envolvidas em .table-responsive, larguras inline substituídas por classes CSS (.campo-busca, .us-col-perm, .pf-input-pct), quebra de linha em cabeçalhos de painel, espaçamento entre botões de notificação em Perfil e padding lateral na tela de login/cadastro.'),
+                        array('titulo' => 'Legenda responsiva nos gráficos do Dashboard', 'descricao' => 'Gráficos de rosca de despesas e receitas por categoria agora reposicionam a legenda entre bottom e right ao cruzar 640px.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.26', 'build' => '20261206.7', 'data' => '06/12/2026', 'hora' => '17:05',
                 'titulo' => 'Contas personalizadas, favoritos de descrição e painel de desempenho (P3)',
                 'destaque' => 'Entregues as 5 funcionalidades P3: cor e ícone customizáveis nas contas, atalho "Adicionar despesa" por conta, favoritos de descrição no modal de lançamentos, rosca de receitas por categoria e painel "Meu desempenho" no dashboard.',

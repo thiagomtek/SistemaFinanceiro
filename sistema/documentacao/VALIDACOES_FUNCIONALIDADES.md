@@ -9,6 +9,21 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.27 — Responsividade mobile e sobreposição de .fin-field-suffix (Story 6.1) (build 20261206.8) — 06/12/2026 21:05
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/financeiro.css`, `sistema/projecao.php`, `sistema/index.php`, `sistema/usuarios.php`, `sistema/lancamentos.php`, `sistema/assets/js/cenario.js`, `sistema/perfil.php`, `sistema/assets/js/dashboard.js`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (13 bloco(s) em 9 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+- `bash tools/ci/validar_repositorio.sh` — `Repositorio OK (803 arquivo(s) rastreado(s) verificado(s)).` (código de saída `0`).
+- Observação: renderização visual em viewport `375x812` e redimensionamento interativo no navegador não foram executados neste ambiente CLI sem browser headless; verificação estrutural confirmada por inspeção de CSS/HTML/JS e linters.
+
+---
+
 ## v1.18.26 — Entrega das 5 funcionalidades P3 (contas, favoritos e desempenho) (build 20261206.7) — 06/12/2026 17:05
 
 **Status: validada.**

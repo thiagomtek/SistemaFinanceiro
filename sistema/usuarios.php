@@ -180,14 +180,14 @@ $recusados = cadastro_lista('recusado');
       </div>
       <div id="us-matriz" class="hidden" style="margin-top:8px">
         <label style="font-weight:700">Permissões por tela</label>
-        <table class="table table-striped m-0">
+        <div class="table-responsive"><table class="table table-striped m-0">
           <tbody>
           <?php foreach (MODULOS as $m => $rot): if ($m === 'usuarios') { continue; } ?>
-            <tr><td><?= e($rot) ?></td><td style="width:200px"><select class="form-control" name="permissoes[<?= e($m) ?>]" style="height:32px;padding:2px 8px">
+            <tr><td><?= e($rot) ?></td><td class="us-col-perm"><select class="form-control" name="permissoes[<?= e($m) ?>]" style="height:32px;padding:2px 8px">
               <?php foreach (NIVEIS as $k => $nr): ?><option value="<?= e($k) ?>"><?= e($nr) ?></option><?php endforeach; ?></select></td></tr>
           <?php endforeach; ?>
           </tbody>
-        </table>
+        </table></div>
       </div>
       <p class="text-muted" style="font-size:12px;margin:10px 0 0" id="us-papel-desc"></p>
     </div>
