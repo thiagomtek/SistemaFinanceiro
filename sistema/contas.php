@@ -112,14 +112,14 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
     <h3 class="card-title"><i class="fa fa-list text-primary"></i> <?= $ina ? 'Contas inativas' : 'Contas cadastradas' ?> <small class="text-muted" style="font-weight:400">(<?= count($lista) ?>)</small></h3>
     <?php if (!$ina): ?><div class="card-tools">
       <a href="#" class="btn btn-success btn-sm" data-modal="modal-transferir" data-preencher="<?= e(json_encode(['data' => date('Y-m-d'), 'efetivado' => 1])) ?>"><i class="fa fa-exchange"></i> Transferir entre contas</a>
-      <a href="investimentos.php" class="btn btn-outline-secondary btn-sm"><i class="fa fa-bar-chart"></i> Aplicar em investimento</a>
+      <?php if (permissao_pode('investimentos', 'editar')): ?><a href="investimentos.php" class="btn btn-outline-secondary btn-sm fin-so-edicao"><i class="fa fa-bar-chart"></i> Aplicar em investimento</a><?php endif; ?>
       <a href="#" class="btn btn-primary btn-sm" data-modal="modal-conta" data-novo><i class="fa fa-plus"></i> Nova conta</a>
     </div><?php endif; ?>
   </div>
   <div class="card-body p-0">
 
 <?php if (!$lista): ?>
-  <div class="vazio"><i class="fa fa-university"></i>Nenhuma conta cadastrada. Crie a primeira para começar a lançar receitas e despesas.</div>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-university"></i></div><div class="erp-empty-state-title">Nenhuma conta cadastrada</div><div class="erp-empty-state-desc">Crie a primeira para começar a lançar receitas e despesas.</div></div>
 <?php else: ?>
 <div class="grid-cards" style="padding:16px">
   <?php foreach ($lista as $c): $s = $saldos[$c['id']] ?? 0; $pv = $previstos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
@@ -127,13 +127,13 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
     <div class="card-header">
       <h3 class="card-title"><i class="fa <?= e($est['icone']) ?>" style="color:<?= e($est['cor']) ?>"></i> <?= e($c['nome']) ?> <small class="text-muted" style="font-weight:400;margin-left:6px"><?= e(TIPOS_CONTA[$c['tipo']] ?? $c['tipo']) ?></small></h3>
       <div class="card-tools">
-        <a href="lancamentos.php?conta=<?= (int) $c['id'] ?>" class="cli-btn-acao btn-acao-ver" title="Ver lançamentos"><i class="fa fa-list"></i></a>
+        <a href="lancamentos.php?conta=<?= (int) $c['id'] ?>" class="erp-btn-acao btn-acao-ver" title="Ver lançamentos"><i class="fa fa-list"></i></a>
         <a href="#" class="erp-btn-acao btn-acao-sucesso" title="Reajustar saldo" data-modal="modal-reajuste" data-preencher="<?= e(json_encode(['id' => $c['id'], 'atual_txt' => number_format($s, 2, ',', '.'), 'data' => date('Y-m-d'), 'conta_nome' => $c['nome']])) ?>"><i class="fa fa-sliders"></i></a>
-        <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar" data-modal="modal-conta" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'saldo_inicial' => $c['saldo_inicial'], 'cor' => $est['cor'], 'icone' => $est['icone']])) ?>"><i class="fa fa-pencil"></i></a>
+        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-conta" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'saldo_inicial' => $c['saldo_inicial'], 'cor' => $est['cor'], 'icone' => $est['icone']])) ?>"><i class="fa fa-pencil"></i></a>
         <form method="post" style="display:inline" data-confirmar="<?= $c['ativa'] ? 'Inativar a conta &quot;' . e($c['nome']) . '&quot;? Ela deixa de aparecer nas listas e nos saldos, mas o histórico é mantido.' : 'Reativar a conta &quot;' . e($c['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-          <button class="cli-btn-acao btn-acao-reativar" title="<?= $c['ativa'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $c['ativa'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
+          <button class="erp-btn-acao btn-acao-reativar" title="<?= $c['ativa'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $c['ativa'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
         <form method="post" style="display:inline" data-confirmar="Excluir a conta &quot;<?= e($c['nome']) ?>&quot;?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-          <button class="cli-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
+          <button class="erp-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
       </div>
     </div>
     <div class="card-body">

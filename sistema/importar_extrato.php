@@ -250,14 +250,18 @@ if (($_GET['etapa'] ?? '') === 'revisar' && !$sessao) {
 
 $PAGINA = ['Importar extrato', 'fa-file-text-o', 'lancamentos.php', 'Extratos de conta corrente ou investimento lidos por IA: você aprova cada item antes de gravar', 'info'];
 require __DIR__ . '/header.php';
+$podeImportar = permissao_pode('importacoes', 'editar');
+if (!$podeImportar): ?>
+<div class="alert alert-warning"><i class="fa fa-lock"></i> Você está em <strong>modo leitura</strong> e não tem permissão para importar extratos.</div>
+<?php endif;
 
-$formEnvio = function (string $titulo, string $botao) {
+$formEnvio = function (string $titulo, string $botao) use ($podeImportar) {
     ?>
     <form method="post" enctype="multipart/form-data" class="form-envio">
       <?= csrf_field() ?><input type="hidden" name="acao" value="enviar">
-      <div class="form-group"><label><?= e($titulo) ?></label><input class="form-control" type="file" name="arquivos[]" accept=".pdf,.ofx,.csv,.txt,.xlsx" multiple required></div>
-      <div class="form-group"><label>Senha do PDF (se houver)</label><input class="form-control" type="password" name="senha" autocomplete="off" placeholder="Usada só para abrir o arquivo; não é gravada. Vale para todos os PDFs desta seleção"></div>
-      <button class="btn btn-success btn-ler"><i class="fa fa-search"></i> <?= e($botao) ?></button>
+      <div class="form-group"><label><?= e($titulo) ?></label><input class="form-control" type="file" name="arquivos[]" accept=".pdf,.ofx,.csv,.txt,.xlsx" multiple required <?= $podeImportar ? '' : 'disabled' ?>></div>
+      <div class="form-group"><label>Senha do PDF (se houver)</label><input class="form-control" type="password" name="senha" autocomplete="off" placeholder="Usada só para abrir o arquivo; não é gravada. Vale para todos os PDFs desta seleção" <?= $podeImportar ? '' : 'disabled' ?>></div>
+      <button class="btn btn-success btn-ler" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-search"></i> <?= e($botao) ?></button>
       <span class="text-muted hidden lendo"><i class="fa fa-spinner fa-spin"></i> Lendo… cada PDF pode levar até 2 minutos.</span>
     </form>
     <?php
@@ -311,14 +315,14 @@ if (!$sessao):
     $nMov = array_sum(array_map(function ($a) { return count($a['itens']); }, $arquivos));
     $nPares = count(array_filter($linhas, function ($l) { return $l['par_loc'] !== ''; }));
     $nPre = count(array_filter($linhas, 'extrato_pre_marcada'));
-    $badges = ['novo' => ['success', 'Novo'], 'provavel' => ['warning', 'Possível duplicado'], 'existe' => ['secondary', 'Já existe']];
+    $badges = ['novo' => ['success', 'Novo'], 'provavel' => ['warning', 'Possível duplicado'], 'existe' => ['neutral', 'Já existe']];
 ?>
 <div class="kpi-grid">
-  <div class="kpi azul"><div class="kpi-label">Extratos lidos</div><div class="kpi-valor"><?= count($arquivos) ?> arquivo(s)</div>
+  <div class="kpi azul"><i class="fa fa-files-o kpi-icone"></i><div class="kpi-label">Extratos lidos</div><div class="kpi-valor"><?= count($arquivos) ?> arquivo(s)</div>
     <div class="kpi-detalhe"><?= (int) $nMov ?> movimentações · <?= count($linhas) ?> linhas na revisão<?= $nPares ? ' · ' . $nPares . ' transferência(s) pareada(s)' : '' ?></div></div>
-  <div class="kpi verde"><div class="kpi-label">Entradas / Saídas nos arquivos</div><div class="kpi-valor" style="font-size:17px"><span class="text-success"><?= brl($totEnt) ?></span> / <span class="text-danger"><?= brl($totSai) ?></span></div>
+  <div class="kpi verde"><i class="fa fa-exchange kpi-icone"></i><div class="kpi-label">Entradas / Saídas nos arquivos</div><div class="kpi-valor"><span class="text-success"><?= brl($totEnt) ?></span> / <span class="text-danger"><?= brl($totSai) ?></span></div>
     <div class="kpi-detalhe">Somando todos os extratos (transferências entre eles aparecem nos dois)</div></div>
-  <div class="kpi roxo"><div class="kpi-label">Situação das <?= count($linhas) ?> linhas</div><div class="kpi-valor" style="font-size:16px"><?= $cont['novo'] ?> novas · <?= $cont['provavel'] ?> duplicadas? · <?= $cont['existe'] ?> já existem</div><div class="kpi-detalhe">Comparadas com o banco</div></div>
+  <div class="kpi roxo"><i class="fa fa-check-square-o kpi-icone"></i><div class="kpi-label">Situação das <?= count($linhas) ?> linhas</div><div class="kpi-valor"><?= $cont['novo'] ?> novas · <?= $cont['provavel'] ?> duplicadas? · <?= $cont['existe'] ?> já existem</div><div class="kpi-detalhe">Comparadas com o banco</div></div>
 </div>
 
 <div class="painel">
@@ -337,9 +341,9 @@ if (!$sessao):
           <td class="num"><?= count($a['itens']) ?></td>
           <td class="num text-success"><?= brl($m['entradas']) ?></td>
           <td class="num text-danger"><?= brl($m['saidas']) ?></td>
-          <td><?php if ($a['itens']): ?><select class="form-control js-recalc" name="dest[<?= (int) $f ?>]" style="height:32px;padding:2px 8px;font-size:13px"><?= extrato_opcoes_locais($destinos[$f] ?? '', 'Escolha a conta ou investimento…') ?></select>
+          <td><?php if ($a['itens']): ?><select class="form-control js-recalc" name="dest[<?= (int) $f ?>]" <?= $podeImportar ? '' : 'disabled' ?>><?= extrato_opcoes_locais($destinos[$f] ?? '', 'Escolha a conta ou investimento…') ?></select>
             <?php else: ?><input type="hidden" name="dest[<?= (int) $f ?>]" value=""><span class="text-muted">Posição de investimentos (veja abaixo)</span><?php endif; ?></td>
-          <td class="nowrap"><button type="submit" name="acao" value="remover" class="cli-btn-acao" title="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>"><i class="fa fa-trash"></i></button></td>
+          <td class="nowrap"><button type="submit" name="acao" value="remover" class="erp-btn-acao btn-acao-excluir" title="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-trash"></i></button></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
@@ -348,7 +352,7 @@ if (!$sessao):
   <input type="hidden" name="arquivo" value="">
   <div class="d-flex flex-wrap gap-2 align-center" style="margin-top:10px;font-size:13px">
     <label style="margin:0">Ignorar movimentações anteriores a</label>
-    <input class="form-control js-recalc" type="date" name="corte" value="<?= e($corte) ?>" style="width:auto;height:32px;padding:2px 10px">
+    <input class="form-control js-recalc" type="date" name="corte" value="<?= e($corte) ?>" style="width:auto" <?= $podeImportar ? '' : 'disabled' ?>>
     <span class="text-muted"><?= $corte !== '' ? $nDescartadas . ' movimentação(ões) descartada(s) pela data de corte.' : 'Em branco: importa tudo que está nos extratos.' ?></span>
   </div>
   <button type="submit" name="acao" value="recalcular" id="btn-recalc" class="hidden" formnovalidate></button>
@@ -364,16 +368,16 @@ if (!$sessao):
     <tbody>
     <?php foreach ($posicoes as $p): $e = $posSel[$p['k']] ?? null; $invSel = $e ? $e['inv'] : ($p['sugestao'] ? (string) $p['sugestao'] : 'novo'); $marcado = $e ? $e['sel'] : true; ?>
       <tr>
-        <td><input type="checkbox" name="pos_sel[]" value="<?= e($p['k']) ?>" <?= $marcado ? 'checked' : '' ?>></td>
+        <td><label class="erp-checkbox"><input type="checkbox" name="pos_sel[]" value="<?= e($p['k']) ?>" <?= $marcado ? 'checked' : '' ?> <?= $podeImportar ? '' : 'disabled' ?>><span class="erp-checkbox-box"></span></label></td>
         <td><strong><?= e($p['nome']) ?></strong><br><small class="text-muted"><?= e(trim($p['emissor'] . ' ' . $p['tipo_ativo'])) ?> · <?= e(data_br($p['data'])) ?></small></td>
         <td class="num"><?= brl($p['bruto']) ?></td>
         <td class="num"><?= $p['ir'] !== null ? brl($p['ir']) : '—' ?></td>
         <td class="num"><?= $p['liquido'] !== null ? brl($p['liquido']) : '—' ?></td>
-        <td><select class="form-control" name="pos_inv[<?= e($p['k']) ?>]" style="height:32px;padding:2px 8px;font-size:12px">
+        <td><select class="form-control" name="pos_inv[<?= e($p['k']) ?>]" <?= $podeImportar ? '' : 'disabled' ?>>
           <option value="novo" <?= $invSel === 'novo' ? 'selected' : '' ?>>Criar novo investimento</option>
           <?php foreach ($listaInv as $iv): ?><option value="<?= (int) $iv['id'] ?>" <?= (string) $iv['id'] === $invSel ? 'selected' : '' ?>>Reajustar: <?= e($iv['nome']) ?></option><?php endforeach; ?>
         </select></td>
-        <td><div class="fin-field-suffix"><input class="form-control" name="pos_pct[<?= e($p['k']) ?>]" inputmode="decimal" value="<?= e($e ? $e['pct'] : '100') ?>" style="height:32px;padding:2px 8px"><span class="fin-suffix">%</span></div></td>
+        <td><div class="fin-field-suffix"><input class="form-control" name="pos_pct[<?= e($p['k']) ?>]" inputmode="decimal" value="<?= e($e ? $e['pct'] : '100') ?>" <?= $podeImportar ? '' : 'disabled' ?>><span class="fin-suffix">%</span></div></td>
       </tr>
     <?php endforeach; ?>
     </tbody></table></div>
@@ -390,35 +394,35 @@ if (!$sessao):
   </div>
   <div class="table-responsive">
   <table class="table table-striped table-hover m-0" id="t-itens">
-    <thead><tr><th style="width:34px"><input type="checkbox" id="sel-todos" title="Marcar/limpar todos"></th><th>Data</th><th>Descrição</th><th style="min-width:170px">O que é</th><th style="min-width:160px">Conta / investimento / fatura</th><th style="min-width:130px">Categoria</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+    <thead><tr><th style="width:34px"><label class="erp-checkbox" title="Marcar/limpar todos"><input type="checkbox" id="sel-todos" <?= $podeImportar ? '' : 'disabled' ?>><span class="erp-checkbox-box"></span></label></th><th>Data</th><th>Descrição</th><th style="min-width:170px">O que é</th><th style="min-width:160px">Conta / investimento / fatura</th><th style="min-width:130px">Categoria</th><th class="num">Valor</th><th>Situação</th></tr></thead>
     <tbody>
     <?php foreach ($linhas as $l):
         $k = $l['k'];
         $erro = $l['op']['erro'] ?? null;
         $pre = isset($vistos[$k]) ? isset($selSalva[$k]) : extrato_pre_marcada($l);
-        $habil = $l['loc'] !== '';
+        $habil = $podeImportar && $l['loc'] !== '';
         [$bc, $br] = $badges[$l['status']];
         $cats = $l['acao'] === 'receita' ? $catsRec : $catsDesp;
         $pareado = $l['par_loc'] !== '';
     ?>
       <tr class="<?= $l['status'] === 'existe' ? 'pendente' : '' ?>">
-        <td><input type="checkbox" class="chk-item" name="sel[]" value="<?= e($k) ?>" data-status="<?= e($l['status']) ?>" data-pre="<?= extrato_pre_marcada($l) ? '1' : '0' ?>" data-valor="<?= e($l['sentido'] === 'in' ? $l['valor'] : -$l['valor']) ?>" <?= $pre && $habil ? 'checked' : '' ?> <?= $habil ? '' : 'disabled' ?>></td>
+        <td><label class="erp-checkbox"><input type="checkbox" class="chk-item" name="sel[]" value="<?= e($k) ?>" data-status="<?= e($l['status']) ?>" data-pre="<?= extrato_pre_marcada($l) ? '1' : '0' ?>" data-valor="<?= e($l['sentido'] === 'in' ? $l['valor'] : -$l['valor']) ?>" <?= $pre && $habil ? 'checked' : '' ?> <?= $habil ? '' : 'disabled' ?>><span class="erp-checkbox-box"></span></label></td>
         <td class="nowrap"><?= e(data_br($l['data'])) ?></td>
         <td><?= e($l['descricao']) ?>
           <?php if ($pareado): ?><br><small class="text-info"><i class="fa fa-exchange"></i> <?= e($l['loc_nome']) ?> <i class="fa fa-long-arrow-right"></i> <?= e($l['par_nome']) ?> (pareado entre extratos<?= abs($l['valor_in'] - $l['valor_out']) >= 0.005 ? ': saiu ' . brl($l['valor_out']) . ', entrou ' . brl($l['valor_in']) . ' após imposto' : '' ?>)</small>
           <?php else: ?><br><small class="text-muted"><?= e($l['loc_nome']) ?><?= $l['contraparte_txt'] !== '' ? ' · ' . e($l['contraparte_txt']) : '' ?></small><?php endif; ?></td>
-        <td><select class="form-control js-recalc" name="ac[<?= e($k) ?>]" style="height:32px;padding:2px 8px;font-size:12px">
+        <td><select class="form-control js-recalc" name="ac[<?= e($k) ?>]" <?= $podeImportar ? '' : 'disabled' ?>>
           <?php foreach (EXTRATO_ACOES as $v => $rot): ?><option value="<?= e($v) ?>" <?= $v === $l['acao'] ? 'selected' : '' ?>><?= e($rot) ?></option><?php endforeach; ?>
         </select></td>
         <td><?php if (in_array($l['acao'], ['mover', 'fatura'], true)): ?>
-          <select class="form-control js-recalc" name="cp[<?= e($k) ?>]" style="height:32px;padding:2px 8px;font-size:12px"><?= extrato_opcoes_locais($l['cp'], $l['acao'] === 'fatura' ? 'Escolha a fatura…' : ($l['sentido'] === 'out' ? 'Para onde foi…' : 'De onde veio…'), $l['acao'] === 'fatura') ?></select>
+          <select class="form-control js-recalc" name="cp[<?= e($k) ?>]" <?= $podeImportar ? '' : 'disabled' ?>><?= extrato_opcoes_locais($l['cp'], $l['acao'] === 'fatura' ? 'Escolha a fatura…' : ($l['sentido'] === 'out' ? 'Para onde foi…' : 'De onde veio…'), $l['acao'] === 'fatura') ?></select>
         <?php else: ?><input type="hidden" name="cp[<?= e($k) ?>]" value=""><span class="text-muted">—</span><?php endif; ?></td>
         <td><?php if (in_array($l['acao'], ['receita', 'despesa'], true)): ?>
-          <select class="form-control" name="cat[<?= e($k) ?>]" style="height:32px;padding:2px 8px;font-size:12px"><option value="">— sem categoria —</option>
+          <select class="form-control" name="cat[<?= e($k) ?>]" <?= $podeImportar ? '' : 'disabled' ?>><option value="">— sem categoria —</option>
             <?php foreach ($cats as $c): ?><option value="<?= (int) $c['id'] ?>" <?= (int) $l['categoria_id'] === (int) $c['id'] ? 'selected' : '' ?>><?= e(($c['pai_nome'] ? $c['pai_nome'] . ' › ' : '') . $c['nome']) ?></option><?php endforeach; ?>
           </select><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
         <td class="num nowrap <?= $pareado ? 'text-info' : ($l['sentido'] === 'in' ? 'text-success' : 'text-danger') ?>"><strong><?= $pareado ? '⇄' : ($l['sentido'] === 'in' ? '+' : '−') ?> <?= brl($l['valor']) ?></strong></td>
-        <td><span class="badge badge-<?= $bc ?>"><?= e($br) ?></span><?= $l['parecido'] !== '' ? '<br><small class="text-muted">' . e($l['parecido']) . '</small>' : '' ?>
+        <td><span class="erp-badge erp-badge-<?= $bc ?>"><?= e($br) ?></span><?= $l['parecido'] !== '' ? '<br><small class="text-muted">' . e($l['parecido']) . '</small>' : '' ?>
           <?= $erro && $habil && $l['acao'] !== 'ignorar' ? '<br><small class="text-danger"><i class="fa fa-exclamation-circle"></i> ' . e($erro) . '</small>' : '' ?></td>
       </tr>
     <?php endforeach; ?>
@@ -427,12 +431,14 @@ if (!$sessao):
   </div>
   <p class="text-muted" style="font-size:12px;margin-top:8px">Resgate: o valor do extrato da conta é o líquido; o sistema calcula o bruto, o IR e o IOF e credita na conta exatamente o valor do extrato. Rendimentos de investimento indexado ao CDI já são calculados pelo sistema, por isso aparecem como "Ignorar".</p>
 
+<?php elseif (!$semDestino): ?>
+  <div class="erp-empty-state" style="margin-top:14px"><div class="erp-empty-state-icon"><i class="fa fa-inbox"></i></div><div class="erp-empty-state-title">Nenhuma movimentação encontrada</div><div class="erp-empty-state-desc">Não há movimentações para revisar neste extrato com a data de corte atual.</div></div>
 <?php endif; ?>
 
   <div class="d-flex gap-2 flex-wrap" style="margin-top:12px">
-    <button class="btn btn-success" name="acao" value="confirmar" type="submit" <?= $semDestino ? 'disabled' : '' ?>><i class="fa fa-check"></i> Importar selecionados <span id="n-sel"></span></button>
-    <button class="btn btn-outline-success" name="modo" value="todos_novos" type="submit" <?= !$semDestino && $nPre ? '' : 'disabled' ?> data-confirmar-click="Importar todas as <?= (int) $nPre ?> linhas novas e válidas?"><i class="fa fa-check-double"></i> Importar todas as novas (<?= (int) $nPre ?>)</button>
-    <button class="btn btn-secondary" type="submit" name="acao" value="cancelar" formnovalidate>Cancelar</button>
+    <button class="btn btn-success" name="acao" value="confirmar" type="submit" <?= ($podeImportar && !$semDestino) ? '' : 'disabled' ?>><i class="fa fa-check"></i> Importar selecionados <span id="n-sel"></span></button>
+    <button class="btn btn-outline-success" name="modo" value="todos_novos" type="submit" <?= ($podeImportar && !$semDestino && $nPre) ? '' : 'disabled' ?> data-confirmar-click="Importar todas as <?= (int) $nPre ?> linhas novas e válidas?"><i class="fa fa-check-double"></i> Importar todas as novas (<?= (int) $nPre ?>)</button>
+    <button class="btn btn-secondary" type="submit" name="acao" value="cancelar" formnovalidate <?= $podeImportar ? '' : 'disabled' ?>>Cancelar</button>
   </div>
   </form>
 </div>
@@ -491,8 +497,12 @@ if (!$sessao):
 <script>
 document.querySelectorAll('.form-envio').forEach(function (f) {
   f.addEventListener('submit', function () {
-    f.querySelector('.btn-ler').disabled = true;
-    f.querySelector('.lendo').classList.remove('hidden');
+    var btn = f.querySelector('.btn-ler');
+    if (btn) {
+      if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btn, true, 'Lendo...'); } else { btn.disabled = true; }
+    }
+    var lendo = f.querySelector('.lendo');
+    if (lendo) { lendo.classList.remove('hidden'); }
   });
 });
 </script>

@@ -2,14 +2,16 @@
 tracker_id: ""
 type: initiative
 title: "Organização, Qualidade e Validação Contínua do Sistema Financeiro"
-okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5]
+okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6]
 sources:
   - _bmad-output/agent-readiness-sistema-financeiro/agent-readiness-sistema-financeiro.md
+  - _bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md
   - sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md
   - sistema/documentacao/PADROES_INTERFACE.md
   - README.md
 companions:
   - _bmad-output/agent-readiness-sistema-financeiro/agent-readiness-sistema-financeiro.md
+  - _bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md
 risk: medium
 status: done
 ---
@@ -33,6 +35,7 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 | OKR-3 | Modularidade e cobertura de testes | `ExtratoService.php` com 1.143 linhas; 14 suítes SQLite | `ExtratoService.php` modularizado com fachada e `testes_extrato.php` verde | + revisão de lacunas nas 14 suítes `testes_*.php` | Todos os serviços no escopo <500 linhas com validação registrada | Linhas por serviço e `tools/ci/testes_*.php` | `epic-modularizacao-e-validacao` |
 | OKR-4 | Alinhamento de UI e entrega P3 | 4 pendências de UI + 5 itens P3 | Tooltips, ordenação, paginação e switches aplicados | + 3 itens P3 entregues e validados | 100% da UI alinhada e os 5 itens P3 entregues e validados | `PADROES_INTERFACE.md` e `VALIDACOES_FUNCIONALIDADES.md` | `epic-ui-e-pendencias-p3` |
 | OKR-5 | Resolução dos bugs da revisão de código | 62 achados (14 `high`, 45 `medium`, 3 `low`) | 14 bugs `high` corrigidos com testes | + correções `medium` de serviços/telas/CLI entregues | Todos os 62 achados resolvidos com suítes HTTP/JS/PHP verdes | `revisao-bugs-sistema-financeiro.md` e `tools/ci/testes_*.php` | `epic-correcao-bugs-revisao` |
+| OKR-6 | Remediação dos achados da auditoria de UX | Veredicto `Friction` em 4 fatias (mobile/sufixos, categorias/leitura/microcopy, estados vazios/loading/erro, tokens/KPIs/badges) | Fatias 1 e 2 (`High`) entregues sem overflow mobile ou vazamento em `.modo-leitura` | + Fatia 3 (`.erp-empty-state`, `ERP.btnLoading`, tratamento de erro) entregue | Todas as 4 fatias entregues com lint PHP/JS verde e registro em `VALIDACOES_FUNCIONALIDADES.md` | `ux-audit-sistema-financeiro.md` e `tools/ci/validar_*.sh` | `epic-remediacao-ux` |
 
 ## Capabilities
 
@@ -43,6 +46,7 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 | CAP-3 | Modularização de Serviços e Validação dos Módulos | `epic-modularizacao-e-validacao` | OKR-3 |
 | CAP-4 | Alinhamento de UI ao Padrão e Pendências P3 | `epic-ui-e-pendencias-p3` | OKR-4 |
 | CAP-5 | Correção de Bugs e Endurecimento Pós-Revisão | `epic-correcao-bugs-revisao` | OKR-5 |
+| CAP-6 | Remediação de UX, Responsividade Mobile e Consistência Visual | `epic-remediacao-ux` | OKR-6 |
 
 ## Invariants
 
@@ -57,6 +61,7 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 - CI executando `validar_php.sh`, `validar_repositorio.sh`, `validar_js_embutido.sh`, `testes_seguranca.php` e validação de schema/migrações em MariaDB 10.5 (`OKR-1`).
 - `DICIONARIO_DADOS.md` publicado, `README.md` alinhado e documentação pesada reorganizada (`OKR-2`).
 - `ExtratoService.php` modularizado (`OKR-3`) e alinhamento de UI + pendências P3 concluídos com registro em `VALIDACOES_FUNCIONALIDADES.md` (`OKR-4`).
+- Correção dos 62 achados da revisão de código (`OKR-5`) e remediação das 4 fatias da auditoria de UX (`OKR-6`) concluídas e validadas.
 
 ## Boundaries
 
@@ -74,7 +79,9 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 - [research — _bmad-output/initiative-organizacao-e-qualidade/research-sql-docker-e-testes-ci/research-sql-docker-e-testes-ci.md]
 - [review — _bmad-output/initiative-organizacao-e-qualidade/revisao-bugs-sistema-financeiro.md]
 - [decisions — _bmad-output/initiative-organizacao-e-qualidade/duvidas-revisao-codigo.md]
+- [ux-audit — _bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md]
 
 ## Notes
 
 - Decision (2026-12-05): Usuário aprovou manter arquitetura de publicação atual e focar em melhorias e validação de todos os módulos, iniciando pela organização em BMad (`agent-readiness` finalizado e revisado via `bmad-review`).
+- Decision (2026-12-06): Auditoria de UX (`ux-audit-sistema-financeiro.md`) adotada na iniciativa com novo épico `epic-remediacao-ux` (`CAP-6` / `OKR-6`) convertendo as 4 fatias de remediação em histórias refinadas para `bmad-build`.

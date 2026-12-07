@@ -11,6 +11,63 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.31', 'build' => '20261206.12', 'data' => '06/12/2026', 'hora' => '21:48',
+                'titulo' => 'Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox',
+                'destaque' => 'Controles .erp-switch e .erp-checkbox com input:disabled agora exibem opacidade reduzida e cursor not-allowed em importações e modo leitura.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Estado :disabled em .erp-switch e .erp-checkbox', 'descricao' => 'Adicionado feedback visual em financeiro.css para switches e checkboxes desabilitados (usados em Importar extrato e Importar fatura para usuários leitores ou linhas sem destino).'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.30', 'build' => '20261206.11', 'data' => '06/12/2026', 'hora' => '21:30',
+                'titulo' => 'Padronização de tokens (38px, KPIs, .erp-switch, .erp-badge, modais e paginação)',
+                'destaque' => 'Controles de filtro e selects de paginação alinhados em 38px com .form-control; paginação inicial de Lançamentos em 10 itens com aviso acima de 5.000 registros; KPIs com .kpi-icone e grade .kpi-grid-5 equilibrada; checkboxes, badges e botões de ação migrados para .erp-checkbox, .erp-switch, .erp-badge e .erp-btn-acao; modais padronizados com #0f172a, .form-grid e proteção de backdrop sobre ERP.confirm.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Filtros em 38px, KPIs e paginação padronizados', 'descricao' => 'Removidas alturas inline de 32px/36px; adicionada grade .kpi-grid-5 responsiva em Cenário e Fatura; .kpi-icone incluído em Dashboard (saldo por conta) e importações; Lançamentos inicia com 10 itens/página e alerta ao exceder 5.000 em "Todos".'),
+                        array('titulo' => 'Controles .erp-switch, .erp-checkbox, .erp-badge e .erp-btn-acao', 'descricao' => 'Checkboxes, toggles, badges e botões de ação unificados para os componentes canônicos do ERP em Lançamentos, Projeção, Cenário, Cartões, Categorias, Contas, Investimentos, Usuários, Importações e Login.'),
+                        array('titulo' => 'Modais, tabelas e proteção de backdrop', 'descricao' => '#modal-excluir agora usa cabeçalho escuro #0f172a; formulários usam .form-grid; Cartões remove card vazio e #modal-faturas clonado; Usuários ganha table-hover; clique no backdrop não fecha o modal subjacente quando ERP.confirm está aberto.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.29', 'build' => '20261206.10', 'data' => '06/12/2026', 'hora' => '21:19',
+                'titulo' => 'Estados vazios canônicos, loading com ERP.btnLoading e tratamento de erro',
+                'destaque' => 'Todas as telas e painéis agora usam o componente canônico .erp-empty-state no lugar de .vazio e textos soltos; gráficos zerados do Dashboard exibem estado vazio; ações assíncronas adotam ERP.btnLoading e falhas em api_projecao_risco.php e api_favoritos.php oferecem recuperação ou toast de erro.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Feedback', 'icone' => 'fa-spinner', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Estados vazios e carregamento padronizados (.erp-empty-state)', 'descricao' => 'Contas, Fatura, Dashboard, Projeção, Cenário, Investimentos, Usuários e revisões de Importação passaram a exibir .erp-empty-state; gráficos ch-rd e ch-proj sem dados substituem o .chart-box por estado vazio.'),
+                        array('titulo' => 'Botões com ERP.btnLoading e recuperação de falhas', 'descricao' => 'Projeção, Cenário e importações de extrato/fatura usam ERP.btnLoading; falha em api_projecao_risco.php exibe botão Tentar novamente e falha em api_favoritos.php dispara ERP.toast.error.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.28', 'build' => '20261206.9', 'data' => '06/12/2026', 'hora' => '21:11',
+                'titulo' => 'Fluxo de Categorias, permissões em modo leitura e microcopy de Cenário',
+                'destaque' => 'Categorias agora pré-seleciona o tipo ao criar, filtra categorias principais por tipo e preserva a hierarquia pai › filha; CTAs e telas de importação respeitam o modo leitura; Cenário omite instruções exclusivas de administrador; Login, Cadastro e Projeção ganharam melhorias de usabilidade.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Fluxos', 'icone' => 'fa-tags', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Categorização hierárquica e modal inteligente', 'descricao' => 'Em Categorias, "+ Nova categoria" pré-seleciona Receita ou Despesa conforme o card, filtra as opções de categoria principal pelo tipo e remove a ordenação plana que quebrava a hierarquia pai › filha.'),
+                        array('titulo' => 'Permissões e modo leitura consistentes', 'descricao' => 'Botões de Importar extrato, Importar fatura, Aplicar em investimento e Perfil e faixas ficam ocultos sem permissão de edição; Importar extrato e Importar fatura exibem aviso de modo leitura e desabilitam controles.'),
+                        array('titulo' => 'Cenário, Login, Cadastro e Projeção', 'descricao' => 'Cenário omite a instrução "Atualizar agora" para não-administradores; Login exibe regras de senha no primeiro acesso; Login e Cadastro travam duplo envio com spinner; Projeção organiza notas longas em blocos expansíveis.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.27', 'build' => '20261206.8', 'data' => '06/12/2026', 'hora' => '21:05',
+                'titulo' => 'Responsividade mobile e ajuste de sufixos na Projeção',
+                'destaque' => 'Corrigida a sobreposição de sufixos multi-palavra (% do CDI e % a.a.) em Projeção, adicionados wrappers .table-responsive e classes fluidas em telas e modais para viewports até 640px, e reposicionamento dinâmico da legenda dos gráficos de rosca no Dashboard.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Mobile', 'icone' => 'fa-mobile', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Sufixos sem sobreposição em Projeção', 'descricao' => 'Adicionadas classes .fin-field-suffix-lg e .fin-field-suffix-md em financeiro.css para reservar espaço adequado aos sufixos % do CDI e % a.a. sem afetar os demais campos de %.'),
+                        array('titulo' => 'Tabelas e formulários fluidos em <= 640px', 'descricao' => 'Tabelas do Dashboard e da matriz de permissões em Usuários envolvidas em .table-responsive, larguras inline substituídas por classes CSS (.campo-busca, .us-col-perm, .pf-input-pct), quebra de linha em cabeçalhos de painel, espaçamento entre botões de notificação em Perfil e padding lateral na tela de login/cadastro.'),
+                        array('titulo' => 'Legenda responsiva nos gráficos do Dashboard', 'descricao' => 'Gráficos de rosca de despesas e receitas por categoria agora reposicionam a legenda entre bottom e right ao cruzar 640px.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.26', 'build' => '20261206.7', 'data' => '06/12/2026', 'hora' => '17:05',
                 'titulo' => 'Contas personalizadas, favoritos de descrição e painel de desempenho (P3)',
                 'destaque' => 'Entregues as 5 funcionalidades P3: cor e ícone customizáveis nas contas, atalho "Adicionar despesa" por conta, favoritos de descrição no modal de lançamentos, rosca de receitas por categoria e painel "Meu desempenho" no dashboard.',

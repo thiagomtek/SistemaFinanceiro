@@ -105,27 +105,27 @@ require __DIR__ . '/header.php';
   <div class="campo"><label>&nbsp;</label>
     <span class="d-flex gap-2 flex-wrap">
       <?php if (!$pagamento): ?>
-        <a href="#" class="btn btn-primary btn-sm" style="height:36px;display:inline-flex;align-items:center" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $cartao['id'], 'mes' => $mes, 'valor_atual' => number_format($total, 2, ',', '.'), 'cartao_nome' => $cartao['nome'], 'vencimento_txt' => data_br($venc)])) ?>"><i class="fa fa-sliders"></i>&nbsp;Ajustar fatura</a>
+        <a href="#" class="btn btn-primary btn-sm" style="display:inline-flex;align-items:center" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $cartao['id'], 'mes' => $mes, 'valor_atual' => number_format($total, 2, ',', '.'), 'cartao_nome' => $cartao['nome'], 'vencimento_txt' => data_br($venc)])) ?>"><i class="fa fa-sliders"></i>&nbsp;Ajustar fatura</a>
       <?php endif; ?>
       <?php if ($pagamento): ?>
-        <form method="post" data-confirmar="Reabrir esta fatura e estornar o pagamento?" style="margin:0"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $cartao['id'] ?>"><input type="hidden" name="mes" value="<?= e($mes) ?>"><button class="btn btn-outline-warning btn-sm" style="height:36px"><i class="fa fa-undo"></i> Reabrir</button></form>
+        <form method="post" data-confirmar="Reabrir esta fatura e estornar o pagamento?" style="margin:0"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $cartao['id'] ?>"><input type="hidden" name="mes" value="<?= e($mes) ?>"><button class="btn btn-outline-warning btn-sm"><i class="fa fa-undo"></i> Reabrir</button></form>
       <?php elseif ($total > 0.004): ?>
-        <a href="#" class="btn btn-success btn-sm" style="height:36px;display:inline-flex;align-items:center" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $cartao['id'], 'mes' => $mes, 'conta_id' => $cartao['conta_pagamento_id'], 'data' => $venc < date('Y-m-d') ? date('Y-m-d') : $venc, 'valor' => number_format($total, 2, ',', '.'), 'total_txt' => brl($total)])) ?>"><i class="fa fa-check"></i>&nbsp;Pagar fatura</a>
+        <a href="#" class="btn btn-success btn-sm" style="display:inline-flex;align-items:center" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $cartao['id'], 'mes' => $mes, 'conta_id' => $cartao['conta_pagamento_id'], 'data' => $venc < date('Y-m-d') ? date('Y-m-d') : $venc, 'valor' => number_format($total, 2, ',', '.'), 'total_txt' => brl($total)])) ?>"><i class="fa fa-check"></i>&nbsp;Pagar fatura</a>
       <?php endif; ?>
-      <a href="lancamentos.php?cartao=<?= (int) $cartao['id'] ?>&amp;fatura=<?= e($mes) ?>" class="btn btn-outline-info btn-sm" style="height:36px;display:inline-flex;align-items:center"><i class="fa <?= $pagamento ? 'fa-list' : 'fa-pencil' ?>"></i>&nbsp;<?= $pagamento ? 'Ver itens' : 'Editar itens' ?></a>
+      <a href="lancamentos.php?cartao=<?= (int) $cartao['id'] ?>&amp;fatura=<?= e($mes) ?>" class="btn btn-outline-info btn-sm" style="display:inline-flex;align-items:center"><i class="fa <?= $pagamento ? 'fa-list' : 'fa-pencil' ?>"></i>&nbsp;<?= $pagamento ? 'Ver itens' : 'Editar itens' ?></a>
     </span></div>
 </div>
 
-<div class="kpi-grid">
+<div class="kpi-grid kpi-grid-5">
   <div class="kpi roxo"><i class="fa fa-money kpi-icone"></i><div class="kpi-label">Valor da fatura</div><div class="kpi-valor"><?= brl($total) ?></div><div class="kpi-detalhe"><?= count($itens) ?> item(ns)</div></div>
-  <div class="kpi <?= $status === 'paga' ? 'verde' : ($status === 'vencida' ? 'vermelho' : ($status === 'fechada' ? 'laranja' : 'azul')) ?>"><i class="fa fa-file-text-o kpi-icone"></i><div class="kpi-label">Status</div><div class="kpi-valor" style="font-size:18px">Fatura <?= e(mb_strtolower($status === 'paga' ? 'paga' : ($status === 'vencida' ? 'vencida' : ($status === 'fechada' ? 'fechada' : 'aberta')))) ?></div><div class="kpi-detalhe"><?= $pagamento ? 'Paga em ' . e(data_br($pagamento['data_pagamento'])) . ($parcial ? ' · pagou ' . brl($pagamento['valor_pago']) . ' de ' . brl($total) . '; o restante foi para a fatura seguinte' : '') : 'Em aberto' ?></div></div>
-  <div class="kpi"><i class="fa fa-calendar-o kpi-icone"></i><div class="kpi-label">Dia de fechamento</div><div class="kpi-valor" style="font-size:18px"><?= e(data_br($fech)) ?></div></div>
-  <div class="kpi"><i class="fa fa-calendar-check-o kpi-icone"></i><div class="kpi-label">Data de vencimento</div><div class="kpi-valor" style="font-size:18px"><?= e(data_br($venc)) ?></div></div>
-  <div class="kpi azul"><i class="fa fa-credit-card kpi-icone"></i><div class="kpi-label">Limite utilizado</div><div class="kpi-valor" style="font-size:18px"><?= brl($usado) ?></div><div class="kpi-detalhe">de <?= brl($cartao['limite']) ?> · disponível <?= brl(max(0, $cartao['limite'] - $usado)) ?></div></div>
+  <div class="kpi <?= $status === 'paga' ? 'verde' : ($status === 'vencida' ? 'vermelho' : ($status === 'fechada' ? 'laranja' : 'azul')) ?>"><i class="fa fa-file-text-o kpi-icone"></i><div class="kpi-label">Status</div><div class="kpi-valor">Fatura <?= e(mb_strtolower($status === 'paga' ? 'paga' : ($status === 'vencida' ? 'vencida' : ($status === 'fechada' ? 'fechada' : 'aberta')))) ?></div><div class="kpi-detalhe"><?= $pagamento ? 'Paga em ' . e(data_br($pagamento['data_pagamento'])) . ($parcial ? ' · pagou ' . brl($pagamento['valor_pago']) . ' de ' . brl($total) . '; o restante foi para a fatura seguinte' : '') : 'Em aberto' ?></div></div>
+  <div class="kpi"><i class="fa fa-calendar-o kpi-icone"></i><div class="kpi-label">Dia de fechamento</div><div class="kpi-valor"><?= e(data_br($fech)) ?></div></div>
+  <div class="kpi"><i class="fa fa-calendar-check-o kpi-icone"></i><div class="kpi-label">Data de vencimento</div><div class="kpi-valor"><?= e(data_br($venc)) ?></div></div>
+  <div class="kpi azul"><i class="fa fa-credit-card kpi-icone"></i><div class="kpi-label">Limite utilizado</div><div class="kpi-valor"><?= brl($usado) ?></div><div class="kpi-detalhe">de <?= brl($cartao['limite']) ?> · disponível <?= brl(max(0, $cartao['limite'] - $usado)) ?></div></div>
 </div>
 
 <?php if (!$itens): ?>
-  <div class="vazio"><i class="fa fa-inbox"></i>Esta fatura não tem itens. Use <strong>Ajustar fatura</strong> para informar o valor total ou lance as compras do cartão.</div>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-inbox"></i></div><div class="erp-empty-state-title">Esta fatura não tem itens</div><div class="erp-empty-state-desc">Use <strong>Ajustar fatura</strong> para informar o valor total ou lance as compras do cartão.</div></div>
 <?php else: ?>
 <div class="table-responsive">
 <table class="table table-striped table-hover m-0">

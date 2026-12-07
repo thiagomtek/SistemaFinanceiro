@@ -140,7 +140,11 @@
       favLista = Array.isArray(d.itens) ? d.itens : [];
       favCarregado = true;
       renderizarFavoritos();
-    }).catch(function () {});
+    }).catch(function () {
+      if (window.ERP && ERP.toast && ERP.toast.error) {
+        ERP.toast.error('Não foi possível carregar os favoritos.');
+      }
+    });
   }
 
   if (favBox) {

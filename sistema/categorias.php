@@ -86,7 +86,7 @@ require __DIR__ . '/header.php';
 <?php foreach (['despesa' => ['Categorias de despesa', 'danger'], 'receita' => ['Categorias de receita', 'success']] as $tipo => [$rotulo, $cls]): ?>
   <div class="card card-outline card-<?= $cls ?>">
     <div class="card-header"><h3 class="card-title"><i class="fa fa-<?= $tipo === 'receita' ? 'arrow-circle-up' : 'arrow-circle-down' ?> text-<?= $cls ?>"></i> <?= $rotulo ?></h3>
-      <a href="#" class="btn btn-primary btn-sm" data-modal="modal-cat" data-novo><i class="fa fa-plus"></i> Nova categoria</a></div>
+      <div class="card-tools"><a href="#" class="btn btn-primary btn-sm" data-modal="modal-cat" data-novo data-tipo-padrao="<?= e($tipo) ?>"><i class="fa fa-plus"></i> Nova categoria</a></div></div>
     <div class="card-body p-0">
     <?php $listaTipo = array_values(array_filter($todas, function ($c) use ($tipo) { return $c['tipo'] === $tipo; })); ?>
     <?php if (!$listaTipo): ?>
@@ -94,7 +94,7 @@ require __DIR__ . '/header.php';
     <?php else: ?>
     <div class="table-responsive">
     <table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="10">
-      <thead><tr><th data-sort="texto">Categoria <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
+      <thead><tr><th>Categoria</th><th class="text-center">Ações</th></tr></thead>
       <tbody>
       <?php foreach ($listaTipo as $c): ?>
         <tr>
@@ -104,9 +104,9 @@ require __DIR__ . '/header.php';
             <small class="text-muted"> · <?= (int) ($usos[$c['id']] ?? 0) ?> lanç.</small>
           </td>
           <td class="acoes"><?php if ($c['sistema']): ?><span class="erp-badge erp-badge-neutral" title="Categoria de sistema, usada nos reajustes"><i class="fa fa-lock"></i> Sistema</span><?php else: ?>
-            <a href="#" class="cli-btn-acao btn-acao-editar" data-modal="modal-cat" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'cor' => $c['cor'], 'pai_id' => $c['pai_id']])) ?>"><i class="fa fa-pencil"></i></a>
+            <a href="#" class="erp-btn-acao btn-acao-editar" data-modal="modal-cat" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'cor' => $c['cor'], 'pai_id' => $c['pai_id']])) ?>"><i class="fa fa-pencil"></i></a>
             <form method="post" style="display:inline" data-confirmar="Excluir a categoria &quot;<?= e($c['nome']) ?>&quot;?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-              <button class="cli-btn-acao btn-acao-excluir"><i class="fa fa-trash"></i></button></form>
+              <button class="erp-btn-acao btn-acao-excluir"><i class="fa fa-trash"></i></button></form>
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
@@ -124,15 +124,62 @@ require __DIR__ . '/header.php';
     <?= csrf_field() ?><input type="hidden" name="acao" value="salvar"><input type="hidden" name="id">
     <div class="modal-header"><h4 class="modal-title"><i class="fa fa-tags"></i> Categoria</h4><button type="button" class="close" data-fechar>&times;</button></div>
     <div class="modal-body">
-      <div class="form-group"><label>Nome</label><input class="form-control" name="nome" maxlength="80" required></div>
-      <div class="form-group"><label>Tipo</label><select class="form-control" name="tipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
-      <div class="form-group"><label>Subcategoria de (opcional)</label>
-        <select class="form-control" name="pai_id"><option value="">— categoria principal —</option>
-          <?php foreach ($principais as $p): ?><option value="<?= (int) $p['id'] ?>"><?= e($p['nome']) ?> (<?= $p['tipo'] === 'receita' ? 'receita' : 'despesa' ?>)</option><?php endforeach; ?>
-        </select></div>
-      <div class="form-group"><label>Cor</label><input type="color" name="cor" value="#64748b" style="height:38px;width:80px;padding:2px;"></div>
+      <div class="form-grid">
+        <div class="form-group span-2"><label>Nome</label><input class="form-control" name="nome" maxlength="80" required></div>
+        <div class="form-group"><label>Tipo</label><select class="form-control" name="tipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></div>
+        <div class="form-group"><label>Subcategoria de (opcional)</label>
+          <select class="form-control" name="pai_id"><option value="">— categoria principal —</option>
+            <?php foreach ($principais as $p): ?><option value="<?= (int) $p['id'] ?>" data-tipo="<?= e($p['tipo']) ?>"><?= e($p['nome']) ?> (<?= $p['tipo'] === 'receita' ? 'receita' : 'despesa' ?>)</option><?php endforeach; ?>
+          </select></div>
+        <div class="form-group"><label>Cor</label><input class="form-control" type="color" name="cor" value="#64748b" style="width:80px;padding:2px;"></div>
+      </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" data-fechar>Cancelar</button><button class="btn btn-primary"><i class="fa fa-check"></i> Salvar</button></div>
   </form>
 </div>
+<script>
+(function () {
+  var modal = document.getElementById('modal-cat');
+  if (!modal) { return; }
+  var selTipo = modal.querySelector('select[name="tipo"]');
+  var selPai = modal.querySelector('select[name="pai_id"]');
+  if (!selTipo || !selPai) { return; }
+
+  function filtrarPais() {
+    var tipo = selTipo.value;
+    Array.prototype.forEach.call(selPai.options, function (opt) {
+      if (!opt.value) {
+        opt.hidden = false;
+        opt.disabled = false;
+        return;
+      }
+      var match = opt.dataset.tipo === tipo;
+      opt.hidden = !match;
+      opt.disabled = !match;
+    });
+    if (selPai.value) {
+      var selOpt = selPai.options[selPai.selectedIndex];
+      if (!selOpt || selOpt.hidden) {
+        selPai.value = '';
+      }
+    }
+  }
+
+  selTipo.addEventListener('change', filtrarPais);
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-modal="modal-cat"]');
+    if (!btn) { return; }
+    var tipoPadrao = btn.getAttribute('data-tipo-padrao');
+    setTimeout(function () {
+      if (tipoPadrao) {
+        selTipo.value = tipoPadrao;
+      }
+      filtrarPais();
+    }, 0);
+  });
+
+  filtrarPais();
+})();
+</script>
 <?php require __DIR__ . '/footer.php'; ?>
