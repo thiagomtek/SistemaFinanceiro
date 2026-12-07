@@ -62,7 +62,7 @@ require __DIR__ . '/header.php';
 ?>
 <div class="filtros" style="align-items:center;margin-bottom:12px">
   <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesAnt) ?>" title="Mês anterior"><i class="fa fa-chevron-left"></i></a>
-  <form method="get" style="display:inline-flex;gap:6px;align-items:center"><input class="form-control" type="month" name="mes" value="<?= e($mes) ?>" onchange="this.form.submit()" style="height:32px;padding:2px 8px;width:auto"></form>
+  <form method="get" style="display:inline-flex;gap:6px;align-items:center"><input class="form-control" type="month" name="mes" value="<?= e($mes) ?>" onchange="this.form.submit()" style="height:38px;padding:6px 10px;width:auto"></form>
   <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesProx) ?>" title="Próximo mês"><i class="fa fa-chevron-right"></i></a>
   <?php if ($mes !== $mesHoje): ?><a class="btn btn-outline-primary btn-sm" href="index.php">Mês atual</a><?php endif; ?>
   <strong style="margin-left:8px;font-size:15px"><?= e(mes_label($mes)) ?></strong>
@@ -128,7 +128,7 @@ require __DIR__ . '/header.php';
 <div class="painel"><h4><i class="fa fa-university"></i> Saldo por conta</h4>
   <div class="kpi-grid" style="margin:0">
   <?php foreach ($contas as $c): $s = $saldos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
-    <div class="kpi" style="border-left-color:<?= $s < 0 ? '#dc2626' : e($est['cor']) ?>"><div class="kpi-label"><i class="fa <?= e($est['icone']) ?>" style="color:<?= e($est['cor']) ?>;margin-right:4px"></i><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>" style="font-size:18px"><?= brl($s) ?></div></div>
+    <div class="kpi" style="border-left-color:<?= $s < 0 ? '#dc2626' : e($est['cor']) ?>"><i class="fa <?= e($est['icone']) ?> kpi-icone" style="color:<?= e($est['cor']) ?>"></i><div class="kpi-label"><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>"><?= brl($s) ?></div></div>
   <?php endforeach; ?></div></div>
 <?php endif; ?>
 

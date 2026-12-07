@@ -55,7 +55,7 @@
       '<p class="text-muted" style="font-size:12px;margin:10px 0 0">Cada fator vale +1 (a favor de aumentar a parcela em dólar) ou −1 (contra); a regra é simples e aberta. Quanto colocar em dólar depende do seu objetivo, prazo e tolerância a oscilação, e esta tela não é recomendação de investimento. Para dizer que um investimento está em dólar, edite-o em Investimentos e marque a exposição cambial.</p>';
   }
 
-  var SINAL = { aumentar: ['info', 'Avaliar aumentar'], manter: ['success', 'Manter'], reduzir: ['warning', 'Avaliar reduzir'], aguardar: ['secondary', 'Aguardar'], priorizar_reserva: ['danger', 'Reforçar a reserva antes'] };
+  var SINAL = { aumentar: ['info', 'Avaliar aumentar'], manter: ['success', 'Manter'], reduzir: ['warning', 'Avaliar reduzir'], aguardar: ['neutral', 'Aguardar'], priorizar_reserva: ['danger', 'Reforçar a reserva antes'] };
   var TOL = { conservador: 'Conservador', moderado: 'Moderado', arrojado: 'Arrojado' };
   var aloc = null;
 

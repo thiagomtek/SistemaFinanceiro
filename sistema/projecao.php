@@ -10,9 +10,9 @@ require __DIR__ . '/header.php';
   <div class="campo"><label title="Tudo que sobra no mês (receitas − despesas − faturas) é investido no fim do mês e rende a este % do CDI. 100% é o cenário conservador.">Sobra do mês rende</label><div class="fin-field-suffix fin-field-suffix-lg"><input class="form-control" id="p-pct" inputmode="decimal" value="100"><span class="fin-suffix">% do CDI</span></div></div>
   <div class="campo"><label title="Aporte fixo além da sobra do mês (opcional)">Aporte extra mensal</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="p-aporte" inputmode="decimal" value="0"></div></div>
   <div class="campo"><label for="p-media" title="Soma a média dos últimos 3 meses de receitas e despesas avulsas (sem parcela/recorrência) ao que ainda não está agendado">Média de gastos avulsos</label>
-    <label class="opcao-caixa" for="p-media"><input type="checkbox" id="p-media" checked> Incluir média histórica</label></div>
+    <label class="erp-checkbox" for="p-media"><input type="checkbox" id="p-media" checked><span class="erp-checkbox-box"></span><span>Incluir média histórica</span></label></div>
   <div class="campo campo-cdi"><label title="Deixe em branco para usar o CDI de hoje (Banco Central)">CDI do cenário</label><div class="fin-field-suffix fin-field-suffix-md"><input class="form-control" id="p-cdi" inputmode="decimal" placeholder="CDI de hoje"><span class="fin-suffix">% a.a.</span></div></div>
-  <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" id="p-ok" style="height:36px"><i class="fa fa-refresh"></i> Recalcular</button></div>
+  <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" id="p-ok"><i class="fa fa-refresh"></i> Recalcular</button></div>
 </form>
 
 <details class="info-media" id="p-media-info">

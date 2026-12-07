@@ -32,7 +32,6 @@
     $('k-inv-fim').textContent = brl(ultimo.investido);
     $('k-inv-fim-d').textContent = 'Hoje ' + brl(d.investido_atual) + ' · líquido ao fim ' + brl(ultimo.investido_liquido);
     $('k-final').textContent = brl(d.saldo_atual) + ' → ' + brl(ultimo.saldo);
-    $('k-final').style.fontSize = '17px';
     $('k-final').className = 'kpi-valor ' + (menor.saldo < 0 ? 'text-danger' : '');
     $('k-final-d').textContent = 'Menor saldo no período: ' + brl(menor.saldo) + ' em ' + menor.label + ' (a sobra de cada mês é investida)';
     $('k-min-box').className = 'kpi ' + (menor.saldo < 0 ? 'vermelho' : 'azul');

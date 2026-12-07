@@ -65,8 +65,8 @@ $sit = in_array($_GET['sit'] ?? '', ['pendente', 'efetivado'], true) ? $_GET['si
 $busca = trim($_GET['q'] ?? '');
 $pagina = max(1, (int) ($_GET['p'] ?? 1));
 $ppOpcoes = [10, 20, 25, 50, 100, 'todos'];
-$ppReq = (string) ($_GET['pp'] ?? '25');
-$pp = in_array($ppReq, array_map('strval', $ppOpcoes), true) ? $ppReq : '25';
+$ppReq = (string) ($_GET['pp'] ?? '10');
+$pp = in_array($ppReq, array_map('strval', $ppOpcoes), true) ? $ppReq : '10';
 $porPagina = $pp === 'todos' ? 5000 : (int) $pp;
 
 $where = ['l.perfil_id = ?'];
@@ -222,7 +222,7 @@ require __DIR__ . '/header.php';
   <div class="campo"><label>Situação</label><select class="form-control" name="sit" onchange="this.form.submit()"><option value="">Todas</option><option value="efetivado" <?= $sit === 'efetivado' ? 'selected' : '' ?>>Efetivadas</option><option value="pendente" <?= $sit === 'pendente' ? 'selected' : '' ?>>Pendentes</option></select></div>
   <div class="campo campo-busca"><label>Buscar</label><input class="form-control" name="q" value="<?= e($busca) ?>" placeholder="Descrição, tag ou observação"></div>
   <?php if ($fatura): ?><input type="hidden" name="fatura" value="<?= e($fatura) ?>"><?php endif; ?>
-  <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" style="height:36px"><i class="fa fa-search"></i> Filtrar</button></div>
+  <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm"><i class="fa fa-search"></i> Filtrar</button></div>
 </form>
 
 <?php if ($fatura && $cartaoF): ?>
@@ -258,12 +258,15 @@ require __DIR__ . '/header.php';
   </div>
 
 <?php if (!empty($agrupadoTruncado)): ?>
-<div class="alert alert-warning" style="margin-bottom:10px"><i class="fa fa-exclamation-triangle"></i> A visualização agrupada foi limitada aos 5.000 lançamentos mais recentes. Refine os filtros para ver itens mais antigos.</div>
+<div class="alert alert-warning" style="margin:10px 16px"><i class="fa fa-exclamation-triangle"></i> A visualização agrupada foi limitada aos 5.000 lançamentos mais recentes. Refine os filtros para ver itens mais antigos.</div>
+<?php endif; ?>
+<?php if ($pp === 'todos' && $tot['n'] > 5000): ?>
+<div class="alert alert-warning" style="margin:10px 16px"><i class="fa fa-exclamation-triangle"></i> A exibição em "Todos" é limitada a 5.000 registros por página (<?= (int) $tot['n'] ?> no filtro). Refine os filtros ou navegue pelas páginas.</div>
 <?php endif; ?>
 
 <div class="table-responsive">
 <table class="table table-striped table-hover m-0" id="t-lanc">
-  <thead><tr><th style="width:30px"><input type="checkbox" id="lote-todos" title="Selecionar todos da página"></th><th class="text-center">Situação</th><th>Data</th><th>Descrição</th><th class="col-cat">Categoria</th><th class="col-conta">Conta / Cartão</th><th class="num">Valor</th><th class="text-center">Ações</th></tr></thead>
+  <thead><tr><th style="width:34px"><label class="erp-checkbox" title="Selecionar todos da página"><input type="checkbox" id="lote-todos"><span class="erp-checkbox-box"></span></label></th><th class="text-center">Situação</th><th>Data</th><th>Descrição</th><th class="col-cat">Categoria</th><th class="col-conta">Conta / Cartão</th><th class="num">Valor</th><th class="text-center">Ações</th></tr></thead>
   <tbody>
   <?php
   $pillDia = function (array $l, ?string $proxData) use ($saldoDia, $invDia): void {
@@ -283,13 +286,13 @@ require __DIR__ . '/header.php';
       if (!empty($l['_grupo'])): ?>
     <tr>
       <td></td>
-      <td class="text-center"><span class="badge badge-<?= $l['paga'] ? 'success' : 'warning' ?>"><?= $l['paga'] ? 'Paga' : 'Pendente' ?></span></td>
+      <td class="text-center"><span class="erp-badge erp-badge-<?= $l['paga'] ? 'success' : 'warning' ?>"><?= $l['paga'] ? 'Paga' : 'Pendente' ?></span></td>
       <td class="nowrap"><?= data_br($l['data']) ?></td>
       <td><span class="erp-badge erp-badge-neutral">Agrupada cartão</span> <a href="fatura.php?cartao=<?= (int) $l['cartao_id'] ?>&amp;mes=<?= e($l['fatura_mes']) ?>"><strong>Fatura do cartão <?= e($l['cartao_nome']) ?></strong> · <?= e(mes_label($l['fatura_mes'])) ?></a> <small class="text-muted"><?= (int) $l['n'] ?> item(ns)</small></td>
       <td class="col-cat"><span class="text-muted">—</span></td>
       <td class="col-conta"><i class="fa fa-credit-card text-info"></i> <?= e($l['cartao_nome']) ?></td>
       <td class="num text-danger"><strong>− <?= brl($l['total']) ?></strong></td>
-      <td class="acoes"><a href="fatura.php?cartao=<?= (int) $l['cartao_id'] ?>&amp;mes=<?= e($l['fatura_mes']) ?>" class="cli-btn-acao btn-acao-ver" title="Abrir a fatura"><i class="fa fa-eye"></i></a></td>
+      <td class="acoes"><a href="fatura.php?cartao=<?= (int) $l['cartao_id'] ?>&amp;mes=<?= e($l['fatura_mes']) ?>" class="erp-btn-acao btn-acao-ver" title="Abrir a fatura"><i class="fa fa-eye"></i></a></td>
     </tr>
     <?php $pillDia($l, $linhas[$idx + 1]['data'] ?? null);
       continue;
@@ -304,11 +307,11 @@ require __DIR__ . '/header.php';
       ]);
   ?>
     <tr class="<?= $l['efetivado'] || $cartaoItem ? '' : 'pendente' ?>">
-      <td><input type="checkbox" class="chk-lote" name="ids[]" value="<?= (int) $l['id'] ?>"></td>
+      <td><label class="erp-checkbox"><input type="checkbox" class="chk-lote" name="ids[]" value="<?= (int) $l['id'] ?>"><span class="erp-checkbox-box"></span></label></td>
       <td class="text-center">
-        <?php if ($cartaoItem): $faturaPaga = isset($faturasPagas[$l['cartao_id'] . '|' . $l['fatura_mes']]); ?><span class="badge badge-<?= $faturaPaga ? 'success' : 'warning' ?>"><?= $faturaPaga ? 'Paga' : 'Pendente' ?></span>
-        <?php elseif ($l['fatura_id']): ?><span class="badge badge-success">Paga</span>
-        <?php else: ?><span class="badge badge-<?= $l['efetivado'] ? 'success' : 'warning' ?>"><?= $l['efetivado'] ? ($l['tipo'] === 'receita' ? 'Recebida' : ($l['tipo'] === 'despesa' ? 'Paga' : 'Realizada')) : 'Pendente' ?></span>
+        <?php if ($cartaoItem): $faturaPaga = isset($faturasPagas[$l['cartao_id'] . '|' . $l['fatura_mes']]); ?><span class="erp-badge erp-badge-<?= $faturaPaga ? 'success' : 'warning' ?>"><?= $faturaPaga ? 'Paga' : 'Pendente' ?></span>
+        <?php elseif ($l['fatura_id']): ?><span class="erp-badge erp-badge-success">Paga</span>
+        <?php else: ?><span class="erp-badge erp-badge-<?= $l['efetivado'] ? 'success' : 'warning' ?>"><?= $l['efetivado'] ? ($l['tipo'] === 'receita' ? 'Recebida' : ($l['tipo'] === 'despesa' ? 'Paga' : 'Realizada')) : 'Pendente' ?></span>
         <?php endif; ?>
       </td>
       <td class="nowrap"><?= data_br($l['data']) ?></td>
@@ -326,12 +329,12 @@ require __DIR__ . '/header.php';
       <td class="num <?= classe_valor($l['tipo']) ?>"><strong><?= $l['tipo'] === 'despesa' ? ($l['valor'] < 0 ? '+' : '−') : ($l['tipo'] === 'receita' ? '+' : '') ?> <?= brl(abs($l['valor'])) ?></strong></td>
       <td class="acoes">
         <?php if (!$cartaoItem && !$l['fatura_id']): $verbo = $l['tipo'] === 'receita' ? 'recebimento' : ($l['tipo'] === 'despesa' ? 'pagamento' : 'realização'); ?>
-          <a href="#" class="cli-btn-acao <?= $l['efetivado'] ? 'btn-acao-reativar' : 'btn-acao-sucesso' ?> btn-confirmar" title="<?= $l['efetivado'] ? 'Reverter a confirmação' : 'Confirmar ' . $verbo ?>" data-id="<?= (int) $l['id'] ?>" data-efetivado="<?= (int) $l['efetivado'] ?>" data-verbo="<?= e($verbo) ?>" data-desc="<?= e($l['descricao'] . ' · ' . brl(abs($l['valor']))) ?>"><i class="fa fa-<?= $l['efetivado'] ? 'undo' : 'check' ?>"></i></a>
+          <a href="#" class="erp-btn-acao <?= $l['efetivado'] ? 'btn-acao-reativar' : 'btn-acao-sucesso' ?> btn-confirmar" title="<?= $l['efetivado'] ? 'Reverter a confirmação' : 'Confirmar ' . $verbo ?>" data-id="<?= (int) $l['id'] ?>" data-efetivado="<?= (int) $l['efetivado'] ?>" data-verbo="<?= e($verbo) ?>" data-desc="<?= e($l['descricao'] . ' · ' . brl(abs($l['valor']))) ?>"><i class="fa fa-<?= $l['efetivado'] ? 'undo' : 'check' ?>"></i></a>
         <?php endif; ?>
         <?php if (!$l['fatura_id'] && !$l['investimento_id'] && $l['valor'] >= 0): ?>
-          <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar" data-modal="modal-lanc" data-preencher="<?= e($json) ?>"><i class="fa fa-pencil"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-lanc" data-preencher="<?= e($json) ?>"><i class="fa fa-pencil"></i></a>
         <?php endif; ?>
-        <a href="#" class="cli-btn-acao btn-acao-excluir" title="Excluir" data-modal="modal-excluir" data-preencher="<?= e(json_encode(['id' => $l['id'], 'tem_grupo' => $l['grupo_id'] ? 1 : 0, 'fatura' => $l['fatura_id'] ? 1 : 0, 'descricao_ex' => $l['descricao']])) ?>"><i class="fa fa-trash"></i></a>
+        <a href="#" class="erp-btn-acao btn-acao-excluir" title="Excluir" data-modal="modal-excluir" data-preencher="<?= e(json_encode(['id' => $l['id'], 'tem_grupo' => $l['grupo_id'] ? 1 : 0, 'fatura' => $l['fatura_id'] ? 1 : 0, 'descricao_ex' => $l['descricao']])) ?>"><i class="fa fa-trash"></i></a>
       </td>
     </tr>
     <?php $pillDia($l, $linhas[$idx + 1]['data'] ?? null); ?>
@@ -350,7 +353,7 @@ require __DIR__ . '/header.php';
     <li class="page-item <?= $pagina >= $paginas ? 'disabled' : '' ?>"><a class="page-link" href="<?= e(url_filtro(['p' => min($paginas, $pagina + 1)])) ?>">›</a></li>
   </ul></nav>
   <span class="erp-pagination">Itens por página
-    <select onchange="location.href=this.value">
+    <select class="form-control" onchange="location.href=this.value" aria-label="Itens por página">
       <?php foreach ($ppOpcoes as $o): ?><option value="<?= e(url_filtro(['pp' => (string) $o, 'p' => ''])) ?>" <?= (string) $o === $pp ? 'selected' : '' ?>><?= $o === 'todos' ? 'Todos' : (int) $o ?></option><?php endforeach; ?>
     </select></span>
 </div>
@@ -391,7 +394,7 @@ require __DIR__ . '/header.php';
           </select></div>
         <div class="form-group span-2"><label>Tags (separadas por vírgula)</label><input class="form-control" name="tags" maxlength="200"></div>
         <div class="form-group span-2"><label>Observação</label><input class="form-control" name="observacao" maxlength="255"></div>
-        <div class="form-group" data-campo="efetivado" style="display:flex;align-items:center;gap:8px;padding-top:24px"><input type="checkbox" name="efetivado" value="1" id="lanc-efetivado" style="width:auto"><label for="lanc-efetivado" style="margin:0" id="lbl-efetivado">Já foi pago</label></div>
+        <div class="form-group" data-campo="efetivado" style="display:flex;align-items:center;padding-top:24px"><label class="erp-switch" for="lanc-efetivado"><input type="checkbox" name="efetivado" value="1" id="lanc-efetivado"><span class="erp-switch-slider"></span><span class="erp-switch-label" id="lbl-efetivado">Já foi pago</span></label></div>
         <div class="form-group" data-campo="repeticao"><label>Repetição</label>
           <select class="form-control" name="repeticao" id="lanc-repeticao"><option value="unico">Não repete</option><option value="fixa">Fixa (sem fim, até você excluir)</option><option value="parcelado">Parcelado (divide o valor)</option></select></div>
         <div class="form-group" data-campo="qtd"><label>Quantidade</label><input class="form-control" type="number" min="2" max="480" name="qtd" value="2"></div>
@@ -411,7 +414,7 @@ require __DIR__ . '/header.php';
   <form class="modal-dialog" method="post">
     <?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id"><input type="hidden" name="volta" value="<?= e($volta) ?>">
     <input type="hidden" name="tem_grupo"><input type="hidden" name="fatura">
-    <div class="modal-header" style="background:#dc2626"><h4 class="modal-title"><i class="fa fa-trash"></i> Excluir lançamento</h4><button type="button" class="close" data-fechar>&times;</button></div>
+    <div class="modal-header"><h4 class="modal-title"><i class="fa fa-trash"></i> Excluir lançamento</h4><button type="button" class="close" data-fechar>&times;</button></div>
     <div class="modal-body">
       <p>Excluir <strong id="ex-desc"></strong>?</p>
       <p class="text-muted hidden" id="ex-fatura">Este é o pagamento de uma fatura: ao excluir, a fatura será reaberta.</p>
@@ -426,11 +429,11 @@ require __DIR__ . '/header.php';
   <div class="modal-dialog">
     <div class="modal-header"><h4 class="modal-title"><i class="fa fa-sliders"></i> Opções de visualização</h4><button type="button" class="close" data-fechar>&times;</button></div>
     <div class="modal-body">
-      <label style="display:block"><input type="checkbox" data-viz="cat" checked style="width:auto"> Exibir categoria</label>
-      <label style="display:block"><input type="checkbox" data-viz="conta" checked style="width:auto"> Exibir contas</label>
-      <label style="display:block"><input type="checkbox" data-viz="tags" checked style="width:auto"> Exibir tags</label>
-      <label style="display:block"><input type="checkbox" data-viz="saldo" checked style="width:auto"> Exibir saldo do dia</label>
-      <label style="display:block" title="Mostra uma linha por fatura (Fatura do cartão X) com a soma dos itens do período, em vez de cada compra"><input type="checkbox" id="viz-agrupar" <?= $agrupar ? 'checked' : '' ?> style="width:auto"> Agrupar lançamentos do cartão (uma linha por fatura)</label>
+      <div class="mb-2"><label class="erp-checkbox"><input type="checkbox" data-viz="cat" checked><span class="erp-checkbox-box"></span><span>Exibir categoria</span></label></div>
+      <div class="mb-2"><label class="erp-checkbox"><input type="checkbox" data-viz="conta" checked><span class="erp-checkbox-box"></span><span>Exibir contas</span></label></div>
+      <div class="mb-2"><label class="erp-checkbox"><input type="checkbox" data-viz="tags" checked><span class="erp-checkbox-box"></span><span>Exibir tags</span></label></div>
+      <div class="mb-2"><label class="erp-checkbox"><input type="checkbox" data-viz="saldo" checked><span class="erp-checkbox-box"></span><span>Exibir saldo do dia</span></label></div>
+      <div class="mb-2"><label class="erp-switch" title="Mostra uma linha por fatura (Fatura do cartão X) com a soma dos itens do período, em vez de cada compra"><input type="checkbox" id="viz-agrupar" <?= $agrupar ? 'checked' : '' ?>><span class="erp-switch-slider"></span><span class="erp-switch-label">Agrupar lançamentos do cartão (uma linha por fatura)</span></label></div>
       <p class="text-muted" style="font-size:12px;margin:8px 0 0">Guardado neste navegador. "Agrupar" recarrega a lista.</p>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-primary" data-fechar>Fechar</button></div>

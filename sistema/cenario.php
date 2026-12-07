@@ -7,12 +7,12 @@ require __DIR__ . '/header.php';
 <div class="filtros" style="justify-content:space-between;align-items:center">
   <div style="font-size:13px;color:#475569"><i class="fa fa-info-circle text-primary"></i> Indicadores oficiais (Banco Central e IBGE) e manchetes públicas, lidas por IA uma vez por dia. <strong>Apoio à decisão, não recomendação de investimento.</strong>
     <span class="text-muted" id="c-atualizado"></span></div>
-  <?php if (usuario_admin_sistema()): ?><div class="campo" style="min-width:0"><button class="btn btn-primary btn-sm" id="c-atualizar" style="height:36px"><i class="fa fa-refresh"></i> Atualizar agora</button></div><?php endif; ?>
+  <?php if (usuario_admin_sistema()): ?><div class="campo" style="min-width:0"><button class="btn btn-primary btn-sm" id="c-atualizar"><i class="fa fa-refresh"></i> Atualizar agora</button></div><?php endif; ?>
 </div>
 
 <div id="c-carregando"><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-spinner fa-spin"></i></div><div class="erp-empty-state-title">Calculando o risco…</div><div class="erp-empty-state-desc">Carregando indicadores, leitura do dia e exposição do patrimônio.</div></div></div>
 <div id="c-conteudo" class="hidden">
-  <div class="kpi-grid" id="c-kpis"></div>
+  <div class="kpi-grid kpi-grid-5" id="c-kpis"></div>
 
   <div class="painel"><h4><i class="fa fa-shield text-primary"></i> Dimensões do risco <small class="text-muted" id="c-risco-info" style="font-weight:400"></small></h4>
     <div class="dim-grid" id="c-dimensoes"></div>
@@ -47,7 +47,7 @@ require __DIR__ . '/header.php';
         <div class="form-group"><label>Tolerância a risco</label><select class="form-control" id="pf-tol"><option value="conservador">Conservador</option><option value="moderado">Moderado</option><option value="arrojado">Arrojado</option></select></div>
         <div class="form-group"><label title="Quantos meses de despesas devem estar em liquidez diária (contas e renda fixa pós-fixada de resgate diário)">Reserva de emergência (meses)</label><input class="form-control" id="pf-reserva" type="number" min="1" max="36" step="1"></div>
       </div>
-      <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin:6px 0 10px"><input type="checkbox" id="pf-padrao" style="width:auto"> Usar as faixas padrão da tolerância escolhida</label>
+      <div class="form-group" style="margin:10px 0 12px"><label class="erp-switch" for="pf-padrao"><input type="checkbox" id="pf-padrao"><span class="erp-switch-slider"></span><span class="erp-switch-label">Usar as faixas padrão da tolerância escolhida</span></label></div>
       <div class="table-responsive"><table class="table m-0" id="pf-tab"><thead><tr><th>Classe</th><th class="num">Mínimo (%)</th><th class="num">Máximo (%)</th></tr></thead><tbody></tbody></table></div>
       <p class="text-muted" style="font-size:12px;margin:10px 0 0">As faixas são pontos de partida genéricos para conversar com um planejador, e não uma recomendação: ajuste à sua realidade, objetivos e prazo. Elas definem o que a tela chama de "acima" ou "abaixo da faixa".</p>
       <div class="text-danger" id="pf-erro" style="font-size:13px;margin-top:8px"></div>

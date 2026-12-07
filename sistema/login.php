@@ -64,6 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <title>Entrar · Sistema Financeiro</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin_layout.css')) ?>">
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/erp_design_system.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/font-awesome.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 </head>
@@ -79,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
     <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="10" maxlength="72"' : '' ?>><?php if ($primeiroAcesso): ?><small class="text-muted">Entre 10 e 72 caracteres, sem o seu nome ou e-mail e nada previsível.</small><?php endif; ?></div>
     <div class="form-group">
-      <label for="manter" style="font-weight:normal;cursor:pointer"><input id="manter" name="manter" type="checkbox" value="1" checked> Manter conectado</label>
+      <label class="erp-checkbox" for="manter"><input id="manter" name="manter" type="checkbox" value="1" checked><span class="erp-checkbox-box"></span><span>Manter conectado</span></label>
       <small class="text-muted" style="display:block">A sessão não expira e dura para sempre neste aparelho, até você clicar em Sair. Não use em computador compartilhado.</small>
     </div>
     <button class="btn btn-success w-100" type="submit"><i class="fa fa-sign-in"></i> <?= $primeiroAcesso ? 'Criar acesso' : 'Entrar' ?></button>

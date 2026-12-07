@@ -131,7 +131,7 @@ foreach ($cartoesAtivos as $kc) {
 ?>
 <div class="kpi-grid">
   <div class="kpi roxo" data-toggle="tooltip" title="Soma das faturas ainda não pagas de todos os cartões ativos."><i class="fa fa-credit-card kpi-icone"></i><div class="kpi-label">Faturas em aberto</div><div class="kpi-valor"><?= brl($totAberto) ?></div><div class="kpi-detalhe"><?= $vencidas ? '<span class="text-danger">' . $vencidas . ' vencida(s)</span>' : 'Nenhuma vencida' ?></div></div>
-  <div class="kpi azul" data-toggle="tooltip" title="Data e valor da próxima fatura a vencer entre os cartões ativos."><i class="fa fa-calendar kpi-icone"></i><div class="kpi-label">Próximo vencimento</div><div class="kpi-valor" style="font-size:18px"><?= $proxVenc ? e(data_br($proxVenc['vencimento'])) : '—' ?></div><div class="kpi-detalhe"><?= $proxVenc ? e($proxVenc['cartao']) . ' · ' . brl($proxVenc['total']) : 'Sem faturas a vencer' ?></div></div>
+  <div class="kpi azul" data-toggle="tooltip" title="Data e valor da próxima fatura a vencer entre os cartões ativos."><i class="fa fa-calendar kpi-icone"></i><div class="kpi-label">Próximo vencimento</div><div class="kpi-valor"><?= $proxVenc ? e(data_br($proxVenc['vencimento'])) : '—' ?></div><div class="kpi-detalhe"><?= $proxVenc ? e($proxVenc['cartao']) . ' · ' . brl($proxVenc['total']) : 'Sem faturas a vencer' ?></div></div>
   <div class="kpi laranja" data-toggle="tooltip" title="Percentual do limite total já comprometido por compras e parcelas em aberto."><i class="fa fa-tachometer kpi-icone"></i><div class="kpi-label">Limite utilizado</div><div class="kpi-valor"><?= $limiteTotal > 0 ? number_format($usadoTotal / $limiteTotal * 100, 1, ',', '.') . '%' : '—' ?></div><div class="kpi-detalhe"><?= brl($usadoTotal) ?> de <?= brl($limiteTotal) ?></div></div>
   <div class="kpi verde" data-toggle="tooltip" title="Diferença entre o limite total dos cartões ativos e o valor utilizado."><i class="fa fa-check-circle kpi-icone"></i><div class="kpi-label">Limite disponível</div><div class="kpi-valor"><?= brl($limiteTotal - $usadoTotal) ?></div><div class="kpi-detalhe"><?= count($cartoesAtivos) ?> cartão(ões) ativo(s)</div></div>
 </div>
@@ -144,38 +144,23 @@ foreach ($cartoesAtivos as $kc) {
       <a href="#" class="btn btn-primary btn-sm" data-modal="modal-cartao" data-novo><i class="fa fa-plus"></i> Novo cartão</a>
     </div>
   </div>
-</div>
-
-<?php if (!$cartoesAtivos && !$cartoesInativos): ?>
-  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-credit-card"></i></div><div class="erp-empty-state-title">Nenhum cartão cadastrado</div><div class="erp-empty-state-desc">Cadastre um cartão para lançar compras e importar faturas.</div></div>
+  <div class="card-body p-0">
+<?php if (!$cartoesAtivos): ?>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-credit-card"></i></div><div class="erp-empty-state-title">Nenhum cartão ativo</div><div class="erp-empty-state-desc">Cadastre um cartão para lançar compras e importar faturas.</div></div>
 <?php endif; ?>
 
 <?php foreach ([[$cartoesAtivos, false], [$cartoesInativos, true]] as [$lista, $areaInativos]):
-    if ($areaInativos && $lista): ?>
+    if ($areaInativos && !$lista) { continue; }
+    if (!$areaInativos && !$lista) { echo '</div></div>'; continue; }
+    if ($areaInativos): ?>
 <details class="cartoes-inativos" style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Cartões inativos (<?= count($lista) ?>)</summary>
 <?php endif;
 ?>
-<div class="grid-cards">
+<div class="grid-cards"<?= $areaInativos ? '' : ' style="padding:16px"' ?>>
 <?php foreach ($lista as $c):
     $usado = limite_utilizado($c);
     $pct = $c['limite'] > 0 ? max(0, min(100, $usado / $c['limite'] * 100)) : 0;
     $faturas = faturas_do_cartao($c); // ordem crescente (mais antiga primeiro)
-    // lista do card: so a ultima fatura paga + as abertas (ate $mostrar linhas); o resto fica no modal "todas as faturas"
-    $ultimaPaga = null;
-    foreach ($faturas as $i => $f0) {
-        if ($f0['paga']) {
-            $ultimaPaga = $i;
-        }
-    }
-    $visiveis = [];
-    if ($ultimaPaga !== null) {
-        $visiveis[$ultimaPaga] = true;
-    }
-    foreach ($faturas as $i => $f0) {
-        if (!$f0['paga'] && count($visiveis) < 5) {
-            $visiveis[$i] = true;
-        }
-    }
     $corr = fatura_corrente($c);
     $contaNome = '';
     foreach ($contas as $ct) { if ($ct['id'] == $c['conta_pagamento_id']) { $contaNome = $ct['nome']; } }
@@ -185,10 +170,10 @@ foreach ($cartoesAtivos as $kc) {
     <h3 class="card-title"><i class="fa fa-credit-card text-info"></i> <a href="fatura.php?cartao=<?= (int) $c['id'] ?>"><?= e($c['nome']) ?></a>
       <small class="text-muted" style="font-weight:400;margin-left:8px">fecha dia <?= (int) $c['dia_fechamento'] ?> · vence dia <?= (int) $c['dia_vencimento'] ?><?= $contaNome ? ' · paga com ' . e($contaNome) : '' ?></small></h3>
     <div class="card-tools">
-      <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar cartão" data-modal="modal-cartao" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'limite' => $c['limite'], 'dia_fechamento' => $c['dia_fechamento'], 'dia_vencimento' => $c['dia_vencimento'], 'conta_pagamento_id' => $c['conta_pagamento_id']])) ?>"><i class="fa fa-pencil"></i></a>
+      <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar cartão" data-modal="modal-cartao" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'limite' => $c['limite'], 'dia_fechamento' => $c['dia_fechamento'], 'dia_vencimento' => $c['dia_vencimento'], 'conta_pagamento_id' => $c['conta_pagamento_id']])) ?>"><i class="fa fa-pencil"></i></a>
       <?php $aVencer = $c['ativo'] ? cartao_itens_a_vencer((int) $c['id']) : null; ?>
-      <form method="post" style="display:inline" data-confirmar="<?= $c['ativo'] ? 'Inativar o cartão &quot;' . e($c['nome']) . '&quot;?' . ($aVencer && $aVencer['ids'] ? ' Os ' . count($aVencer['ids']) . ' item(ns) de faturas ainda a vencer (' . brl($aVencer['total']) . ') serão EXCLUÍDOS.' : ' Não há itens a vencer.') : 'Reativar o cartão &quot;' . e($c['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="cli-btn-acao btn-acao-reativar" title="<?= $c['ativo'] ? 'Inativar cartão' : 'Reativar cartão' ?>"><i class="fa fa-<?= $c['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
-      <form method="post" style="display:inline" data-confirmar="<?= cartao_tem_historico((int) $c['id']) ? 'Este cartão tem compras ou faturas pagas no passado: não pode ser excluído, só inativado.' : 'Excluir o cartão &quot;' . e($c['nome']) . '&quot; e seus itens futuros?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="cli-btn-acao btn-acao-excluir" title="Excluir cartão"><i class="fa fa-trash"></i></button></form>
+      <form method="post" style="display:inline" data-confirmar="<?= $c['ativo'] ? 'Inativar o cartão &quot;' . e($c['nome']) . '&quot;?' . ($aVencer && $aVencer['ids'] ? ' Os ' . count($aVencer['ids']) . ' item(ns) de faturas ainda a vencer (' . brl($aVencer['total']) . ') serão EXCLUÍDOS.' : ' Não há itens a vencer.') : 'Reativar o cartão &quot;' . e($c['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= $c['ativo'] ? 'Inativar cartão' : 'Reativar cartão' ?>"><i class="fa fa-<?= $c['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
+      <form method="post" style="display:inline" data-confirmar="<?= cartao_tem_historico((int) $c['id']) ? 'Este cartão tem compras ou faturas pagas no passado: não pode ser excluído, só inativado.' : 'Excluir o cartão &quot;' . e($c['nome']) . '&quot; e seus itens futuros?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir cartão"><i class="fa fa-trash"></i></button></form>
     </div>
   </div>
   <div class="card-body">
@@ -196,7 +181,7 @@ foreach ($cartoesAtivos as $kc) {
       <div>
         <?php if ($corr): [$stRot, $stCls] = fatura_status_visual($corr['status']); ?>
           <div class="text-muted" style="font-size:12px;text-transform:uppercase">Fatura atual · <?= e(mes_label($corr['mes'])) ?></div>
-          <div style="font-size:22px;font-weight:700" class="<?= $corr['status'] === 'vencida' ? 'text-danger' : '' ?>"><?= brl($corr['total']) ?> <span class="badge badge-<?= e($stCls) ?>" style="font-size:11px;vertical-align:middle"><?= e($stRot) ?></span></div>
+          <div style="font-size:22px;font-weight:700" class="<?= $corr['status'] === 'vencida' ? 'text-danger' : '' ?>"><?= brl($corr['total']) ?> <span class="erp-badge erp-badge-<?= e($stCls === 'secondary' ? 'neutral' : $stCls) ?>" style="vertical-align:middle"><?= e($stRot) ?></span></div>
           <div class="text-muted" style="font-size:13px"><?= $corr['status'] === 'vencida' ? 'Venceu em' : 'Vence em' ?> <?= e(data_br($corr['vencimento'])) ?></div>
         <?php else: ?>
           <div class="text-muted">Sem fatura em aberto.</div>
@@ -221,13 +206,13 @@ foreach ($cartoesAtivos as $kc) {
           <td><?= e(data_br($f['vencimento'])) ?></td>
           <td class="num"><?= (int) $f['qtd'] ?></td>
           <td class="num"><strong><?= brl($f['total']) ?></strong></td>
-          <td class="text-center"><span class="badge badge-<?= e($stCls) ?>"><?= e($stRot) ?><?= $f['paga'] ? ' em ' . e(data_br($f['pagamento']['data_pagamento'])) . (!empty($f['parcial']) ? ' (parcial)' : '') : '' ?></span></td>
+          <td class="text-center"><span class="erp-badge erp-badge-<?= e($stCls === 'secondary' ? 'neutral' : $stCls) ?>"><?= e($stRot) ?><?= $f['paga'] ? ' em ' . e(data_br($f['pagamento']['data_pagamento'])) . (!empty($f['parcial']) ? ' (parcial)' : '') : '' ?></span></td>
           <td class="acoes">
-            <a href="fatura.php?cartao=<?= (int) $c['id'] ?>&amp;mes=<?= e($f['mes']) ?>" class="cli-btn-acao btn-acao-ver" title="Ver fatura"><i class="fa fa-list"></i></a>
+            <a href="fatura.php?cartao=<?= (int) $c['id'] ?>&amp;mes=<?= e($f['mes']) ?>" class="erp-btn-acao btn-acao-ver" title="Ver fatura"><i class="fa fa-list"></i></a>
             <?php if ($f['paga']): ?>
-              <form method="post" style="display:inline" data-confirmar="Reabrir esta fatura e estornar o pagamento?"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $c['id'] ?>"><input type="hidden" name="mes" value="<?= e($f['mes']) ?>"><button class="cli-btn-acao btn-acao-reativar" title="Reabrir fatura"><i class="fa fa-undo"></i></button></form>
+              <form method="post" style="display:inline" data-confirmar="Reabrir esta fatura e estornar o pagamento?"><?= csrf_field() ?><input type="hidden" name="acao" value="reabrir"><input type="hidden" name="cartao_id" value="<?= (int) $c['id'] ?>"><input type="hidden" name="mes" value="<?= e($f['mes']) ?>"><button class="erp-btn-acao btn-acao-reativar" title="Reabrir fatura"><i class="fa fa-undo"></i></button></form>
             <?php else: ?>
-              <a href="#" class="cli-btn-acao btn-acao-editar" title="Ajustar fatura" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'valor_atual' => number_format($f['total'], 2, ',', '.'), 'cartao_nome' => $c['nome'], 'vencimento_txt' => data_br($f['vencimento'])])) ?>"><i class="fa fa-pencil"></i></a>
+              <a href="#" class="erp-btn-acao btn-acao-editar" title="Ajustar fatura" data-modal="modal-ajustar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'valor_atual' => number_format($f['total'], 2, ',', '.'), 'cartao_nome' => $c['nome'], 'vencimento_txt' => data_br($f['vencimento'])])) ?>"><i class="fa fa-pencil"></i></a>
               <?php if ($f['total'] > 0.004): ?>
                 <a href="#" class="btn btn-success btn-sm btn-icone" data-modal="modal-pagar" data-preencher="<?= e(json_encode(['cartao_id' => $c['id'], 'mes' => $f['mes'], 'conta_id' => $c['conta_pagamento_id'], 'data' => $f['vencimento'] < $hoje ? $hoje : $f['vencimento'], 'valor' => number_format($f['total'], 2, ',', '.'), 'total_txt' => brl($f['total'])])) ?>"><i class="fa fa-check"></i> Pagar</a>
               <?php endif; ?>
@@ -238,55 +223,26 @@ foreach ($cartoesAtivos as $kc) {
       </tbody>
     </table>
   </div>
-    <div class="card-footer text-center"><a href="#" class="js-todas-faturas" data-tabela="t-fat-<?= (int) $c['id'] ?>" data-cartao="<?= e($c['nome']) ?>">Ver todas as faturas (<?= count($faturas) ?>)</a></div>
   <?php else: ?>
     <div class="card-body text-muted" style="padding-top:0">Sem compras neste cartão ainda.</div>
   <?php endif; ?>
 </div>
 <?php endforeach; ?>
 </div>
-<?php if ($areaInativos && $lista): ?></details><?php endif;
-endforeach; ?>
-<div class="modal fin-modal erp-modal-lg" id="modal-faturas">
-  <div class="modal-dialog">
-    <div class="modal-header"><h4 class="modal-title"><i class="fa fa-list"></i> <span id="mf-titulo">Faturas</span></h4><button type="button" class="close" data-fechar>&times;</button></div>
-    <div class="modal-body" style="padding:0"><div class="table-responsive" id="mf-corpo"></div></div>
-    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-fechar>Fechar</button></div>
+<?php if (!$areaInativos): ?>
   </div>
 </div>
-<script>
-document.querySelectorAll('.js-todas-faturas').forEach(function (a) {
-  a.addEventListener('click', function (e) {
-    e.preventDefault();
-    var t = document.getElementById(a.dataset.tabela).cloneNode(true);
-    t.removeAttribute('id');
-    t.querySelectorAll('.fat-extra').forEach(function (tr) { tr.classList.remove('hidden', 'fat-extra'); });
-    t.querySelectorAll('tbody tr').forEach(function (tr) { tr.style.display = ''; });
-    document.getElementById('mf-titulo').textContent = 'Todas as faturas · ' + a.dataset.cartao;
-    var mf = document.getElementById('modal-faturas');
-    mf.querySelectorAll('.paginacao-tri, .erp-tabela-aviso').forEach(function (el) { el.remove(); });
-    var corpo = document.getElementById('mf-corpo');
-    corpo.innerHTML = '';
-    corpo.appendChild(t);
-    if (window.aplicarTabelaInterativa) { window.aplicarTabelaInterativa(t); }
-    mf.classList.add('show');
-    var btnFechar = mf.querySelector('[data-fechar]');
-    if (btnFechar) { btnFechar.focus(); }
-  });
-});
-// abrir pagar/ajustar a partir do modal: fecha a lista antes
-document.getElementById('modal-faturas').addEventListener('click', function (e) {
-  if (e.target.closest('[data-modal]')) { this.classList.remove('show'); }
-}, true);
-</script>
+<?php endif; ?>
+<?php if ($areaInativos): ?></details><?php endif;
+endforeach; ?>
 
 <div class="modal fin-modal erp-modal-md" id="modal-cartao">
   <form class="modal-dialog" method="post">
     <?= csrf_field() ?><input type="hidden" name="acao" value="salvar"><input type="hidden" name="id">
     <div class="modal-header"><h4 class="modal-title"><i class="fa fa-credit-card"></i> Cartão de crédito</h4><button type="button" class="close" data-fechar>&times;</button></div>
     <div class="modal-body">
-      <div class="form-group"><label>Nome</label><input class="form-control" name="nome" maxlength="80" required placeholder="Ex.: Nubank Visa"></div>
       <div class="form-grid">
+        <div class="form-group span-2"><label>Nome</label><input class="form-control" name="nome" maxlength="80" required placeholder="Ex.: Nubank Visa"></div>
         <div class="form-group"><label>Limite</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" name="limite" inputmode="decimal" value="0"></div></div>
         <div class="form-group"><label>Conta que paga a fatura</label><select class="form-control" name="conta_pagamento_id"><?= opcoes($contas, 'id', 'nome', null, true) ?></select></div>
         <div class="form-group"><label>Dia de fechamento</label><input class="form-control" type="number" min="1" max="31" name="dia_fechamento" value="1" required></div>

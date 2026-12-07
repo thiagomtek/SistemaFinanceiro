@@ -79,10 +79,10 @@ $linhaUsuario = function (array $u) use ($eu) {
       <td class="col-perm"><?php foreach (MODULOS as $m => $rot): $n = $perm[$m]; if ($n === 'nenhum') { continue; } ?><span class="erp-badge erp-badge-<?= $n === 'editar' ? 'success' : 'neutral' ?>" title="<?= e($rot . ': ' . NIVEIS[$n]) ?>" style="margin:1px"><?= e($rot) ?><?= $n === 'ver' ? ' (ver)' : '' ?></span> <?php endforeach; ?></td>
       <td class="nowrap"><?= $u['ultimo_acesso'] ? e(date('d/m/Y H:i', strtotime($u['ultimo_acesso']))) : '<span class="text-muted">nunca</span>' ?></td>
       <td class="acoes">
-        <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar" data-modal="modal-usuario" data-preencher="<?= e(json_encode($json)) ?>"><i class="fa fa-pencil"></i></a>
+        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-usuario" data-preencher="<?= e(json_encode($json)) ?>"><i class="fa fa-pencil"></i></a>
         <?php if ((int) $u['id'] !== $eu): ?>
-        <form method="post" style="display:inline" data-confirmar="<?= (int) $u['ativo'] ? 'Inativar ' . e($u['nome']) . '? Ele não conseguirá mais entrar.' : 'Reativar ' . e($u['nome']) . '?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="cli-btn-acao btn-acao-reativar" title="<?= (int) $u['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= (int) $u['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
-        <form method="post" style="display:inline" data-confirmar="Excluir o usuário <?= e($u['nome']) ?>? Os dados financeiros não são afetados."><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="cli-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
+        <form method="post" style="display:inline" data-confirmar="<?= (int) $u['ativo'] ? 'Inativar ' . e($u['nome']) . '? Ele não conseguirá mais entrar.' : 'Reativar ' . e($u['nome']) . '?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= (int) $u['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= (int) $u['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
+        <form method="post" style="display:inline" data-confirmar="Excluir o usuário <?= e($u['nome']) ?>? Os dados financeiros não são afetados."><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
         <?php endif; ?>
       </td>
     </tr>
@@ -130,27 +130,27 @@ $recusados = cadastro_lista('recusado');
     <form method="post" class="filtros" style="margin:0 0 12px"><?= csrf_field() ?><input type="hidden" name="acao" value="cad_config">
       <div class="campo"><label>Modo</label><select class="form-control" name="modo"><?php foreach (CADASTRO_MODOS as $k => $rot): ?><option value="<?= e($k) ?>" <?= $k === $modoCad ? 'selected' : '' ?>><?= e($rot) ?></option><?php endforeach; ?></select></div>
       <div class="campo"><label>Limite de cadastros por dia</label><input class="form-control" type="number" name="limite_dia" min="1" max="500" value="<?= (int) cadastro_limite_dia() ?>"></div>
-      <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" style="height:38px"><i class="fa fa-check"></i> Salvar</button></div>
+      <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm"><i class="fa fa-check"></i> Salvar</button></div>
     </form>
     <p class="text-muted" style="font-size:12.5px;margin:0 0 12px">Cada pessoa cadastrada tem <strong>dados próprios e isolados</strong>, sem acesso a usuários, sem privilégio administrativo e, por padrão, <strong>sem importação por IA</strong> (gasta cota do servidor). Só o administrador do sistema aprova, libera importações e muda o modo. Limites: 3 cadastros por hora e 8 por dia por endereço IP, mais o teto diário acima.</p>
 
     <h5 style="font-size:13.5px;margin:6px 0 8px">Aguardando aprovação (<?= count($pendentes) ?>)</h5>
-    <?php if ($pendentes): ?><div class="table-responsive"><table class="table table-striped m-0"><thead><tr><th>Nome</th><th>E-mail</th><th>Pedido em</th><th>Ações</th></tr></thead><tbody>
+    <?php if ($pendentes): ?><div class="table-responsive"><table class="table table-striped table-hover m-0"><thead><tr><th>Nome</th><th>E-mail</th><th>Pedido em</th><th>Ações</th></tr></thead><tbody>
     <?php foreach ($pendentes as $c): ?><tr><td><?= e($c['nome']) ?></td><td><?= e($c['email']) ?></td><td class="nowrap"><?= e(date('d/m/Y H:i', strtotime($c['criado_em']))) ?></td>
       <td class="nowrap"><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="acao" value="cad_aprovar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-        <label style="font-weight:normal;margin:0 6px 0 0"><input type="checkbox" name="importacoes" value="1" style="width:auto"> liberar importação por IA</label><button class="btn btn-success btn-sm"><i class="fa fa-check"></i> Aprovar</button></form>
+        <label class="erp-checkbox" style="margin:0 8px 0 0"><input type="checkbox" name="importacoes" value="1"><span class="erp-checkbox-box"></span><span>liberar importação por IA</span></label><button class="btn btn-success btn-sm"><i class="fa fa-check"></i> Aprovar</button></form>
         <form method="post" style="display:inline" data-confirmar="Recusar o cadastro de <?= e($c['nome']) ?>?"><?= csrf_field() ?><input type="hidden" name="acao" value="cad_recusar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="btn btn-outline-secondary btn-sm">Recusar</button></form></td></tr>
     <?php endforeach; ?></tbody></table></div><?php else: ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-clock-o"></i></div><div class="erp-empty-state-title">Nenhum cadastro aguardando</div><div class="erp-empty-state-desc">Novos pedidos de cadastro público aparecerão aqui para aprovação.</div></div><?php endif; ?>
 
     <h5 style="font-size:13.5px;margin:16px 0 8px">Cadastros aprovados (<?= count($aprovados) ?>)</h5>
-    <?php if ($aprovados): ?><div class="table-responsive"><table class="table table-striped m-0"><thead><tr><th>Nome</th><th>E-mail</th><th>Último acesso</th><th>Importação por IA</th><th>Situação</th></tr></thead><tbody>
+    <?php if ($aprovados): ?><div class="table-responsive"><table class="table table-striped table-hover m-0"><thead><tr><th>Nome</th><th>E-mail</th><th>Último acesso</th><th>Importação por IA</th><th>Situação</th></tr></thead><tbody>
     <?php foreach ($aprovados as $c): $imp = cadastro_importacoes_liberada((int) $c['id']); ?><tr><td><?= e($c['nome']) ?></td><td><?= e($c['email']) ?></td>
       <td class="nowrap"><?= $c['ultimo_acesso'] ? e(date('d/m/Y H:i', strtotime($c['ultimo_acesso']))) : '<span class="text-muted">nunca</span>' ?></td>
       <td><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="acao" value="cad_importacoes"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><?= $imp ? '' : '<input type="hidden" name="liberar" value="1">' ?><button class="btn btn-outline-<?= $imp ? 'success' : 'secondary' ?> btn-sm"><?= $imp ? 'Liberada (clique para bloquear)' : 'Bloqueada (clique para liberar)' ?></button></form></td>
       <td><form method="post" style="display:inline" data-confirmar="<?= (int) $c['ativo'] ? 'Inativar ' . e($c['nome']) . '? A pessoa não conseguirá mais entrar (os dados ficam guardados).' : 'Reativar ' . e($c['nome']) . '?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="cad_alternar"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="btn btn-outline-<?= (int) $c['ativo'] ? 'danger' : 'primary' ?> btn-sm"><?= (int) $c['ativo'] ? 'Inativar' : 'Reativar' ?></button></form></td></tr>
     <?php endforeach; ?></tbody></table></div><?php else: ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-check-circle"></i></div><div class="erp-empty-state-title">Nenhum cadastro público aprovado</div><div class="erp-empty-state-desc">Os cadastros aprovados aparecerão aqui para controle de acesso e IA.</div></div><?php endif; ?>
 
-    <?php if ($recusados): ?><h5 style="font-size:13.5px;margin:16px 0 8px">Recusados (<?= count($recusados) ?>)</h5><div class="table-responsive"><table class="table table-striped m-0"><tbody>
+    <?php if ($recusados): ?><h5 style="font-size:13.5px;margin:16px 0 8px">Recusados (<?= count($recusados) ?>)</h5><div class="table-responsive"><table class="table table-striped table-hover m-0"><tbody>
     <?php foreach ($recusados as $c): ?><tr><td><?= e($c['nome']) ?></td><td><?= e($c['email']) ?></td><td class="nowrap"><form method="post" style="display:inline" data-confirmar="Excluir o cadastro recusado de <?= e($c['nome']) ?>?"><?= csrf_field() ?><input type="hidden" name="acao" value="cad_excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>"><button class="btn btn-outline-secondary btn-sm">Excluir</button></form></td></tr>
     <?php endforeach; ?></tbody></table></div><?php endif; ?>
     <p class="text-muted" style="font-size:12px;margin:12px 0 0">Esta lista mostra só nome, e-mail e datas: o sistema não exibe dados financeiros de ninguém.</p>
@@ -180,14 +180,14 @@ $recusados = cadastro_lista('recusado');
         <div class="form-group"><label>Senha <small class="text-muted" id="us-senha-dica">(mínimo 10 caracteres)</small></label><input class="form-control" type="password" name="senha" autocomplete="new-password" minlength="10" maxlength="72"></div>
         <div class="form-group"><label>Papel</label>
           <select class="form-control" name="papel" id="us-papel"><?php foreach (PAPEIS as $k => $rot): ?><option value="<?= e($k) ?>" <?= $k === 'leitor' ? 'selected' : '' ?><?= $k === 'admin' ? ' data-so-admin="1"' : '' ?>><?= e($rot) ?></option><?php endforeach; ?></select></div>
-        <div class="form-group" style="display:flex;align-items:center;gap:8px;padding-top:24px"><input type="checkbox" name="ativo" value="1" id="us-ativo" style="width:auto" checked><label for="us-ativo" style="margin:0">Usuário ativo</label></div>
+        <div class="form-group" style="display:flex;align-items:center;padding-top:24px"><label class="erp-switch" for="us-ativo"><input type="checkbox" name="ativo" value="1" id="us-ativo" checked><span class="erp-switch-slider"></span><span class="erp-switch-label">Usuário ativo</span></label></div>
       </div>
       <div id="us-matriz" class="hidden" style="margin-top:8px">
         <label style="font-weight:700">Permissões por tela</label>
-        <div class="table-responsive"><table class="table table-striped m-0">
+        <div class="table-responsive"><table class="table table-striped table-hover m-0">
           <tbody>
           <?php foreach (MODULOS as $m => $rot): if ($m === 'usuarios') { continue; } ?>
-            <tr><td><?= e($rot) ?></td><td class="us-col-perm"><select class="form-control" name="permissoes[<?= e($m) ?>]" style="height:32px;padding:2px 8px">
+            <tr><td><?= e($rot) ?></td><td class="us-col-perm"><select class="form-control" name="permissoes[<?= e($m) ?>]">
               <?php foreach (NIVEIS as $k => $nr): ?><option value="<?= e($k) ?>"><?= e($nr) ?></option><?php endforeach; ?></select></td></tr>
           <?php endforeach; ?>
           </tbody>

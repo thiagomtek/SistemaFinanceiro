@@ -9,6 +9,22 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.30 — Padronização de tokens (38px, KPIs, .erp-switch, .erp-badge, modais e paginação) (Story 6.4) (build 20261206.11) — 06/12/2026 21:30
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/financeiro.css`, `sistema/assets/js/app.js`, `sistema/index.php`, `sistema/projecao.php`, `sistema/assets/js/projecao.js`, `sistema/cenario.php`, `sistema/assets/js/cenario.js`, `sistema/lancamentos.php`, `sistema/fatura.php`, `sistema/fatura_modais.php`, `sistema/categorias.php`, `sistema/cartoes.php`, `sistema/importar_extrato.php`, `sistema/importar_fatura.php`, `sistema/usuarios.php`, `sistema/login.php`, `sistema/contas.php`, `sistema/investimentos.php`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (15 bloco(s) em 11 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+- `bash tools/ci/validar_repositorio.sh` — `Repositorio OK (803 arquivo(s) rastreado(s) verificado(s)).` (código de saída `0`).
+- Revisão de diff confirmando que `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css` e `sistema/servicos/*Service.php` não foram alterados.
+- Observação: renderização visual no navegador (alinhamento `38px`, `.kpi-grid-5`, `#modal-excluir` em `#0f172a` e clique de backdrop com `ERP.confirm` aberto) não executada neste ambiente CLI sem browser; comportamento confirmado por inspeção de código e linters.
+
+---
+
 ## v1.18.29 — Estados vazios canônicos (.erp-empty-state), loading e tratamento de erro (Story 6.3) (build 20261206.10) — 06/12/2026 21:19
 
 **Status: validada.**

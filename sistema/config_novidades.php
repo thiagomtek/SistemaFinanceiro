@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.30', 'build' => '20261206.11', 'data' => '06/12/2026', 'hora' => '21:30',
+                'titulo' => 'Padronização de tokens (38px, KPIs, .erp-switch, .erp-badge, modais e paginação)',
+                'destaque' => 'Controles de filtro e selects de paginação alinhados em 38px com .form-control; paginação inicial de Lançamentos em 10 itens com aviso acima de 5.000 registros; KPIs com .kpi-icone e grade .kpi-grid-5 equilibrada; checkboxes, badges e botões de ação migrados para .erp-checkbox, .erp-switch, .erp-badge e .erp-btn-acao; modais padronizados com #0f172a, .form-grid e proteção de backdrop sobre ERP.confirm.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Filtros em 38px, KPIs e paginação padronizados', 'descricao' => 'Removidas alturas inline de 32px/36px; adicionada grade .kpi-grid-5 responsiva em Cenário e Fatura; .kpi-icone incluído em Dashboard (saldo por conta) e importações; Lançamentos inicia com 10 itens/página e alerta ao exceder 5.000 em "Todos".'),
+                        array('titulo' => 'Controles .erp-switch, .erp-checkbox, .erp-badge e .erp-btn-acao', 'descricao' => 'Checkboxes, toggles, badges e botões de ação unificados para os componentes canônicos do ERP em Lançamentos, Projeção, Cenário, Cartões, Categorias, Contas, Investimentos, Usuários, Importações e Login.'),
+                        array('titulo' => 'Modais, tabelas e proteção de backdrop', 'descricao' => '#modal-excluir agora usa cabeçalho escuro #0f172a; formulários usam .form-grid; Cartões remove card vazio e #modal-faturas clonado; Usuários ganha table-hover; clique no backdrop não fecha o modal subjacente quando ERP.confirm está aberto.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.29', 'build' => '20261206.10', 'data' => '06/12/2026', 'hora' => '21:19',
                 'titulo' => 'Estados vazios canônicos, loading com ERP.btnLoading e tratamento de erro',
                 'destaque' => 'Todas as telas e painéis agora usam o componente canônico .erp-empty-state no lugar de .vazio e textos soltos; gráficos zerados do Dashboard exibem estado vazio; ações assíncronas adotam ERP.btnLoading e falhas em api_projecao_risco.php e api_favoritos.php oferecem recuperação ou toast de erro.',
