@@ -8,6 +8,24 @@
   var eixoY = { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: '#f1f5f9' } };
 
   window._dashCharts = window._dashCharts || {};
+  function temDadosSerie(labels, series) {
+    if (!Array.isArray(labels) || !labels.length || !Array.isArray(series)) { return false; }
+    return series.some(function (arr) {
+      return Array.isArray(arr) && arr.some(function (v) { return Math.abs(Number(v) || 0) >= 0.005; });
+    });
+  }
+
+  function mostrarVazioGrafico(id, icone, titulo, desc) {
+    var el = document.getElementById(id);
+    if (!el || !el.parentNode) { return; }
+    var vazio = document.createElement('div');
+    vazio.className = 'erp-empty-state';
+    vazio.innerHTML = '<div class="erp-empty-state-icon"><i class="fa ' + icone + '"></i></div>' +
+      '<div class="erp-empty-state-title">' + titulo + '</div>' +
+      '<div class="erp-empty-state-desc">' + desc + '</div>';
+    el.parentNode.replaceWith(vazio);
+  }
+
   function criarGrafico(id, cfg) {
     var el = document.getElementById(id);
     if (!el) { return null; }
@@ -16,17 +34,21 @@
     return window._dashCharts[id];
   }
 
-  criarGrafico('ch-rd', {
-    type: 'bar',
-    data: {
-      labels: D.rd.labels,
-      datasets: [
-        { label: 'Receitas', data: D.rd.rec, backgroundColor: '#16a34a', borderRadius: 4 },
-        { label: 'Despesas', data: D.rd.desp, backgroundColor: '#dc2626', borderRadius: 4 }
-      ]
-    },
-    options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
-  });
+  if (D.rd && temDadosSerie(D.rd.labels, [D.rd.rec, D.rd.desp])) {
+    criarGrafico('ch-rd', {
+      type: 'bar',
+      data: {
+        labels: D.rd.labels,
+        datasets: [
+          { label: 'Receitas', data: D.rd.rec, backgroundColor: '#16a34a', borderRadius: 4 },
+          { label: 'Despesas', data: D.rd.desp, backgroundColor: '#dc2626', borderRadius: 4 }
+        ]
+      },
+      options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
+    });
+  } else {
+    mostrarVazioGrafico('ch-rd', 'fa-bar-chart', 'Sem movimentações no período', 'Lance receitas ou despesas para acompanhar a evolução mensal.');
+  }
 
   if (D.cat) {
     criarGrafico('ch-cat', {
@@ -44,15 +66,19 @@
     });
   }
 
-  criarGrafico('ch-proj', {
-    type: 'line',
-    data: { labels: D.proj.labels, datasets: [
-      { label: 'Patrimônio (contas + investimentos)', data: D.proj.pat, borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.10)', fill: true, tension: .25, pointRadius: 3 },
-      { label: 'Patrimônio líquido de IR/IOF', data: D.proj.patliq, borderColor: '#16a34a', borderDash: [4, 3], fill: false, tension: .25, pointRadius: 2 },
-      { label: 'Saldo em contas', data: D.proj.saldo, borderColor: '#2563eb', fill: false, tension: .25, pointRadius: 2 }
-    ] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + moeda(c); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
-  });
+  if (D.proj && temDadosSerie(D.proj.labels, [D.proj.pat, D.proj.patliq, D.proj.saldo])) {
+    criarGrafico('ch-proj', {
+      type: 'line',
+      data: { labels: D.proj.labels, datasets: [
+        { label: 'Patrimônio (contas + investimentos)', data: D.proj.pat, borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.10)', fill: true, tension: .25, pointRadius: 3 },
+        { label: 'Patrimônio líquido de IR/IOF', data: D.proj.patliq, borderColor: '#16a34a', borderDash: [4, 3], fill: false, tension: .25, pointRadius: 2 },
+        { label: 'Saldo em contas', data: D.proj.saldo, borderColor: '#2563eb', fill: false, tension: .25, pointRadius: 2 }
+      ] },
+      options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + moeda(c); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
+    });
+  } else {
+    mostrarVazioGrafico('ch-proj', 'fa-line-chart', 'Sem dados para projeção', 'Cadastre contas, lançamentos ou investimentos para visualizar a curva.');
+  }
 
   var posLegendaAtual = window.innerWidth < 640 ? 'bottom' : 'right';
   var timerResize = null;

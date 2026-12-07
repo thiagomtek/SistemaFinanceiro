@@ -431,6 +431,8 @@ if (!$sessao):
   </div>
   <p class="text-muted" style="font-size:12px;margin-top:8px">Resgate: o valor do extrato da conta é o líquido; o sistema calcula o bruto, o IR e o IOF e credita na conta exatamente o valor do extrato. Rendimentos de investimento indexado ao CDI já são calculados pelo sistema, por isso aparecem como "Ignorar".</p>
 
+<?php elseif (!$semDestino): ?>
+  <div class="erp-empty-state" style="margin-top:14px"><div class="erp-empty-state-icon"><i class="fa fa-inbox"></i></div><div class="erp-empty-state-title">Nenhuma movimentação encontrada</div><div class="erp-empty-state-desc">Não há movimentações para revisar neste extrato com a data de corte atual.</div></div>
 <?php endif; ?>
 
   <div class="d-flex gap-2 flex-wrap" style="margin-top:12px">
@@ -495,8 +497,12 @@ if (!$sessao):
 <script>
 document.querySelectorAll('.form-envio').forEach(function (f) {
   f.addEventListener('submit', function () {
-    f.querySelector('.btn-ler').disabled = true;
-    f.querySelector('.lendo').classList.remove('hidden');
+    var btn = f.querySelector('.btn-ler');
+    if (btn) {
+      if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btn, true, 'Lendo...'); } else { btn.disabled = true; }
+    }
+    var lendo = f.querySelector('.lendo');
+    if (lendo) { lendo.classList.remove('hidden'); }
   });
 });
 </script>

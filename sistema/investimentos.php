@@ -192,7 +192,7 @@ endforeach; ?>
           <div class="painel" style="margin:0"><h4><i class="fa fa-bar-chart text-primary"></i> Rendimento por mês</h4><div class="chart-box" style="height:260px"><canvas id="pn-ch-rend"></canvas></div></div>
           <div class="painel" style="margin:0"><h4><i class="fa fa-pie-chart text-success"></i> De onde vem o saldo</h4>
             <div class="chart-box" style="height:260px" id="pn-comp-box"><canvas id="pn-ch-comp"></canvas></div>
-            <div class="text-muted hidden" id="pn-comp-vazio" style="padding:30px 20px;text-align:center">Sem rendimento positivo para mostrar a composição.</div></div>
+            <div class="erp-empty-state hidden" id="pn-comp-vazio"><div class="erp-empty-state-icon"><i class="fa fa-pie-chart"></i></div><div class="erp-empty-state-title">Sem rendimento positivo</div><div class="erp-empty-state-desc">Sem rendimento positivo para mostrar a composição.</div></div></div>
         </div>
         <p class="text-muted" id="pn-nota" style="font-size:12px;margin:12px 0 0"></p>
       </div>
@@ -210,7 +210,7 @@ endforeach; ?>
           <div class="table-responsive"><table class="table table-striped table-hover m-0" id="pn-t-movs">
             <thead><tr><th data-sort="data">Data <i class="fa fa-sort"></i></th><th data-sort="texto">Tipo <i class="fa fa-sort"></i></th><th data-sort="texto">Observação <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Valor bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IR <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IOF <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Líquido <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
             <tbody id="pn-movs"></tbody></table></div>
-          <div class="text-muted hidden" id="pn-movs-vazio" style="padding:18px 20px">Sem movimentações.</div></div>
+          <div class="erp-empty-state hidden" id="pn-movs-vazio"><div class="erp-empty-state-icon"><i class="fa fa-history"></i></div><div class="erp-empty-state-title">Sem movimentações</div><div class="erp-empty-state-desc">Nenhuma aplicação, resgate ou rendimento registrado neste investimento.</div></div></div>
       </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-outline-primary hidden" id="pn-alterna"><i class="fa fa-list"></i> <span>Lotes e movimentações</span></button><button type="button" class="btn btn-secondary" data-fechar>Fechar</button></div>

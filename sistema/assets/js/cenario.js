@@ -14,6 +14,11 @@
     return '<span class="erp-badge erp-badge-' + NV[n] + '">' + n + ' · ' + escapeHtml(rotulos[n] || '') + '</span>';
   }
   function link(url) { return /^https?:\/\//.test(url) ? url : '#'; }
+  function emptyStateHtml(icone, titulo, desc) {
+    return '<div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa ' + icone + '"></i></div>' +
+      '<div class="erp-empty-state-title">' + escapeHtml(titulo) + '</div>' +
+      (desc ? '<div class="erp-empty-state-desc">' + desc + '</div>' : '') + '</div>';
+  }
 
   function kpi(cls, icone, rotulo, valor, detalhe) {
     return '<div class="kpi ' + cls + '"><i class="fa ' + icone + ' kpi-icone"></i><div class="kpi-label">' + escapeHtml(rotulo) + '</div><div class="kpi-valor">' + valor + '</div><div class="kpi-detalhe">' + escapeHtml(detalhe) + '</div></div>';
@@ -143,7 +148,11 @@
     var podeAtualizar = !!$('c-atualizar');
     if (!dia) {
       $('c-dia-info').textContent = '';
-      $('c-dia').innerHTML = '<p class="text-muted" style="font-size:13px;margin:0">Ainda não há leitura de notícias.' + (podeAtualizar ? ' Clique em <strong>Atualizar agora</strong> ou aguarde a rotina diária.' : ' Aguarde a rotina diária.') + '</p>';
+      $('c-dia').innerHTML = emptyStateHtml(
+        'fa-newspaper-o',
+        'Ainda não há leitura de notícias',
+        podeAtualizar ? 'Clique em <strong>Atualizar agora</strong> ou aguarde a rotina diária.' : 'Aguarde a rotina diária.'
+      );
       return;
     }
     $('c-dia-info').textContent = '· ' + dataBR(dia.data) + (dia.origem === 'ia' ? ' · resumo por IA (Gemini)' : ' · sem resumo por IA');
@@ -193,12 +202,12 @@
       p.recorrentes.map(function (x) {
         return '<tr><td>' + escapeHtml(x.descricao) + '</td><td class="num">' + dataBR(x.desde) + '</td><td class="num">' + brl(x.valor_inicial) + '</td><td class="num">' + brl(x.valor_atual) + '</td><td class="num ' + (x.var_pct > 0 ? 'text-danger' : 'text-success') + '">' + sinal(x.var_pct) + '</td><td class="num">' + (x.anualizada === null ? '<span class="text-muted">poucos meses</span>' : sinal(x.anualizada)) + '</td></tr>';
       }).join('') + '</tbody></table></div>'
-      : '<p class="text-muted" style="font-size:13px;margin:0">Nenhum gasto recorrente seu mudou de valor no histórico ainda.</p>';
+      : emptyStateHtml('fa-repeat', 'Sem reajustes detectados', 'Nenhum gasto recorrente seu mudou de valor no histórico ainda.');
 
     var c = p.cesta;
     h += '<h5 style="font-size:13.5px;margin:18px 0 8px">Inflação da sua cesta</h5>';
     if (c.ipca_cesta === null) {
-      h += '<p class="text-muted" style="font-size:13px;margin:0">Ainda não dá para calcular: nenhuma categoria sua está ligada a um grupo do IPCA.</p>';
+      h += emptyStateHtml('fa-shopping-basket', 'Cesta ainda não calculada', 'Nenhuma categoria sua está ligada a um grupo do IPCA.');
     } else {
       h += '<p style="font-size:13.5px;margin:0 0 6px">Com o peso dos seus gastos por categoria, o IPCA da sua cesta em 12 meses é <strong>' + pc(c.ipca_cesta) + '</strong>' + (c.ipca_geral !== null ? ' (IPCA geral: ' + pc(c.ipca_geral) + ')' : '') + '. Cobertura: ' + num(c.cobertura_pct, 0) + '% dos seus gastos de 12 meses.</p>';
       if (!c.confiavel) { h += '<p class="text-warning" style="font-size:12.5px;margin:0 0 6px">Cobertura abaixo de 50%: a categoria "Outros" (ou sem categoria) concentra muito do gasto, então esse número é pouco confiável. Recategorizar os lançamentos melhora o cálculo, e o risco de inflação não o usa enquanto estiver assim.</p>'; }
@@ -221,7 +230,7 @@
           '<p><span class="rot-tempo">Passado e presente</span> ' + escapeHtml(m.resumo) + '</p><p><span class="rot-tempo futuro">Futuro (o que se esperava)</span> ' + escapeHtml(m.perspectiva) + '</p></div>';
       }).join('');
     } else {
-      h += '<p class="text-muted" style="font-size:13px">O primeiro fechamento mensal aparece no começo do próximo mês, a partir das leituras diárias deste mês. No mês seguinte você verá aqui o que aconteceu e o que se esperava.</p>';
+      h += emptyStateHtml('fa-calendar-o', 'Sem fechamentos mensais ainda', 'O primeiro fechamento mensal aparece no começo do próximo mês, a partir das leituras diárias deste mês. No mês seguinte você verá aqui o que aconteceu e o que se esperava.');
     }
     h += '<h5 style="font-size:13.5px;margin:16px 0 8px">Risco do seu patrimônio ao longo do tempo</h5>';
     h += d.historico.length ? '<div class="table-responsive"><table class="table table-striped table-hover m-0"><thead><tr><th>Data</th><th class="num">Risco geral</th><th class="num">Selic</th><th class="num">IPCA 12m</th><th class="num">Juro real</th><th class="num">Dólar</th></tr></thead><tbody>' +
@@ -229,13 +238,13 @@
         var i = x.indicadores || {};
         return '<tr><td>' + dataBR(x.data) + '</td><td class="num">' + badge(x.nivel_geral) + '</td><td class="num">' + pc(i.selic) + '</td><td class="num">' + pc(i.ipca_12m) + '</td><td class="num">' + pc(i.juro_real_12m, 1) + '</td><td class="num">' + (i.dolar ? 'R$ ' + num(i.dolar, 2) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="text-muted" style="font-size:12px;margin:8px 0 0">Uma linha por mês (a foto mais recente de cada mês). A rotina grava uma foto por dia.</p>'
-      : '<p class="text-muted" style="font-size:13px;margin:0">Ainda não há fotos de risco guardadas. A primeira é gravada agora, ao abrir "Atualizar agora", e depois uma por dia.</p>';
+      : emptyStateHtml('fa-camera', 'Sem fotos de risco guardadas', 'A primeira é gravada agora, ao abrir "Atualizar agora", e depois uma por dia.');
     $('c-historico').innerHTML = h;
   }
 
   function carregar() {
     $('c-carregando').classList.remove('hidden');
-    $('c-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i>Calculando o risco…';
+    $('c-carregando').innerHTML = emptyStateHtml('fa-spinner fa-spin', 'Calculando o risco…', 'Carregando indicadores, leitura do dia e exposição do patrimônio.');
     $('c-conteudo').classList.add('hidden');
     return window.finFetchJson('api_cenario.php')
       .then(function (d) {
@@ -244,14 +253,13 @@
         $('c-carregando').classList.add('hidden');
         $('c-conteudo').classList.remove('hidden');
       })
-      .catch(function (e) { $('c-carregando').innerHTML = '<div class="alert alert-danger">Não foi possível carregar o cenário (' + escapeHtml(e.message) + ').</div>'; });
+      .catch(function (e) { $('c-carregando').innerHTML = '<div class="alert alert-danger" style="text-align:left;margin:0">Não foi possível carregar o cenário (' + escapeHtml(e.message) + ').</div>'; });
   }
 
   if ($('c-atualizar')) { // so o administrador do sistema tem o botao (a API tambem recusa os demais)
   $('c-atualizar').addEventListener('click', function () {
     var b = this;
-    b.disabled = true;
-    b.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Atualizando…';
+    if (window.ERP && ERP.btnLoading) { ERP.btnLoading(b, true, 'Atualizando...'); } else { b.disabled = true; }
     var fd = new FormData();
     fd.append('csrf', window.CSRF);
     window.finFetchJson('api_cenario_atualizar.php', { method: 'POST', body: fd, retornarStatus: true })
@@ -262,7 +270,7 @@
         return carregar();
       })
       .catch(function (e) { ERP.toast.show('Falha ao atualizar: ' + e.message, 'error'); })
-      .then(function () { b.disabled = false; b.innerHTML = '<i class="fa fa-refresh"></i> Atualizar agora'; });
+      .then(function () { if (window.ERP && ERP.btnLoading) { ERP.btnLoading(b, false); } else { b.disabled = false; } });
   });
   }
 

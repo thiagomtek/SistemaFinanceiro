@@ -119,7 +119,7 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
   <div class="card-body p-0">
 
 <?php if (!$lista): ?>
-  <div class="vazio"><i class="fa fa-university"></i>Nenhuma conta cadastrada. Crie a primeira para começar a lançar receitas e despesas.</div>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-university"></i></div><div class="erp-empty-state-title">Nenhuma conta cadastrada</div><div class="erp-empty-state-desc">Crie a primeira para começar a lançar receitas e despesas.</div></div>
 <?php else: ?>
 <div class="grid-cards" style="padding:16px">
   <?php foreach ($lista as $c): $s = $saldos[$c['id']] ?? 0; $pv = $previstos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>

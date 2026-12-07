@@ -125,7 +125,7 @@ require __DIR__ . '/header.php';
 </div>
 
 <?php if (!$itens): ?>
-  <div class="vazio"><i class="fa fa-inbox"></i>Esta fatura não tem itens. Use <strong>Ajustar fatura</strong> para informar o valor total ou lance as compras do cartão.</div>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-inbox"></i></div><div class="erp-empty-state-title">Esta fatura não tem itens</div><div class="erp-empty-state-desc">Use <strong>Ajustar fatura</strong> para informar o valor total ou lance as compras do cartão.</div></div>
 <?php else: ?>
 <div class="table-responsive">
 <table class="table table-striped table-hover m-0">

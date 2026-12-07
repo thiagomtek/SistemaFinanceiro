@@ -172,8 +172,12 @@ if (!$sessao):
 </div>
 <script>
 document.getElementById('form-envio').addEventListener('submit', function () {
-  document.getElementById('btn-ler').disabled = true;
-  document.getElementById('lendo').classList.remove('hidden');
+  var btn = document.getElementById('btn-ler');
+  if (btn) {
+    if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btn, true, 'Lendo...'); } else { btn.disabled = true; }
+  }
+  var lendo = document.getElementById('lendo');
+  if (lendo) { lendo.classList.remove('hidden'); }
 });
 </script>
 <?php else:
@@ -246,6 +250,9 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     </span>
     <strong id="resumo-sel"></strong>
   </div>
+  <?php if (!$linhas): ?>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-inbox"></i></div><div class="erp-empty-state-title">Nenhum item encontrado na fatura</div><div class="erp-empty-state-desc">O arquivo lido não possui compras ou lançamentos para revisar.</div></div>
+  <?php else: ?>
   <div class="table-responsive">
   <table class="table table-striped table-hover m-0" id="t-itens">
     <thead><tr><th style="width:34px"><input type="checkbox" id="sel-todos" title="Marcar/limpar todos" <?= $podeImportar ? '' : 'disabled' ?>></th><th>Data</th><th>Descrição</th><th class="text-center" title="Lança as parcelas que faltam nas faturas dos meses seguintes">Parcelas<br>restantes</th><th style="min-width:170px">Categoria</th><th class="num">Valor</th><th>Situação</th></tr></thead>
@@ -272,6 +279,7 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     </tbody>
   </table>
   </div>
+  <?php endif; ?>
 
   <?php if ($meta['total'] !== null): ?>
   <div class="painel" style="margin-top:12px">
@@ -294,10 +302,11 @@ document.getElementById('form-envio').addEventListener('submit', function () {
   function atualizar() {
     var n = 0, soma = 0;
     chks.forEach(function (c) { if (c.checked) { n++; soma += parseFloat(c.dataset.valor); } });
-    document.getElementById('resumo-sel').textContent = n + ' item(ns) selecionado(s) · ' + brlTxt(soma);
-    document.getElementById('n-sel').textContent = '(' + n + ')';
+    var r = document.getElementById('resumo-sel'); if (r) { r.textContent = n + ' item(ns) selecionado(s) · ' + brlTxt(soma); }
+    var ns = document.getElementById('n-sel'); if (ns) { ns.textContent = '(' + n + ')'; }
     var habilitados = chks.filter(function (c) { return !c.disabled; }).length;
-    document.getElementById('sel-todos').checked = n > 0 && n === habilitados;
+    var st = document.getElementById('sel-todos');
+    if (st) { st.checked = n > 0 && n === habilitados; }
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-sel]');
@@ -312,7 +321,8 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     e.preventDefault();
     document.querySelectorAll('.chk-rest').forEach(function (c) { if (!c.disabled) { c.checked = r.dataset.rest === '1'; } });
   });
-  document.getElementById('sel-todos').addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { if (!c.disabled) { c.checked = v; } }); atualizar(); });
+  var selTodos = document.getElementById('sel-todos');
+  if (selTodos) { selTodos.addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { if (!c.disabled) { c.checked = v; } }); atualizar(); }); }
   chks.forEach(function (c) { c.addEventListener('change', atualizar); });
   var bt = document.querySelector('[data-confirmar-click]');
   if (bt) {

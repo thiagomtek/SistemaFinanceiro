@@ -84,12 +84,12 @@ require __DIR__ . '/header.php';
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-bar-chart text-primary"></i> Receitas × despesas</h4><div class="chart-box"><canvas id="ch-rd"></canvas></div></div>
   <div class="painel"><h4><i class="fa fa-pie-chart text-warning"></i> Despesas por categoria — <?= e(mes_label($mes)) ?></h4>
-    <?php if ($porCat): ?><div class="chart-box"><canvas id="ch-cat"></canvas></div><?php else: ?><div class="vazio"><i class="fa fa-pie-chart"></i>Sem despesas neste mês.</div><?php endif; ?></div>
+    <?php if ($porCat): ?><div class="chart-box"><canvas id="ch-cat"></canvas></div><?php else: ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-pie-chart"></i></div><div class="erp-empty-state-title">Sem despesas neste mês</div><div class="erp-empty-state-desc">Nenhum gasto registrado para este período.</div></div><?php endif; ?></div>
 </div>
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-line-chart text-success"></i> Patrimônio projetado — contas + investimentos <a href="projecao.php" style="margin-left:auto;font-weight:400;font-size:12px">detalhes ›</a></h4><div class="chart-box"><canvas id="ch-proj"></canvas></div></div>
   <div class="painel"><h4><i class="fa fa-calendar"></i> Próximos vencimentos</h4>
-    <?php if (!$proximos): ?><div class="vazio"><i class="fa fa-check-circle"></i>Nada pendente.</div><?php else: ?>
+    <?php if (!$proximos): ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-check-circle"></i></div><div class="erp-empty-state-title">Nada pendente</div><div class="erp-empty-state-desc">Sem faturas em aberto ou lançamentos pendentes no momento.</div></div><?php else: ?>
     <div class="table-responsive"><table class="table table-striped table-hover m-0"><tbody>
     <?php foreach ($proximos as $p): $atrasado = $p['data'] < $hoje; ?>
       <tr><td class="nowrap"><?= e(data_br($p['data'])) ?> <?= $atrasado ? '<span class="erp-badge erp-badge-danger">atrasado</span>' : '' ?></td>
@@ -100,7 +100,7 @@ require __DIR__ . '/header.php';
 </div>
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-pie-chart text-success"></i> Receitas por categoria — <?= e(mes_label($mes)) ?></h4>
-    <?php if ($porCatRec): ?><div class="chart-box"><canvas id="ch-rec-cat"></canvas></div><?php else: ?><div class="vazio"><i class="fa fa-pie-chart"></i>Sem receitas neste mês.</div><?php endif; ?></div>
+    <?php if ($porCatRec): ?><div class="chart-box"><canvas id="ch-rec-cat"></canvas></div><?php else: ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-pie-chart"></i></div><div class="erp-empty-state-title">Sem receitas neste mês</div><div class="erp-empty-state-desc">Nenhuma receita registrada para este período.</div></div><?php endif; ?></div>
   <div class="painel"><h4><i class="fa fa-tachometer text-primary"></i> Meu desempenho — <?= e(mes_label($mes)) ?></h4>
     <div class="table-responsive"><table class="table table-striped table-hover m-0">
       <tbody>

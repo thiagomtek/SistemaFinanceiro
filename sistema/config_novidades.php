@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.29', 'build' => '20261206.10', 'data' => '06/12/2026', 'hora' => '21:19',
+                'titulo' => 'Estados vazios canônicos, loading com ERP.btnLoading e tratamento de erro',
+                'destaque' => 'Todas as telas e painéis agora usam o componente canônico .erp-empty-state no lugar de .vazio e textos soltos; gráficos zerados do Dashboard exibem estado vazio; ações assíncronas adotam ERP.btnLoading e falhas em api_projecao_risco.php e api_favoritos.php oferecem recuperação ou toast de erro.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Feedback', 'icone' => 'fa-spinner', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Estados vazios e carregamento padronizados (.erp-empty-state)', 'descricao' => 'Contas, Fatura, Dashboard, Projeção, Cenário, Investimentos, Usuários e revisões de Importação passaram a exibir .erp-empty-state; gráficos ch-rd e ch-proj sem dados substituem o .chart-box por estado vazio.'),
+                        array('titulo' => 'Botões com ERP.btnLoading e recuperação de falhas', 'descricao' => 'Projeção, Cenário e importações de extrato/fatura usam ERP.btnLoading; falha em api_projecao_risco.php exibe botão Tentar novamente e falha em api_favoritos.php dispara ERP.toast.error.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.28', 'build' => '20261206.9', 'data' => '06/12/2026', 'hora' => '21:11',
                 'titulo' => 'Fluxo de Categorias, permissões em modo leitura e microcopy de Cenário',
                 'destaque' => 'Categorias agora pré-seleciona o tipo ao criar, filtra categorias principais por tipo e preserva a hierarquia pai › filha; CTAs e telas de importação respeitam o modo leitura; Cenário omite instruções exclusivas de administrador; Login, Cadastro e Projeção ganharam melhorias de usabilidade.',

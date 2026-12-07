@@ -10,7 +10,7 @@ require __DIR__ . '/header.php';
   <?php if (usuario_admin_sistema()): ?><div class="campo" style="min-width:0"><button class="btn btn-primary btn-sm" id="c-atualizar" style="height:36px"><i class="fa fa-refresh"></i> Atualizar agora</button></div><?php endif; ?>
 </div>
 
-<div id="c-carregando" class="vazio"><i class="fa fa-spinner fa-spin"></i>Calculando o risco…</div>
+<div id="c-carregando"><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-spinner fa-spin"></i></div><div class="erp-empty-state-title">Calculando o risco…</div><div class="erp-empty-state-desc">Carregando indicadores, leitura do dia e exposição do patrimônio.</div></div></div>
 <div id="c-conteudo" class="hidden">
   <div class="kpi-grid" id="c-kpis"></div>
 

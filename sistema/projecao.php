@@ -28,7 +28,7 @@ require __DIR__ . '/header.php';
   </div>
 </details>
 
-<div id="p-carregando" class="vazio"><i class="fa fa-spinner fa-spin"></i>Calculando projeção…</div>
+<div id="p-carregando"><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-spinner fa-spin"></i></div><div class="erp-empty-state-title">Calculando projeção…</div><div class="erp-empty-state-desc">Aguarde enquanto simulamos os saldos futuros.</div></div></div>
 <div id="p-conteudo" class="hidden">
   <div class="kpi-grid">
     <div class="kpi azul"><i class="fa fa-balance-scale kpi-icone"></i><div class="kpi-label">Patrimônio hoje (contas + investimentos)</div><div class="kpi-valor" id="k-pat-hoje"></div><div class="kpi-detalhe" id="k-pat-hoje-d"></div></div>
@@ -63,7 +63,7 @@ require __DIR__ . '/header.php';
     </details>
   </div>
   <div class="painel" id="p-risco"><h4><i class="fa fa-shield text-primary"></i> Risco do patrimônio: cenários de Selic <small class="text-muted" id="p-risco-info" style="font-weight:400"></small></h4>
-    <div id="p-risco-carregando" class="text-muted" style="font-size:13px"><i class="fa fa-spinner fa-spin"></i> Calculando os cenários…</div>
+    <div id="p-risco-carregando"><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-spinner fa-spin"></i></div><div class="erp-empty-state-title">Calculando os cenários…</div><div class="erp-empty-state-desc">Simulando a sensibilidade do patrimônio frente à Selic.</div></div></div>
     <div id="p-risco-corpo" class="hidden">
       <p id="p-risco-resumo" style="font-size:13.5px;margin:0 0 12px"></p>
       <div class="table-responsive"><table class="table table-striped table-hover m-0" id="t-risco"><thead><tr><th>Cenário</th><th class="num" title="Selic meta estimada: CDI + 0,10 p.p.">Selic</th><th class="num">CDI</th><th class="num">Patrimônio ao fim</th><th class="num" title="Diferença para o cenário base, em R$">Diferença</th><th class="num">Diferença %</th><th class="num" title="Rendimento bruto das aplicações somado em todo o horizonte">Rendimento no período</th></tr></thead><tbody></tbody></table></div>
