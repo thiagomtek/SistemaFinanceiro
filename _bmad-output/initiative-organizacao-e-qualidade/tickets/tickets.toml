@@ -36,3 +36,19 @@ after = [
   { epic = 1, needs = "validação automática de JS embutido e PHP ativa" },
   { epic = 2, needs = "VALIDACOES_FUNCIONALIDADES.md arquivado e DICIONARIO_DADOS.md estabelecido" }
 ]
+
+[[epic]]
+id = 5
+slug = "epic-correcao-bugs-revisao"
+title = "Correção de Bugs e Endurecimento Pós-Revisão"
+description = "Correção dos 62 achados da revisão de código (IDOR, sessão/senhas, integridade contábil, extratos/importações, CLI/PWA, telas/JS) e cobertura das lacunas de testes."
+covers = ["CAP-5"]
+okrs = ["OKR-5"]
+
+[[epic]]
+id = 6
+slug = "epic-remediacao-ux"
+title = "Remediação de UX, Responsividade e Consistência Visual"
+description = "Execução das 4 fatias da auditoria de UX (responsividade mobile e sufixos, fluxo de categorias/permissões/microcopy, estados vazios/loading/erro e padronização de tokens) conforme PADROES_INTERFACE.md."
+covers = ["CAP-6"]
+okrs = ["OKR-6"]

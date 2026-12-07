@@ -71,5 +71,22 @@ if ($sucesso === '' && $modo !== 'fechado') {
       <p style="text-align:center;margin:14px 0 0"><a href="login.php"><i class="fa fa-arrow-left"></i> Voltar para a entrada</a></p>
     <?php endif; ?>
   </form>
+<script>
+(function () {
+  var form = document.querySelector('form.login-box');
+  var btn = form ? form.querySelector('button[type="submit"]') : null;
+  if (!form || !btn) { return; }
+  var orig = btn.innerHTML;
+  form.addEventListener('submit', function (e) {
+    if (btn.disabled) { e.preventDefault(); return; }
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Aguarde…';
+  });
+  window.addEventListener('pageshow', function () {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  });
+})();
+</script>
 </body>
 </html>

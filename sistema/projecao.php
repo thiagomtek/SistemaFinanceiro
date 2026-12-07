@@ -7,12 +7,12 @@ require __DIR__ . '/header.php';
 <form class="filtros" id="form-proj" onsubmit="return false">
   <div class="campo"><label>Horizonte</label>
     <select class="form-control" id="p-meses"><option value="6">6 meses</option><option value="12" selected>12 meses</option><option value="24">24 meses</option><option value="36">36 meses</option><option value="60">60 meses</option></select></div>
-  <div class="campo"><label title="Tudo que sobra no mês (receitas − despesas − faturas) é investido no fim do mês e rende a este % do CDI. 100% é o cenário conservador.">Sobra do mês rende</label><div class="fin-field-suffix"><input class="form-control" id="p-pct" inputmode="decimal" value="100"><span class="fin-suffix">% do CDI</span></div></div>
+  <div class="campo"><label title="Tudo que sobra no mês (receitas − despesas − faturas) é investido no fim do mês e rende a este % do CDI. 100% é o cenário conservador.">Sobra do mês rende</label><div class="fin-field-suffix fin-field-suffix-lg"><input class="form-control" id="p-pct" inputmode="decimal" value="100"><span class="fin-suffix">% do CDI</span></div></div>
   <div class="campo"><label title="Aporte fixo além da sobra do mês (opcional)">Aporte extra mensal</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="p-aporte" inputmode="decimal" value="0"></div></div>
   <div class="campo"><label for="p-media" title="Soma a média dos últimos 3 meses de receitas e despesas avulsas (sem parcela/recorrência) ao que ainda não está agendado">Média de gastos avulsos</label>
-    <label class="opcao-caixa" for="p-media"><input type="checkbox" id="p-media" checked> Incluir média histórica</label></div>
-  <div class="campo"><label title="Deixe em branco para usar o CDI de hoje (Banco Central)">CDI do cenário</label><div class="fin-field-suffix"><input class="form-control" id="p-cdi" inputmode="decimal" placeholder="CDI de hoje"><span class="fin-suffix">% a.a.</span></div></div>
-  <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" id="p-ok" style="height:36px"><i class="fa fa-refresh"></i> Recalcular</button></div>
+    <label class="erp-checkbox" for="p-media"><input type="checkbox" id="p-media" checked><span class="erp-checkbox-box"></span><span>Incluir média histórica</span></label></div>
+  <div class="campo campo-cdi"><label title="Deixe em branco para usar o CDI de hoje (Banco Central)">CDI do cenário</label><div class="fin-field-suffix fin-field-suffix-md"><input class="form-control" id="p-cdi" inputmode="decimal" placeholder="CDI de hoje"><span class="fin-suffix">% a.a.</span></div></div>
+  <div class="campo"><label>&nbsp;</label><button class="btn btn-primary btn-sm" id="p-ok"><i class="fa fa-refresh"></i> Recalcular</button></div>
 </form>
 
 <details class="info-media" id="p-media-info">
@@ -28,7 +28,7 @@ require __DIR__ . '/header.php';
   </div>
 </details>
 
-<div id="p-carregando" class="vazio"><i class="fa fa-spinner fa-spin"></i>Calculando projeção…</div>
+<div id="p-carregando"><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-spinner fa-spin"></i></div><div class="erp-empty-state-title">Calculando projeção…</div><div class="erp-empty-state-desc">Aguarde enquanto simulamos os saldos futuros.</div></div></div>
 <div id="p-conteudo" class="hidden">
   <div class="kpi-grid">
     <div class="kpi azul"><i class="fa fa-balance-scale kpi-icone"></i><div class="kpi-label">Patrimônio hoje (contas + investimentos)</div><div class="kpi-valor" id="k-pat-hoje"></div><div class="kpi-detalhe" id="k-pat-hoje-d"></div></div>
@@ -49,10 +49,21 @@ require __DIR__ . '/header.php';
   </div>
   <div class="painel"><h4><i class="fa fa-table"></i> Detalhe mês a mês</h4>
     <div class="table-responsive"><table class="table table-striped table-hover m-0" id="t-proj"><thead><tr><th>Mês</th><th class="num">Receitas</th><th class="num">Despesas</th><th class="num">Faturas</th><th class="num" title="Receitas − despesas − faturas. Aplicar ou resgatar investimento só muda o dinheiro de lugar e não entra aqui">Resultado</th><th class="num" title="Rendimento bruto esperado das aplicações no mês, em R$ (antes de IR e IOF, que só são cobrados no resgate): os investimentos de hoje pelo CDI e pelo % de cada um, e os aportes da sobra pelo % do CDI escolhido. Aplicar e resgatar não contam. No mês atual é o mês inteiro.">Rendimento</th><th class="num" title="Sobra do mês investida no fim do mês">Investido na sobra</th><th class="num">Saldo em contas</th><th class="num">Investido</th><th class="num">Patrimônio</th><th class="num" title="Contas + investimentos líquidos de IR e IOF">Patr. líquido</th></tr></thead><tbody></tbody></table></div>
-    <p class="text-muted" style="font-size:12px;margin-top:8px"><strong>Saldo em contas</strong> é só a conta corrente; <strong>patrimônio</strong> soma contas e investimentos (bruto, e líquido de IR/IOF). No mês atual, receitas, despesas e faturas somam o que já foi recebido/pago (passe o mouse sobre o valor) e o que ainda falta; o saldo parte do saldo de hoje e só considera o que falta. <strong>Resultado = receitas − despesas − faturas</strong>: o que sobrou ou faltou no mês, somando conta e investimentos. Aplicar ou resgatar investimento só muda o dinheiro de lugar (aparece em <em>Saldo em contas</em> e <em>Investido</em>) e não conta como gasto. <strong>Rendimento</strong> é o ganho bruto esperado das aplicações no mês: saldo no fim do mês menos o saldo do mês anterior, descontadas as aplicações e somados os resgates do mês (o IR e o IOF só aparecem no resgate, por isso o <em>Patr. líquido</em> mostra o valor depois deles). Faturas em aberto entram no dia do vencimento. Lançamentos pendentes atrasados são considerados hoje. <strong>O que sobra em cada mês (receitas − despesas − faturas) é investido no fim do mês</strong> e rende ao % do CDI escolhido (100% é o cenário conservador); os aportes também rendem nos meses seguintes. Mês de falta sai do saldo da conta, e a sobra só é investida depois de a conta voltar a ficar positiva. Os investimentos atuais rendem pelo CDI e pelo % de cada um.</p>
+    <details class="info-media" style="margin:12px 0 0">
+      <summary><i class="fa fa-info-circle"></i> <strong>Como ler o detalhe mês a mês</strong> <span class="info-media-link">Ver regras do cálculo</span></summary>
+      <div class="info-media-corpo">
+        <ul>
+          <li><strong>Saldo em contas vs. Patrimônio:</strong> <em>Saldo em contas</em> é só a conta corrente; <em>Patrimônio</em> soma contas e investimentos (bruto, e líquido de IR/IOF).</li>
+          <li><strong>Mês atual:</strong> receitas, despesas e faturas somam o que já foi recebido/pago (passe o mouse sobre o valor) e o que ainda falta; o saldo parte do saldo de hoje e só considera o que falta. Lançamentos pendentes atrasados são considerados hoje e faturas em aberto entram no dia do vencimento.</li>
+          <li><strong>Resultado = receitas − despesas − faturas:</strong> o que sobrou ou faltou no mês, somando conta e investimentos. Aplicar ou resgatar investimento só muda o dinheiro de lugar (aparece em <em>Saldo em contas</em> e <em>Investido</em>) e não conta como gasto.</li>
+          <li><strong>Rendimento:</strong> ganho bruto esperado das aplicações no mês (saldo no fim do mês menos o saldo do mês anterior, descontadas as aplicações e somados os resgates do mês). O IR e o IOF só aparecem no resgate, por isso o <em>Patr. líquido</em> mostra o valor depois deles.</li>
+          <li><strong>Reinvestimento da sobra:</strong> o que sobra em cada mês é investido no fim do mês ao % do CDI escolhido (100% é o cenário conservador) e os aportes também rendem nos meses seguintes. Mês de falta sai do saldo da conta, e a sobra só é investida depois de a conta voltar a ficar positiva. Os investimentos atuais rendem pelo CDI e pelo % de cada um.</li>
+        </ul>
+      </div>
+    </details>
   </div>
   <div class="painel" id="p-risco"><h4><i class="fa fa-shield text-primary"></i> Risco do patrimônio: cenários de Selic <small class="text-muted" id="p-risco-info" style="font-weight:400"></small></h4>
-    <div id="p-risco-carregando" class="text-muted" style="font-size:13px"><i class="fa fa-spinner fa-spin"></i> Calculando os cenários…</div>
+    <div id="p-risco-carregando"><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-spinner fa-spin"></i></div><div class="erp-empty-state-title">Calculando os cenários…</div><div class="erp-empty-state-desc">Simulando a sensibilidade do patrimônio frente à Selic.</div></div></div>
     <div id="p-risco-corpo" class="hidden">
       <p id="p-risco-resumo" style="font-size:13.5px;margin:0 0 12px"></p>
       <div class="table-responsive"><table class="table table-striped table-hover m-0" id="t-risco"><thead><tr><th>Cenário</th><th class="num" title="Selic meta estimada: CDI + 0,10 p.p.">Selic</th><th class="num">CDI</th><th class="num">Patrimônio ao fim</th><th class="num" title="Diferença para o cenário base, em R$">Diferença</th><th class="num">Diferença %</th><th class="num" title="Rendimento bruto das aplicações somado em todo o horizonte">Rendimento no período</th></tr></thead><tbody></tbody></table></div>
@@ -60,7 +71,17 @@ require __DIR__ . '/header.php';
       <div class="table-responsive"><table class="table table-striped table-hover m-0" id="t-risco-idx"><thead><tr><th>Tipo de rendimento</th><th class="num">Valor</th><th class="num">% do investido</th><th>Efeito de mudança na Selic</th></tr></thead><tbody></tbody></table></div>
       <h5 style="font-size:13.5px;margin:18px 0 8px">Concentração por instituição</h5>
       <div class="table-responsive"><table class="table table-striped table-hover m-0" id="t-risco-inst"><thead><tr><th>Instituição</th><th class="num">Saldo</th><th class="num">% do investido</th><th class="num">Renda fixa</th><th class="num" title="Renda fixa na instituição dividida por R$ 250 mil (limite do FGC por CPF e por instituição)">Uso do limite do FGC</th></tr></thead><tbody></tbody></table></div>
-      <p class="text-muted" style="font-size:12px;margin:10px 0 0">Os cenários rodam a mesma projeção acima com o CDI deslocado em pontos percentuais (a Selic e o CDI andam juntos); os meses já passados não mudam. Só o que rende por CDI reage: <strong>pré-fixados</strong> seguem a taxa contratada, a <strong>poupança</strong> segue a Selic de hoje e investimentos <strong>manuais</strong> (ações, FII, fundos, cripto) não têm o risco de mercado medido aqui. A marcação a mercado de títulos pré-fixados também não é calculada. O limite do FGC (R$ 250 mil por CPF e por instituição) vale para CDB, RDB, LCI e LCA, e não para Tesouro Direto nem fundos: o sistema soma toda a renda fixa da instituição, então confira os produtos. É uma simulação para apoiar a decisão e não uma recomendação de investimento.</p>
+      <details class="info-media" style="margin:12px 0 0">
+        <summary><i class="fa fa-info-circle"></i> <strong>Como os cenários de Selic e o limite do FGC funcionam</strong> <span class="info-media-link">Ver detalhes</span></summary>
+        <div class="info-media-corpo">
+          <ul>
+            <li><strong>Simulação por CDI:</strong> os cenários rodam a mesma projeção acima com o CDI deslocado em pontos percentuais (Selic e CDI andam juntos); meses já passados não mudam.</li>
+            <li><strong>O que reage e o que não reage:</strong> só o que rende por CDI reage. <strong>Pré-fixados</strong> seguem a taxa contratada, a <strong>poupança</strong> segue a Selic de hoje e investimentos <strong>manuais</strong> (ações, FII, fundos, cripto) não têm risco de mercado medido aqui. A marcação a mercado de títulos pré-fixados também não é calculada.</li>
+            <li><strong>Limite do FGC (R$ 250 mil por CPF e instituição):</strong> vale para CDB, RDB, LCI e LCA, e não para Tesouro Direto nem fundos; o sistema soma toda a renda fixa da instituição, então confira os produtos.</li>
+            <li><strong>Aviso:</strong> é uma simulação para apoiar a decisão e não uma recomendação de investimento.</li>
+          </ul>
+        </div>
+      </details>
     </div>
   </div>
 </div>

@@ -134,6 +134,10 @@ if (($_GET['etapa'] ?? '') === 'revisar' && !$sessao) {
 
 $PAGINA = ['Importar fatura de cartão', 'fa-upload', 'cartoes.php', 'PDF (lido por IA), CSV ou Excel: você aprova cada item antes de gravar', 'warning'];
 require __DIR__ . '/header.php';
+$podeImportar = permissao_pode('importacoes', 'editar');
+if (!$podeImportar): ?>
+<div class="alert alert-warning"><i class="fa fa-lock"></i> Você está em <strong>modo leitura</strong> e não tem permissão para importar faturas.</div>
+<?php endif;
 
 if (!$sessao):
     $cartaoPre = (int) ($_GET['cartao'] ?? 0);
@@ -144,12 +148,12 @@ if (!$sessao):
     <form method="post" enctype="multipart/form-data" id="form-envio">
       <?= csrf_field() ?><input type="hidden" name="acao" value="enviar">
       <div class="form-group"><label>Cartão (opcional: a IA sugere pelo PDF)</label>
-        <select class="form-control" name="cartao_id"><?= opcoes($cartoes, 'id', 'nome', $cartaoPre, true, 'Detectar / escolher depois') ?></select></div>
-      <div class="form-group"><label>Arquivo da fatura (PDF, CSV ou Excel .xlsx, até 10 MB)</label><input class="form-control" type="file" name="arquivo" accept=".pdf,.csv,.txt,.xlsx,.xls" required></div>
-      <div class="form-group"><label>Senha do PDF (se houver)</label><input class="form-control" type="password" name="senha" autocomplete="off" placeholder="Usada só para abrir o arquivo; não é gravada"></div>
+        <select class="form-control" name="cartao_id" <?= $podeImportar ? '' : 'disabled' ?>><?= opcoes($cartoes, 'id', 'nome', $cartaoPre, true, 'Detectar / escolher depois') ?></select></div>
+      <div class="form-group"><label>Arquivo da fatura (PDF, CSV ou Excel .xlsx, até 10 MB)</label><input class="form-control" type="file" name="arquivo" accept=".pdf,.csv,.txt,.xlsx,.xls" required <?= $podeImportar ? '' : 'disabled' ?>></div>
+      <div class="form-group"><label>Senha do PDF (se houver)</label><input class="form-control" type="password" name="senha" autocomplete="off" placeholder="Usada só para abrir o arquivo; não é gravada" <?= $podeImportar ? '' : 'disabled' ?>></div>
       <div class="form-group"><label>Em CSV/Excel, as compras vêm com valor…</label>
-        <select class="form-control" name="sinal"><option value="positivo">Positivo (faturas de banco)</option><option value="negativo">Negativo (padrão Mobills)</option></select></div>
-      <button class="btn btn-success" id="btn-ler"><i class="fa fa-search"></i> Ler fatura</button>
+        <select class="form-control" name="sinal" <?= $podeImportar ? '' : 'disabled' ?>><option value="positivo">Positivo (faturas de banco)</option><option value="negativo">Negativo (padrão Mobills)</option></select></div>
+      <button class="btn btn-success" id="btn-ler" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-search"></i> Ler fatura</button>
       <span class="text-muted hidden" id="lendo"><i class="fa fa-spinner fa-spin"></i> Lendo… PDFs podem levar até 2 minutos.</span>
     </form>
   </div>
@@ -168,8 +172,12 @@ if (!$sessao):
 </div>
 <script>
 document.getElementById('form-envio').addEventListener('submit', function () {
-  document.getElementById('btn-ler').disabled = true;
-  document.getElementById('lendo').classList.remove('hidden');
+  var btn = document.getElementById('btn-ler');
+  if (btn) {
+    if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btn, true, 'Lendo...'); } else { btn.disabled = true; }
+  }
+  var lendo = document.getElementById('lendo');
+  if (lendo) { lendo.classList.remove('hidden'); }
 });
 </script>
 <?php else:
@@ -208,11 +216,11 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     $diff = $meta['total'] !== null ? round($meta['total'] - $meta['soma_itens'], 2) : null;
 ?>
 <div class="kpi-grid">
-  <div class="kpi azul"><div class="kpi-label">Arquivo</div><div class="kpi-valor" style="font-size:15px;word-break:break-all"><?= e($sessao['arquivo']) ?></div>
+  <div class="kpi azul"><i class="fa fa-file-text-o kpi-icone"></i><div class="kpi-label">Arquivo</div><div class="kpi-valor" style="word-break:break-all"><?= e($sessao['arquivo']) ?></div>
     <div class="kpi-detalhe"><?= ($meta['origem'] ?? '') === 'pdf' ? 'PDF lido por IA' . ($meta['modelo'] ? ' (' . e($meta['modelo']) . ')' : '') : 'Planilha' ?><?= $meta['emissor'] ? ' · ' . e(trim($meta['emissor'] . ' ' . $meta['produto'] . ' ' . ($meta['final_cartao'] ? '•••• ' . $meta['final_cartao'] : ''))) : '' ?></div></div>
-  <div class="kpi roxo"><div class="kpi-label">Total da fatura no arquivo</div><div class="kpi-valor"><?= $meta['total'] !== null ? brl($meta['total']) : '—' ?></div>
+  <div class="kpi roxo"><i class="fa fa-credit-card kpi-icone"></i><div class="kpi-label">Total da fatura no arquivo</div><div class="kpi-valor"><?= $meta['total'] !== null ? brl($meta['total']) : '—' ?></div>
     <div class="kpi-detalhe">Soma dos itens lidos: <?= brl($meta['soma_itens']) ?><?= $diff !== null && abs($diff) >= 0.005 ? ' · <span class="text-danger">diferença ' . brl($diff) . '</span>' : '' ?></div></div>
-  <div class="kpi verde"><div class="kpi-label">Situação dos <?= count($linhas) ?> itens</div><div class="kpi-valor" style="font-size:16px"><?= $cont['novo'] ?> novos · <?= $cont['provavel'] ?> duplicados? · <?= $cont['existe'] ?> já existem</div><div class="kpi-detalhe">Comparados com o banco<?= $cartaoRow ? ' (cartão ' . e($cartaoRow['nome']) . ')' : '' ?></div></div>
+  <div class="kpi verde"><i class="fa fa-check-square-o kpi-icone"></i><div class="kpi-label">Situação dos <?= count($linhas) ?> itens</div><div class="kpi-valor"><?= $cont['novo'] ?> novos · <?= $cont['provavel'] ?> duplicados? · <?= $cont['existe'] ?> já existem</div><div class="kpi-detalhe">Comparados com o banco<?= $cartaoRow ? ' (cartão ' . e($cartaoRow['nome']) . ')' : '' ?></div></div>
 </div>
 <?php foreach ($avisos as $a): ?><div class="alert alert-warning"><?= e($a) ?></div><?php endforeach; ?>
 <?php if ($diff !== null && abs($diff) >= 0.005): ?>
@@ -242,44 +250,47 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     </span>
     <strong id="resumo-sel"></strong>
   </div>
+  <?php if (!$linhas): ?>
+  <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-inbox"></i></div><div class="erp-empty-state-title">Nenhum item encontrado na fatura</div><div class="erp-empty-state-desc">O arquivo lido não possui compras ou lançamentos para revisar.</div></div>
+  <?php else: ?>
   <div class="table-responsive">
   <table class="table table-striped table-hover m-0" id="t-itens">
-    <thead><tr><th style="width:34px"><input type="checkbox" id="sel-todos" title="Marcar/limpar todos"></th><th>Data</th><th>Descrição</th><th class="text-center" title="Lança as parcelas que faltam nas faturas dos meses seguintes">Parcelas<br>restantes</th><th style="min-width:170px">Categoria</th><th class="num">Valor</th><th>Situação</th></tr></thead>
+    <thead><tr><th style="width:34px"><label class="erp-checkbox" title="Marcar/limpar todos"><input type="checkbox" id="sel-todos" <?= $podeImportar ? '' : 'disabled' ?>><span class="erp-checkbox-box"></span></label></th><th>Data</th><th>Descrição</th><th class="text-center" title="Lança as parcelas que faltam nas faturas dos meses seguintes">Parcelas<br>restantes</th><th style="min-width:170px">Categoria</th><th class="num">Valor</th><th>Situação</th></tr></thead>
     <tbody>
     <?php foreach ($linhas as $i => $l):
         $catSel = fatura_categoria_por_nome($l['categoria'] ?? '', $catsDb);
-        $cls = $l['status'] === 'novo' ? 'success' : ($l['status'] === 'provavel' ? 'warning' : 'secondary');
+        $cls = $l['status'] === 'novo' ? 'success' : ($l['status'] === 'provavel' ? 'warning' : 'neutral');
         $rot = $l['status'] === 'novo' ? 'Novo' : ($l['status'] === 'provavel' ? 'Possível duplicado' : 'Já existe');
     ?>
       <tr class="<?= $l['status'] === 'existe' ? 'pendente' : '' ?>">
-        <td><input type="checkbox" class="chk-item" name="sel[]" value="<?= (int) $i ?>" data-status="<?= e($l['status']) ?>" data-valor="<?= e($l['valor']) ?>" <?= $l['status'] === 'novo' && $cartaoId ? 'checked' : '' ?> <?= $cartaoId ? '' : 'disabled' ?>></td>
+        <td><label class="erp-checkbox"><input type="checkbox" class="chk-item" name="sel[]" value="<?= (int) $i ?>" data-status="<?= e($l['status']) ?>" data-valor="<?= e($l['valor']) ?>" <?= $l['status'] === 'novo' && $cartaoId && $podeImportar ? 'checked' : '' ?> <?= ($podeImportar && $cartaoId) ? '' : 'disabled' ?>><span class="erp-checkbox-box"></span></label></td>
         <td class="nowrap"><?= e(data_br($l['data'])) ?></td>
         <td><?= e($l['descricao']) ?>
           <?php if (($l['tags'] ?? '') === 'credito'): ?> <span class="erp-badge erp-badge-success">crédito</span><?php elseif (($l['tags'] ?? '') === 'encargo'): ?> <span class="erp-badge erp-badge-danger">encargo</span><?php endif; ?></td>
-        <td class="text-center nowrap"><?php if (($l['restantes_qtd'] ?? 0) > 0): ?><label style="margin:0;font-weight:400" title="Lançar as <?= (int) $l['restantes_qtd'] ?> parcela(s) restante(s) nas faturas seguintes"><input type="checkbox" class="chk-rest" name="rest[<?= (int) $i ?>]" value="1" style="width:auto" <?= $l['status'] === 'novo' ? 'checked' : '' ?>> +<?= (int) $l['restantes_qtd'] ?></label><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
-        <td><select class="form-control" name="cat[<?= (int) $i ?>]" style="height:32px;padding:2px 8px;font-size:12px">
+        <td class="text-center nowrap"><?php if (($l['restantes_qtd'] ?? 0) > 0): ?><label class="erp-checkbox" title="Lançar as <?= (int) $l['restantes_qtd'] ?> parcela(s) restante(s) nas faturas seguintes"><input type="checkbox" class="chk-rest" name="rest[<?= (int) $i ?>]" value="1" <?= $l['status'] === 'novo' ? 'checked' : '' ?> <?= $podeImportar ? '' : 'disabled' ?>><span class="erp-checkbox-box"></span><span>+<?= (int) $l['restantes_qtd'] ?></span></label><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
+        <td><select class="form-control" name="cat[<?= (int) $i ?>]" <?= $podeImportar ? '' : 'disabled' ?>>
           <option value="">— sem categoria —</option>
           <?php foreach ($catsDb as $c): ?><option value="<?= (int) $c['id'] ?>" <?= $catSel === (int) $c['id'] ? 'selected' : '' ?>><?= e(($c['pai_nome'] ? $c['pai_nome'] . ' › ' : '') . $c['nome']) ?></option><?php endforeach; ?>
         </select></td>
         <td class="num <?= $l['valor'] < 0 ? 'text-success' : 'text-danger' ?>"><strong><?= $l['valor'] < 0 ? '+' : '−' ?> <?= brl(abs($l['valor'])) ?></strong></td>
-        <td><span class="badge badge-<?= $cls ?>"><?= $rot ?></span><?= $l['parecido'] !== '' ? '<br><small class="text-muted">' . e($l['parecido']) . '</small>' : '' ?></td>
+        <td><span class="erp-badge erp-badge-<?= $cls ?>"><?= $rot ?></span><?= $l['parecido'] !== '' ? '<br><small class="text-muted">' . e($l['parecido']) . '</small>' : '' ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
   </table>
   </div>
+  <?php endif; ?>
 
   <?php if ($meta['total'] !== null): ?>
   <div class="painel" style="margin-top:12px">
-    <label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" name="ajustar" value="1" checked style="width:auto">
-      Ajustar a fatura ao total do arquivo (<?= brl($meta['total']) ?>): cria ou atualiza o item <em>Reajuste de fatura</em> com a diferença.</label>
+    <div style="padding:12px 16px"><label class="erp-switch"><input type="checkbox" name="ajustar" value="1" checked <?= $podeImportar ? '' : 'disabled' ?>><span class="erp-switch-slider"></span><span class="erp-switch-label">Ajustar a fatura ao total do arquivo (<?= brl($meta['total']) ?>): cria ou atualiza o item <em>Reajuste de fatura</em> com a diferença.</span></label></div>
   </div>
   <?php endif; ?>
 
   <div class="d-flex gap-2 flex-wrap" style="margin-top:12px">
-    <button class="btn btn-success" name="modo" value="selecionados" <?= $cartaoId ? '' : 'disabled' ?>><i class="fa fa-check"></i> Importar selecionados <span id="n-sel"></span></button>
-    <button class="btn btn-outline-success" name="modo" value="todos_novos" <?= $cartaoId && $cont['novo'] ? '' : 'disabled' ?> data-confirmar-click="Importar todos os <?= (int) $cont['novo'] ?> itens novos?"><i class="fa fa-check-double"></i> Importar todos os novos (<?= (int) $cont['novo'] ?>)</button>
-    <button class="btn btn-secondary" type="submit" name="acao" value="cancelar" formnovalidate>Cancelar</button>
+    <button class="btn btn-success" name="modo" value="selecionados" <?= ($podeImportar && $cartaoId) ? '' : 'disabled' ?>><i class="fa fa-check"></i> Importar selecionados <span id="n-sel"></span></button>
+    <button class="btn btn-outline-success" name="modo" value="todos_novos" <?= ($podeImportar && $cartaoId && $cont['novo']) ? '' : 'disabled' ?> data-confirmar-click="Importar todos os <?= (int) $cont['novo'] ?> itens novos?"><i class="fa fa-check-double"></i> Importar todos os novos (<?= (int) $cont['novo'] ?>)</button>
+    <button class="btn btn-secondary" type="submit" name="acao" value="cancelar" formnovalidate <?= $podeImportar ? '' : 'disabled' ?>>Cancelar</button>
   </div>
   <?php if (!$cartaoId): ?><p class="text-muted" style="margin-top:8px">Escolha o cartão acima para comparar com o banco e liberar a importação.</p><?php endif; ?>
 </form>
@@ -290,10 +301,11 @@ document.getElementById('form-envio').addEventListener('submit', function () {
   function atualizar() {
     var n = 0, soma = 0;
     chks.forEach(function (c) { if (c.checked) { n++; soma += parseFloat(c.dataset.valor); } });
-    document.getElementById('resumo-sel').textContent = n + ' item(ns) selecionado(s) · ' + brlTxt(soma);
-    document.getElementById('n-sel').textContent = '(' + n + ')';
+    var r = document.getElementById('resumo-sel'); if (r) { r.textContent = n + ' item(ns) selecionado(s) · ' + brlTxt(soma); }
+    var ns = document.getElementById('n-sel'); if (ns) { ns.textContent = '(' + n + ')'; }
     var habilitados = chks.filter(function (c) { return !c.disabled; }).length;
-    document.getElementById('sel-todos').checked = n > 0 && n === habilitados;
+    var st = document.getElementById('sel-todos');
+    if (st) { st.checked = n > 0 && n === habilitados; }
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-sel]');
@@ -306,9 +318,10 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     var r = e.target.closest('[data-rest]');
     if (!r) { return; }
     e.preventDefault();
-    document.querySelectorAll('.chk-rest').forEach(function (c) { c.checked = r.dataset.rest === '1'; });
+    document.querySelectorAll('.chk-rest').forEach(function (c) { if (!c.disabled) { c.checked = r.dataset.rest === '1'; } });
   });
-  document.getElementById('sel-todos').addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { if (!c.disabled) { c.checked = v; } }); atualizar(); });
+  var selTodos = document.getElementById('sel-todos');
+  if (selTodos) { selTodos.addEventListener('change', function () { var v = this.checked; chks.forEach(function (c) { if (!c.disabled) { c.checked = v; } }); atualizar(); }); }
   chks.forEach(function (c) { c.addEventListener('change', atualizar); });
   var bt = document.querySelector('[data-confirmar-click]');
   if (bt) {

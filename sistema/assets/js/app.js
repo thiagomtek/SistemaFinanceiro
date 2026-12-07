@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     if (e.target.closest('[data-fechar]') || (e.target.classList && e.target.classList.contains('modal'))) {
+      if (document.querySelector('.modal.erp-modal.in, .modal.erp-modal.show')) { return; }
       var alvo = e.target.closest('.modal');
       if (alvo) { alvo.classList.remove('show'); }
     }
@@ -120,7 +121,7 @@ document.addEventListener('DOMContentLoaded', function () {
       // Adia disabled/ERP.btnLoading para apos o navegador serializar name=value do submitter no POST
       setTimeout(function () {
         if (f.dataset.enviando !== '1') { return; }
-        var soIcone = btn.classList.contains('cli-btn-acao') || btn.classList.contains('btn-icone') || btn.textContent.trim() === '';
+        var soIcone = btn.classList.contains('cli-btn-acao') || btn.classList.contains('erp-btn-acao') || btn.classList.contains('btn-icone') || btn.textContent.trim() === '';
         if (!soIcone && btn.tagName === 'BUTTON' && window.ERP && ERP.btnLoading) {
           ERP.btnLoading(btn, true, 'Enviando...');
         } else {
@@ -377,7 +378,7 @@ window.aplicarTabelaInterativa = function (tabela, opcoes) {
     state.pagEl.innerHTML =
       '<span class="text-muted">Mostrando ' + (ini + 1) + '–' + fim + ' de ' + total + '</span>' +
       '<nav class="erp-pagination"><ul class="pagination">' + paginasHtml + '</ul></nav>' +
-      '<span class="erp-pagination">Itens por página <select aria-label="Itens por página">' + opcoesHtml + '</select></span>';
+      '<span class="erp-pagination">Itens por página <select class="form-control" aria-label="Itens por página">' + opcoesHtml + '</select></span>';
 
     state.pagEl.querySelectorAll('a[data-pg]').forEach(function (a) {
       a.addEventListener('click', function (ev) {

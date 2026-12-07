@@ -71,9 +71,11 @@ require __DIR__ . '/header.php';
     <div class="card-body">
       <p style="margin-top:0">Receba um aviso no dia das contas a pagar e a receber e quando uma fatura de cartão fechar, no celular ou no navegador, mesmo com o aplicativo fechado. Ative em cada aparelho que quiser avisar.</p>
       <div id="notif-estado" class="text-muted" role="status" aria-live="polite" style="margin-bottom:8px"></div>
-      <button type="button" class="btn btn-success btn-sm" id="btn-notif"><i class="fa fa-bell"></i> Ativar notificações neste aparelho</button>
-      <button type="button" class="btn btn-default btn-sm hidden" id="btn-notif-teste"><i class="fa fa-paper-plane"></i> Enviar teste</button>
-      <button type="button" class="btn btn-default btn-sm hidden" id="btn-notif-off"><i class="fa fa-bell-slash"></i> Desativar neste aparelho</button>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-success btn-sm" id="btn-notif"><i class="fa fa-bell"></i> Ativar notificações neste aparelho</button>
+        <button type="button" class="btn btn-default btn-sm hidden" id="btn-notif-teste"><i class="fa fa-paper-plane"></i> Enviar teste</button>
+        <button type="button" class="btn btn-default btn-sm hidden" id="btn-notif-off"><i class="fa fa-bell-slash"></i> Desativar neste aparelho</button>
+      </div>
       <p class="text-muted" style="font-size:12px;margin:8px 0 0">No iPhone e no iPad, as notificações só funcionam com o aplicativo instalado na tela inicial (iOS 16.4 ou mais novo).</p>
       <hr>
       <p style="margin:0 0 6px"><strong>Instalar como aplicativo</strong></p>

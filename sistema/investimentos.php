@@ -158,15 +158,15 @@ foreach ([[$invsAtivos, false], [$invsInativos, true]] as [$lista, $ina]):
       <td class="num"><?= brl($i['ir'] + $i['iof']) ?></td>
       <td class="num"><strong><?= brl($i['liquido']) ?></strong></td>
       <td class="acoes">
-        <a href="investimentos.php?abrir=<?= (int) $i['id'] ?>" class="cli-btn-acao btn-acao-ver" title="KPIs e gráficos" data-modal="modal-painel" data-painel="<?= (int) $i['id'] ?>" data-nome="<?= e($i['nome']) ?>"><i class="fa fa-pie-chart"></i></a>
+        <a href="investimentos.php?abrir=<?= (int) $i['id'] ?>" class="erp-btn-acao btn-acao-ver" title="KPIs e gráficos" data-modal="modal-painel" data-painel="<?= (int) $i['id'] ?>" data-nome="<?= e($i['nome']) ?>"><i class="fa fa-pie-chart"></i></a>
         <?php if ($i['ativo']): ?>
           <a href="#" class="erp-btn-acao btn-acao-sucesso" title="Aplicar (conta → investimento)" data-modal="modal-aplicar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1])) ?>"><i class="fa fa-arrow-circle-right"></i></a>
-          <a href="#" class="cli-btn-acao btn-acao-ver" title="Resgatar (investimento → conta)" data-modal="modal-resgatar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1, 'modo' => 'total'])) ?>"><i class="fa fa-arrow-circle-left"></i></a>
-          <a href="#" class="cli-btn-acao btn-acao-reativar" title="Reajustar saldo" data-modal="modal-reajustar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'inv_nome' => $i['nome'], 'calculado' => number_format($i['saldo'], 2, ',', '.'), 'calculado_liq' => number_format($i['liquido'], 2, ',', '.'), 'base' => 'bruto', 'data' => date('Y-m-d')])) ?>"><i class="fa fa-sliders"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-ver" title="Resgatar (investimento → conta)" data-modal="modal-resgatar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1, 'modo' => 'total'])) ?>"><i class="fa fa-arrow-circle-left"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-reativar" title="Reajustar saldo" data-modal="modal-reajustar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'inv_nome' => $i['nome'], 'calculado' => number_format($i['saldo'], 2, ',', '.'), 'calculado_liq' => number_format($i['liquido'], 2, ',', '.'), 'base' => 'bruto', 'data' => date('Y-m-d')])) ?>"><i class="fa fa-sliders"></i></a>
         <?php endif; ?>
-        <a href="#" class="cli-btn-acao btn-acao-editar" title="Editar" data-modal="modal-inv" data-preencher="<?= e(json_encode(['id' => $i['id'], 'nome' => $i['nome'], 'instituicao' => $i['instituicao'], 'produto' => $produtoDe($i), 'indexador' => $i['indexador'], 'percentual_cdi' => $i['percentual_cdi'], 'taxa_anual' => $i['taxa_anual'], 'tributacao' => $i['tributacao'], 'liquidez' => $i['liquidez'], 'moeda' => $i['moeda'] ?? 'BRL', 'data_vencimento' => $i['data_vencimento']])) ?>"><i class="fa fa-pencil"></i></a>
-        <form method="post" data-confirmar="<?= $i['ativo'] ? 'Inativar &quot;' . e($i['nome']) . '&quot;? Ele sai da carteira e das projeções, mas o histórico é mantido.' : 'Reativar &quot;' . e($i['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="cli-btn-acao btn-acao-reativar" title="<?= $i['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $i['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
-        <form method="post" data-confirmar="Excluir &quot;<?= e($i['nome']) ?>&quot; e todas as movimentações?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="cli-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
+        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-inv" data-preencher="<?= e(json_encode(['id' => $i['id'], 'nome' => $i['nome'], 'instituicao' => $i['instituicao'], 'produto' => $produtoDe($i), 'indexador' => $i['indexador'], 'percentual_cdi' => $i['percentual_cdi'], 'taxa_anual' => $i['taxa_anual'], 'tributacao' => $i['tributacao'], 'liquidez' => $i['liquidez'], 'moeda' => $i['moeda'] ?? 'BRL', 'data_vencimento' => $i['data_vencimento']])) ?>"><i class="fa fa-pencil"></i></a>
+        <form method="post" data-confirmar="<?= $i['ativo'] ? 'Inativar &quot;' . e($i['nome']) . '&quot;? Ele sai da carteira e das projeções, mas o histórico é mantido.' : 'Reativar &quot;' . e($i['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= $i['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $i['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
+        <form method="post" data-confirmar="Excluir &quot;<?= e($i['nome']) ?>&quot; e todas as movimentações?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
       </td>
     </tr>
   <?php endforeach; ?>
@@ -192,7 +192,7 @@ endforeach; ?>
           <div class="painel" style="margin:0"><h4><i class="fa fa-bar-chart text-primary"></i> Rendimento por mês</h4><div class="chart-box" style="height:260px"><canvas id="pn-ch-rend"></canvas></div></div>
           <div class="painel" style="margin:0"><h4><i class="fa fa-pie-chart text-success"></i> De onde vem o saldo</h4>
             <div class="chart-box" style="height:260px" id="pn-comp-box"><canvas id="pn-ch-comp"></canvas></div>
-            <div class="text-muted hidden" id="pn-comp-vazio" style="padding:30px 20px;text-align:center">Sem rendimento positivo para mostrar a composição.</div></div>
+            <div class="erp-empty-state hidden" id="pn-comp-vazio"><div class="erp-empty-state-icon"><i class="fa fa-pie-chart"></i></div><div class="erp-empty-state-title">Sem rendimento positivo</div><div class="erp-empty-state-desc">Sem rendimento positivo para mostrar a composição.</div></div></div>
         </div>
         <p class="text-muted" id="pn-nota" style="font-size:12px;margin:12px 0 0"></p>
       </div>
@@ -210,7 +210,7 @@ endforeach; ?>
           <div class="table-responsive"><table class="table table-striped table-hover m-0" id="pn-t-movs">
             <thead><tr><th data-sort="data">Data <i class="fa fa-sort"></i></th><th data-sort="texto">Tipo <i class="fa fa-sort"></i></th><th data-sort="texto">Observação <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Valor bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IR <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">IOF <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Líquido <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
             <tbody id="pn-movs"></tbody></table></div>
-          <div class="text-muted hidden" id="pn-movs-vazio" style="padding:18px 20px">Sem movimentações.</div></div>
+          <div class="erp-empty-state hidden" id="pn-movs-vazio"><div class="erp-empty-state-icon"><i class="fa fa-history"></i></div><div class="erp-empty-state-title">Sem movimentações</div><div class="erp-empty-state-desc">Nenhuma aplicação, resgate ou rendimento registrado neste investimento.</div></div></div>
       </div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-outline-primary hidden" id="pn-alterna"><i class="fa fa-list"></i> <span>Lotes e movimentações</span></button><button type="button" class="btn btn-secondary" data-fechar>Fechar</button></div>

@@ -6,6 +6,11 @@
 
   function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir(nome) { if (charts[nome]) { charts[nome].destroy(); } }
+  function emptyStateHtml(icone, titulo, desc) {
+    return '<div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa ' + icone + '"></i></div>' +
+      '<div class="erp-empty-state-title">' + escapeHtml(titulo) + '</div>' +
+      (desc ? '<div class="erp-empty-state-desc">' + escapeHtml(desc) + '</div>' : '') + '</div>';
+  }
 
   function renderizar(d) {
     var s = d.serie;
@@ -27,7 +32,6 @@
     $('k-inv-fim').textContent = brl(ultimo.investido);
     $('k-inv-fim-d').textContent = 'Hoje ' + brl(d.investido_atual) + ' · líquido ao fim ' + brl(ultimo.investido_liquido);
     $('k-final').textContent = brl(d.saldo_atual) + ' → ' + brl(ultimo.saldo);
-    $('k-final').style.fontSize = '17px';
     $('k-final').className = 'kpi-valor ' + (menor.saldo < 0 ? 'text-danger' : '');
     $('k-final-d').textContent = 'Menor saldo no período: ' + brl(menor.saldo) + ' em ' + menor.label + ' (a sobra de cada mês é investida)';
     $('k-min-box').className = 'kpi ' + (menor.saldo < 0 ? 'vermelho' : 'azul');
@@ -84,7 +88,7 @@
     $('t-inv').querySelector('tbody').innerHTML = (d.investimentos || []).map(function (i) {
       var u = i.serie[i.serie.length - 1];
       return '<tr><td><strong>' + escapeHtml(i.nome) + '</strong><br><small class="text-muted">' + escapeHtml(i.rotulo) + '</small></td><td class="num">' + brl(i.saldo_atual) + '</td><td class="num">' + brl(u.bruto) + '</td><td class="num"><strong>' + brl(u.liquido) + '</strong></td></tr>';
-    }).join('') || '<tr><td colspan="4" class="text-muted">Sem investimentos ativos.</td></tr>';
+    }).join('') || '<tr><td colspan="4">' + emptyStateHtml('fa-bar-chart', 'Sem investimentos ativos', 'Cadastre um investimento para acompanhar a projeção individual.') + '</td></tr>';
 
     var tb = $('t-proj').querySelector('tbody');
     tb.innerHTML = s.map(function (x) {
@@ -110,8 +114,8 @@
   var seqProj = 0, seqRisco = 0;
   function carregar() {
     var btn = $('p-ok');
-    btn.disabled = true;
-    $('p-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i> Calculando a projeção…';
+    if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btn, true, 'Calculando...'); } else { btn.disabled = true; }
+    $('p-carregando').innerHTML = emptyStateHtml('fa-spinner fa-spin', 'Calculando projeção…', 'Aguarde enquanto simulamos os saldos futuros.');
     $('p-carregando').classList.remove('hidden');
     $('p-conteudo').classList.add('hidden');
     var qs = 'meses=' + encodeURIComponent($('p-meses').value) +
@@ -122,8 +126,12 @@
     var meuSeq = ++seqProj;
     window.finFetchJson('api_projecao.php?' + qs)
       .then(function (d) { if (meuSeq !== seqProj) { return; } renderizar(d); $('p-carregando').classList.add('hidden'); $('p-conteudo').classList.remove('hidden'); carregarRisco(qs); })
-      .catch(function (e) { if (meuSeq !== seqProj) { return; } $('p-carregando').innerHTML = '<div class="alert alert-danger">Não foi possível calcular a projeção (' + escapeHtml(e.message) + ').</div>'; })
-      .then(function () { if (meuSeq === seqProj) { btn.disabled = false; } });
+      .catch(function (e) { if (meuSeq !== seqProj) { return; } $('p-carregando').innerHTML = '<div class="alert alert-danger" style="text-align:left;margin:0">Não foi possível calcular a projeção (' + escapeHtml(e.message) + ').</div>'; })
+      .then(function () {
+        if (meuSeq === seqProj) {
+          if (window.ERP && ERP.btnLoading) { ERP.btnLoading(btn, false); } else { btn.disabled = false; }
+        }
+      });
   }
 
   // risco do patrimonio frente a Selic: calculo a parte (5 projecoes), carregado depois da tela principal
@@ -133,7 +141,7 @@
     var cor = function (v) { return v > 0.004 ? ' text-success' : (v < -0.004 ? ' text-danger' : ''); };
     $('p-risco-corpo').classList.add('hidden');
     $('p-risco-carregando').classList.remove('hidden');
-    $('p-risco-carregando').innerHTML = '<i class="fa fa-spinner fa-spin"></i> Calculando os cenários…';
+    $('p-risco-carregando').innerHTML = emptyStateHtml('fa-spinner fa-spin', 'Calculando os cenários…', 'Simulando a sensibilidade do patrimônio frente à Selic.');
     var meuRisco = ++seqRisco;
     window.finFetchJson('api_projecao_risco.php?' + qs)
       .then(function (d) {
@@ -157,16 +165,26 @@
         var e = d.exposicao;
         $('t-risco-idx').querySelector('tbody').innerHTML = e.por_indexador.map(function (x) {
           return '<tr><td>' + escapeHtml(x.rotulo) + '</td><td class="num">' + brl(x.valor) + '</td><td class="num">' + pct(x.pct) + '</td><td>' + escapeHtml(x.efeito) + '</td></tr>';
-        }).join('') || '<tr><td colspan="4" class="text-muted">Sem investimentos ativos.</td></tr>';
+        }).join('') || '<tr><td colspan="4">' + emptyStateHtml('fa-bar-chart', 'Sem investimentos ativos', 'Não há aplicações ativas para analisar a sensibilidade à Selic.') + '</td></tr>';
         $('t-risco-inst').querySelector('tbody').innerHTML = e.por_instituicao.map(function (x) {
           var alto = x.uso_fgc_pct >= 80;
           return '<tr><td>' + escapeHtml(x.instituicao) + '</td><td class="num">' + brl(x.saldo) + '</td><td class="num">' + pct(x.pct) + '</td><td class="num">' + brl(x.renda_fixa) + '</td>' +
             '<td class="num' + (alto ? ' text-danger' : '') + '">' + (x.renda_fixa > 0 ? pct(x.uso_fgc_pct) : '—') + '</td></tr>';
-        }).join('') || '<tr><td colspan="5" class="text-muted">Sem investimentos ativos.</td></tr>';
+        }).join('') || '<tr><td colspan="5">' + emptyStateHtml('fa-university', 'Sem investimentos ativos', 'Não há saldos alocados por instituição no momento.') + '</td></tr>';
         $('p-risco-carregando').classList.add('hidden');
         $('p-risco-corpo').classList.remove('hidden');
       })
-      .catch(function (e) { if (meuRisco !== seqRisco) { return; } $('p-risco-carregando').innerHTML = '<span class="text-danger">Não foi possível calcular os cenários (' + escapeHtml(e.message) + ').</span>'; });
+      .catch(function (e) {
+        if (meuRisco !== seqRisco) { return; }
+        var box = $('p-risco-carregando');
+        box.innerHTML = '<div class="alert alert-danger" style="text-align:left;margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+          '<span><i class="fa fa-exclamation-triangle"></i> Não foi possível calcular os cenários (' + escapeHtml(e.message) + ').</span>' +
+          '<button type="button" class="btn btn-outline-danger btn-sm" id="p-risco-retry"><i class="fa fa-refresh"></i> Tentar novamente</button></div>';
+        var btnRetry = $('p-risco-retry');
+        if (btnRetry) {
+          btnRetry.addEventListener('click', function () { carregarRisco(qs); });
+        }
+      });
   }
 
   $('p-ok').addEventListener('click', carregar);

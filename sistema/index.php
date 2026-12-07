@@ -62,7 +62,7 @@ require __DIR__ . '/header.php';
 ?>
 <div class="filtros" style="align-items:center;margin-bottom:12px">
   <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesAnt) ?>" title="Mês anterior"><i class="fa fa-chevron-left"></i></a>
-  <form method="get" style="display:inline-flex;gap:6px;align-items:center"><input class="form-control" type="month" name="mes" value="<?= e($mes) ?>" onchange="this.form.submit()" style="height:32px;padding:2px 8px;width:auto"></form>
+  <form method="get" style="display:inline-flex;gap:6px;align-items:center"><input class="form-control" type="month" name="mes" value="<?= e($mes) ?>" onchange="this.form.submit()" style="height:38px;padding:6px 10px;width:auto"></form>
   <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesProx) ?>" title="Próximo mês"><i class="fa fa-chevron-right"></i></a>
   <?php if ($mes !== $mesHoje): ?><a class="btn btn-outline-primary btn-sm" href="index.php">Mês atual</a><?php endif; ?>
   <strong style="margin-left:8px;font-size:15px"><?= e(mes_label($mes)) ?></strong>
@@ -84,25 +84,25 @@ require __DIR__ . '/header.php';
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-bar-chart text-primary"></i> Receitas × despesas</h4><div class="chart-box"><canvas id="ch-rd"></canvas></div></div>
   <div class="painel"><h4><i class="fa fa-pie-chart text-warning"></i> Despesas por categoria — <?= e(mes_label($mes)) ?></h4>
-    <?php if ($porCat): ?><div class="chart-box"><canvas id="ch-cat"></canvas></div><?php else: ?><div class="vazio"><i class="fa fa-pie-chart"></i>Sem despesas neste mês.</div><?php endif; ?></div>
+    <?php if ($porCat): ?><div class="chart-box"><canvas id="ch-cat"></canvas></div><?php else: ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-pie-chart"></i></div><div class="erp-empty-state-title">Sem despesas neste mês</div><div class="erp-empty-state-desc">Nenhum gasto registrado para este período.</div></div><?php endif; ?></div>
 </div>
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-line-chart text-success"></i> Patrimônio projetado — contas + investimentos <a href="projecao.php" style="margin-left:auto;font-weight:400;font-size:12px">detalhes ›</a></h4><div class="chart-box"><canvas id="ch-proj"></canvas></div></div>
   <div class="painel"><h4><i class="fa fa-calendar"></i> Próximos vencimentos</h4>
-    <?php if (!$proximos): ?><div class="vazio"><i class="fa fa-check-circle"></i>Nada pendente.</div><?php else: ?>
-    <table class="table table-striped table-hover m-0"><tbody>
+    <?php if (!$proximos): ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-check-circle"></i></div><div class="erp-empty-state-title">Nada pendente</div><div class="erp-empty-state-desc">Sem faturas em aberto ou lançamentos pendentes no momento.</div></div><?php else: ?>
+    <div class="table-responsive"><table class="table table-striped table-hover m-0"><tbody>
     <?php foreach ($proximos as $p): $atrasado = $p['data'] < $hoje; ?>
       <tr><td class="nowrap"><?= e(data_br($p['data'])) ?> <?= $atrasado ? '<span class="erp-badge erp-badge-danger">atrasado</span>' : '' ?></td>
         <td><?= $p['fatura'] ? '<i class="fa fa-credit-card text-info"></i> ' : '' ?><?= e($p['descricao']) ?></td>
         <td class="num <?= classe_valor($p['tipo']) ?>"><?= $p['tipo'] === 'receita' ? '+' : '−' ?> <?= brl($p['valor']) ?></td></tr>
-    <?php endforeach; ?></tbody></table><?php endif; ?>
+    <?php endforeach; ?></tbody></table></div><?php endif; ?>
   </div>
 </div>
 <div class="grid-2">
   <div class="painel"><h4><i class="fa fa-pie-chart text-success"></i> Receitas por categoria — <?= e(mes_label($mes)) ?></h4>
-    <?php if ($porCatRec): ?><div class="chart-box"><canvas id="ch-rec-cat"></canvas></div><?php else: ?><div class="vazio"><i class="fa fa-pie-chart"></i>Sem receitas neste mês.</div><?php endif; ?></div>
+    <?php if ($porCatRec): ?><div class="chart-box"><canvas id="ch-rec-cat"></canvas></div><?php else: ?><div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-pie-chart"></i></div><div class="erp-empty-state-title">Sem receitas neste mês</div><div class="erp-empty-state-desc">Nenhuma receita registrada para este período.</div></div><?php endif; ?></div>
   <div class="painel"><h4><i class="fa fa-tachometer text-primary"></i> Meu desempenho — <?= e(mes_label($mes)) ?></h4>
-    <table class="table table-striped table-hover m-0">
+    <div class="table-responsive"><table class="table table-striped table-hover m-0">
       <tbody>
         <tr>
           <td>Taxa de poupança</td>
@@ -121,14 +121,14 @@ require __DIR__ . '/header.php';
           <td class="num"><?php if ($desempenho['tem_base_desp']): ?><span class="erp-badge <?= $desempenho['var_desp_pct'] <= 0 ? 'erp-badge-success' : 'erp-badge-danger' ?>"><?= ($desempenho['var_desp_pct'] > 0 ? '+' : '') . e(number_format($desempenho['var_desp_pct'], 1, ',', '.')) ?>%</span><?php else: ?><span class="text-muted">Sem base no mês anterior</span><?php endif; ?></td>
         </tr>
       </tbody>
-    </table>
+    </table></div>
   </div>
 </div>
 <?php if ($contas): ?>
 <div class="painel"><h4><i class="fa fa-university"></i> Saldo por conta</h4>
   <div class="kpi-grid" style="margin:0">
   <?php foreach ($contas as $c): $s = $saldos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
-    <div class="kpi" style="border-left-color:<?= $s < 0 ? '#dc2626' : e($est['cor']) ?>"><div class="kpi-label"><i class="fa <?= e($est['icone']) ?>" style="color:<?= e($est['cor']) ?>;margin-right:4px"></i><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>" style="font-size:18px"><?= brl($s) ?></div></div>
+    <div class="kpi" style="border-left-color:<?= $s < 0 ? '#dc2626' : e($est['cor']) ?>"><i class="fa <?= e($est['icone']) ?> kpi-icone" style="color:<?= e($est['cor']) ?>"></i><div class="kpi-label"><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>"><?= brl($s) ?></div></div>
   <?php endforeach; ?></div></div>
 <?php endif; ?>
 
