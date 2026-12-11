@@ -99,7 +99,7 @@ require __DIR__ . '/header.php';
       <?php foreach ($listaTipo as $c): ?>
         <tr>
           <td data-sort-val="<?= e($c['nome']) ?>" style="<?= $c['pai_id'] ? 'padding-left:34px' : '' ?>">
-            <span class="cor-bolinha" style="background:<?= e($c['cor']) ?>"></span>
+            <span class="cor-bolinha" data-cor="<?= e($c['cor']) ?>" style="background:<?= e($c['cor']) ?>"></span>
             <?= $c['pai_id'] ? '<i class="fa fa-level-up fa-rotate-90 text-muted"></i> ' : '<strong>' ?><?= e($c['nome']) ?><?= $c['pai_id'] ? '' : '</strong>' ?>
             <small class="text-muted"> · <?= (int) ($usos[$c['id']] ?? 0) ?> lanç.</small>
           </td>

@@ -16,6 +16,7 @@
   function efetivo(p) { return p === 'auto' ? (mq && mq.matches ? 'escuro' : 'claro') : p; }
 
   function pintar() {
+    var anterior = raiz.getAttribute('data-tema');
     raiz.setAttribute('data-tema-pref', pref);
     raiz.setAttribute('data-tema', efetivo(pref));
     seletores.forEach(function (s) {
@@ -26,6 +27,13 @@
         o.setAttribute('aria-checked', o.getAttribute('data-tema-op') === pref ? 'true' : 'false');
       });
     });
+    // graficos e cores de categoria (tema_cores.js) se redesenham ao ouvir este evento; so quando o tema efetivo muda
+    if (anterior !== raiz.getAttribute('data-tema')) {
+      var ev;
+      try { ev = new CustomEvent('fin:tema-alterado', { detail: { tema: raiz.getAttribute('data-tema') } }); }
+      catch (e) { ev = document.createEvent('CustomEvent'); ev.initCustomEvent('fin:tema-alterado', false, false, null); }
+      document.dispatchEvent(ev);
+    }
   }
 
   function toast(msg, tipo) {

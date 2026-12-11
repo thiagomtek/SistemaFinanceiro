@@ -9,6 +9,24 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.37 — Gráficos e cores de categoria legíveis nos dois temas (Épico 7, história 7.6) (build 20261211.06) — 11/12/2026 17:28
+
+**Status: parcialmente validada** (automatizado verde; conferência no navegador numa página de teste com os scripts reais, não nas telas PHP autenticadas).
+
+Arquivos: `sistema/assets/js/tema_cores.js` (novo), `sistema/assets/js/tema.js`, `sistema/assets/js/dashboard.js`, `sistema/assets/js/projecao.js`, `sistema/assets/js/inv_painel.js`, `sistema/assets/css/admin_layout.css`, `sistema/servicos/LayoutService.php`, `sistema/categorias.php`, `sistema/lancamentos.php`, `sistema/fatura.php`, `tools/ci/testes_cores_tema.js` (novo), `tools/ci/validar_tema_escuro.py`, `.github/workflows/ci.yml`, `sistema/documentacao/PADROES_INTERFACE.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- E07-REQ-15 (algoritmo): `node tools/ci/testes_cores_tema.js` = 28/28 casos: cor já legível permanece (`#94a3b8`, `#16a34a`, `#f87171`, `#ffffff`, `#fbbf24`); cores escuras (`#1e293b`, `#0f172a`, `#000000`, `#1e3a8a`, `#450a0a`, `#064e3b`...) sobem até ≥ 3:1 sobre `#111a2c`; matiz (< 4°) e saturação (< 0,06) preservados; sobe o mínimo (passo de 1%); valor inválido volta intacto; a entrada não é alterada. `#1e293b` vira `#4c6896` no escuro.
+- E07-REQ-14 (sem hex): o mesmo teste varre `dashboard.js`, `projecao.js` e `inv_painel.js` e não acha `#hex`, `rgb()` nem `hsl()`.
+- E07-REQ-14 (navegador, painel do navegador, página de teste com CSS e scripts reais, dados simulados): 10 gráficos (dashboard 4: receitas × despesas, rosca de despesas, rosca de receitas, patrimônio; projeção 3: saldo, fluxo, investido; painel de investimento 3: saldo, rendimento, composição). Clique em Escuro: séries trocam para `#34d399`/`#f87171`/`#fbbf24`/`#60a5fa`, texto `#cbd5e1`, grade `#223049`, fatia `#1e293b` vira `#4c6896` e a bolinha `rgb(76, 104, 150)`; clique em Claro: voltam os valores anteriores (`#16a34a`, `#dc2626`, texto `#475569`, grade `#f1f5f9`, bolinha `rgb(30, 41, 59)`). Automático acompanhou a emulação de `prefers-color-scheme` (escuro para claro) sem recarregar.
+- E07-REQ-11 (contraste): `validar_tema_escuro.py` passou a conferir as séries `--grafico-*` sobre `--surface` (≥ 3:1; menor valor 6,28 no escuro).
+- E07-REQ-20: `validar_php.sh`, `validar_js_embutido.sh`, `validar_cores_css.sh`, `validar_tema_escuro.py`, `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php` e `testes_http.php`: todos com 0 falhas.
+
+Pendências:
+- Não conferido nas telas PHP reais autenticadas (`index.php`, `projecao.php`, `investimentos.php`), nem com `categorias.cor` real no banco; a prova de que o banco não muda é por construção (nenhum código novo escreve em `categorias`; o ajuste só altera o estilo exibido). Salvar categoria com o escuro ativo não foi exercitado no navegador.
+- Marcadores de categoria renderizados só no servidor: `categorias.php`, `lancamentos.php` e `fatura.php` (bolinhas). Não há outro marcador de categoria no código.
+- Foco, movimento e ARIA seguem para a história 7.7.
+
 ## v1.18.36 — Tema escuro nos modais, badges, estados e botões; impressão sempre clara (Épico 7, história 7.5) (build 20261211.05) — 11/12/2026 17:21
 
 **Status: parcialmente validada** (automatizado verde e conferência no navegador em 11 telas; falta a impressão real, as telas de fatura, importação de fatura e modelo, o erro 500 real e a captura lado a lado do claro de todas as telas).

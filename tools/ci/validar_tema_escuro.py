@@ -93,6 +93,12 @@ PARES = [
     ('borda de campo sobre superficie', 'border-control', 'surface', 3.0),
     ('borda de campo sobre campo', 'border-control', 'field-bg', 3.0),
     ('anel de foco sobre superficie', 'focus-ring', 'surface', 3.0),
+    ('grafico: receita sobre superficie', 'grafico-receita', 'surface', 3.0),
+    ('grafico: despesa sobre superficie', 'grafico-despesa', 'surface', 3.0),
+    ('grafico: patrimonio sobre superficie', 'grafico-patrimonio', 'surface', 3.0),
+    ('grafico: saldo sobre superficie', 'grafico-saldo', 'surface', 3.0),
+    ('grafico: cartao sobre superficie', 'grafico-cartao', 'surface', 3.0),
+    ('grafico: neutro sobre superficie', 'grafico-neutro', 'surface', 3.0),
 ]
 
 def main():
