@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.39 — Resíduos da auditoria v1.0.0: avisos vazios e login (Épico 7, história 7.8) (build 20261211.08) — 11/12/2026 17:41
+
+Status: **parcialmente validada** (validação estática e testes automatizados; sem verificação visual/teclado, ver abaixo).
+
+- Dicas de senha (`login.php` no primeiro acesso, `cadastro.php`) e bloqueio de duplo envio com restauração no `pageshow`: **já presentes** desde histórias anteriores; conferidos por leitura, sem alteração.
+- `.notif-vazio` em `app.js`: substituído por `.erp-empty-state` (vazio e falha ao carregar). O "Carregando…" de `LayoutService.php` segue com `.notif-vazio` (estado de carga, não vazio).
+- Login: nome/e-mail digitados são repopulados após erro (a senha nunca).
+- Código morto de `cartoes.php` (`$visiveis`) já inexistente; backdrop com `ERP.confirm` já protegido em `app.js` (`.modal.erp-modal.in/.show`).
+- U-6 e U-7: reportados ao usuário, nada alterado.
+- **Não verificado:** varredura por teclado das telas pendentes, `aria-sort` com dados reais e teste manual de rede lenta (servidor local descartável negado pelo ambiente).
+- Executado: `validar_php.sh`, `validar_js_embutido.sh`, `validar_cores_css.sh`, `validar_tema_escuro.py`, `validar_acessibilidade.py`, `testes_cores_tema.js`, `testes_dominio/seguranca/http/usuarios.php`: todos OK.
+
 ## v1.18.38 — Acessibilidade WCAG 2.x AA: foco, movimento, contraste forçado e ARIA (Épico 7, história 7.7) (build 20261211.07) — 11/12/2026 17:40
 
 **Status: parcialmente validada** (automatizado e conferência por teclado/estilo computado verdes; sem leitor de tela real e sem emulação nativa de `prefers-reduced-motion`/`forced-colors`).

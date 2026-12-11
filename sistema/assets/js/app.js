@@ -546,9 +546,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       lista.innerHTML = itens.length ? itens.map(function (n) {
         var hrefSeguro = urlNotificacaoSegura(n.url || '#');
         return '<a class="notif-item' + (n.lida_em ? '' : ' nova') + '" href="' + escapeHtml(hrefSeguro) + '" data-id="' + Number(n.id || 0) + '"><strong>' + escapeHtml(n.titulo || '') + '</strong><span>' + escapeHtml(n.mensagem || '') + '</span><small>' + escapeHtml(String(n.criada_em || '').slice(0, 16).replace('T', ' ')) + '</small></a>';
-      }).join('') : '<div class="notif-vazio">Nenhum aviso por enquanto.</div>';
+      }).join('') : '<div class="erp-empty-state" role="status"><div class="erp-empty-state-icon"><i class="fa fa-bell-o" aria-hidden="true"></i></div><div class="erp-empty-state-title">Nenhum aviso por enquanto</div></div>';
       avisarNavegador(itens);
-    }).catch(function () { lista.innerHTML = '<div class="notif-vazio">Não foi possível carregar.</div>'; });
+    }).catch(function () { lista.innerHTML = '<div class="erp-empty-state" role="status"><div class="erp-empty-state-icon"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></div><div class="erp-empty-state-title">Não foi possível carregar</div><div class="erp-empty-state-desc">Tente abrir os avisos de novo em instantes.</div></div>'; });
   }
   sino.setAttribute('role', 'button');
   sino.setAttribute('aria-haspopup', 'true');

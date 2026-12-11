@@ -77,9 +77,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($erro): ?><div class="alert alert-danger"><?= e($erro) ?></div><?php endif; ?>
     <?= csrf_field() ?>
     <?php if ($primeiroAcesso): ?>
-      <div class="form-group"><label for="nome">Nome</label><input class="form-control" id="nome" name="nome" required autofocus></div>
+      <div class="form-group"><label for="nome">Nome</label><input class="form-control" id="nome" name="nome" required autofocus value="<?= e($_POST['nome'] ?? '') ?>"></div>
     <?php endif; ?>
-    <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
+    <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required value="<?= e($_POST['email'] ?? '') ?>" <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
     <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="10" maxlength="72"' : '' ?>><?php if ($primeiroAcesso): ?><small class="text-muted">Entre 10 e 72 caracteres, sem o seu nome ou e-mail e nada previsível.</small><?php endif; ?></div>
     <div class="form-group">
       <label class="erp-checkbox" for="manter"><input id="manter" name="manter" type="checkbox" value="1" checked><span class="erp-checkbox-box"></span><span>Manter conectado</span></label>

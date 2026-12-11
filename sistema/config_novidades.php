@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.39', 'build' => '20261211.08', 'data' => '11/12/2026', 'hora' => '17:41',
+                'titulo' => 'Lista de avisos com estado vazio padrão e login que mantém o e-mail digitado',
+                'destaque' => 'Quando não há avisos, o sino agora mostra o mesmo estado vazio dos demais painéis, nos dois temas. Se o primeiro acesso ou o login falhar, o nome e o e-mail digitados continuam no campo.',
+                'categorias' => array(
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Aviso vazio padronizado', 'descricao' => 'A lista de avisos usa o estado vazio canônico, com ícone e texto, também quando não consegue carregar.'),
+                        array('titulo' => 'Login mantém os valores digitados', 'descricao' => 'Após um erro de envio, nome e e-mail permanecem preenchidos; a senha nunca é reexibida.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.38', 'build' => '20261211.07', 'data' => '11/12/2026', 'hora' => '17:40',
                 'titulo' => 'Acessibilidade: foco visível, movimento reduzido, contraste forçado e nomes para leitores de tela',
                 'destaque' => 'Quem navega pelo teclado agora vê um anel de foco de 2px em todos os controles, nos dois temas. Preferências do sistema de movimento reduzido e de contraste forçado são respeitadas, e botões só de ícone, menus e diálogos ganham nome e estado para leitores de tela. O visual do tema claro não muda além do anel de foco.',
