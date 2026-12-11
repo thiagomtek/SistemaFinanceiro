@@ -323,7 +323,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .reserva-box.baixa { border-color: var(--red-200); background: var(--red-50); }
 .faixa-barra { position: relative; height: 8px; background: var(--slate-200); border-radius: 4px; margin: 8px 0 6px; }
 .faixa-ref { position: absolute; top: 0; height: 8px; background: var(--blue-300); border-radius: 4px; }
-.faixa-atual { position: absolute; top: -3px; width: 4px; height: 14px; background: var(--slate-800); border-radius: 2px; }
+.faixa-atual { position: absolute; top: -3px; width: 4px; height: 14px; background: var(--faixa-marca); border-radius: 2px; }
 
 /* Classes que substituem estilos inline de cor das telas (E07-REQ-03) */
 .resumo-inativos { cursor: pointer; font-weight: 700; color: var(--text-secondary); margin-bottom: 10px; }

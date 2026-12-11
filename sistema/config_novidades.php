@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.36', 'build' => '20261211.05', 'data' => '11/12/2026', 'hora' => '17:21',
+                'titulo' => 'Tema escuro nos modais, badges, estados e botões; impressão sempre clara',
+                'destaque' => 'No tema escuro, as etiquetas de status (badges) usam as cores aprovadas do desenho, o véu atrás dos modais fica mais suave, os diálogos de confirmação e aviso acompanham o tema, campos e botões desabilitados ficam atenuados e a marca de posição das faixas de referência ganha contraste. Ao imprimir, a página sai sempre no tema claro. O tema claro não mudou.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-moon-o', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Badges e modais no escuro', 'descricao' => 'Badges de sucesso, perigo, alerta, informação e neutro seguem os pares de fundo e texto do desenho; modais têm cabeçalho escuro, corpo e rodapé na superfície do tema e véu rgba(2, 6, 23, 0,7).'),
+                        array('titulo' => 'Estados e controles', 'descricao' => 'Campos e botões desabilitados ficam com opacidade reduzida no escuro; o ícone do estado vazio ganha disco visível; a marca da faixa atual tem contraste de 6,5 a 12 contra a trilha.'),
+                        array('titulo' => 'Impressão sempre clara', 'descricao' => 'Com o tema escuro ativo, imprimir ou gerar PDF do navegador renderiza as cores do tema claro.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.35', 'build' => '20261211.04', 'data' => '11/12/2026', 'hora' => '17:12',
                 'titulo' => 'Tema escuro na base da interface (layout, navegação, cartões, tabelas e campos)',
                 'destaque' => 'Escolher Escuro (ou Automático com o sistema no escuro) agora muda a barra superior, o menu lateral, os cartões, as tabelas, os campos e os botões. Modais, avisos e gráficos ainda serão ajustados nas próximas versões; o tema claro não mudou.',

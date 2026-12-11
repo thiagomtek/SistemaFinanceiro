@@ -28,7 +28,7 @@ window.ERP = window.ERP || {};
     var existing = document.getElementById(id);
     if (existing) existing.remove();
 
-    var iconHtml = opts.icon ? '<i class="fa ' + esc(opts.icon) + ' mr-2" style="color:#38bdf8;"></i>' : '';
+    var iconHtml = opts.icon ? '<i class="fa ' + esc(opts.icon) + ' mr-2" style="color:var(--sky-400-text);"></i>' : '';
     var titleHtml = opts.title ? (iconHtml + esc(opts.title)) : '';
 
     // z-index acima de qualquer modal customizado do sistema (ex.: .pdv-modal do PDV, z-index 2600)
@@ -94,7 +94,7 @@ window.ERP = window.ERP || {};
         title: titulo || defaultTitle,
         body: '<div class="d-flex align-items-center gap-3 py-2" style="display:flex;gap:14px;align-items:center;">' +
                 '<i class="fa ' + icon + ' fa-2x"></i>' +
-                '<div style="font-size:13.5px;color:#1e293b;line-height:1.4;">' + esc(msg) + '</div>' +
+                '<div style="font-size:13.5px;color:var(--slate-800-text);line-height:1.4;">' + esc(msg) + '</div>' +
               '</div>',
         footer: '<button type="button" class="btn btn-primary font-weight-bold" data-dismiss="modal" style="padding:6px 16px;">OK</button>',
         onClose: function() { resolve(true); }
@@ -121,7 +121,7 @@ window.ERP = window.ERP || {};
         size: 'sm',
         title: titulo || 'Confirmar Ação',
         icon: 'fa-question-circle',
-        body: '<div style="font-size:13.5px;color:#1e293b;line-height:1.4;padding:8px 0;">' + esc(msg) + '</div>',
+        body: '<div style="font-size:13.5px;color:var(--slate-800-text);line-height:1.4;padding:8px 0;">' + esc(msg) + '</div>',
         footer: footerHtml,
         onOpen: function(el) {
           var btn = el.querySelector('#erpConfirmBtnAction');

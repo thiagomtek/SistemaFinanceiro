@@ -904,11 +904,11 @@ th.erp-sortable.desc .sort-icon {
 
 .erp-badge-pill { border-radius: 9999px !important; }
 
-.erp-badge-success { background: var(--success-bg) !important; color: var(--success) !important; border-color: var(--green-200) !important; }
-.erp-badge-danger  { background: var(--danger-bg) !important; color: var(--red-700-text) !important; border-color: var(--red-200) !important; }
-.erp-badge-warning { background: var(--yellow-100) !important; color: var(--yellow-800-text) !important; border-color: var(--yellow-200) !important; }
-.erp-badge-info    { background: var(--info-bg) !important; color: var(--info) !important; border-color: var(--sky-200) !important; }
-.erp-badge-neutral { background: var(--bg-app) !important; color: var(--text-secondary) !important; border-color: var(--border) !important; }
+.erp-badge-success { background: var(--badge-success-bg) !important; color: var(--badge-success-text) !important; border-color: var(--green-200) !important; }
+.erp-badge-danger  { background: var(--badge-danger-bg) !important; color: var(--badge-danger-text) !important; border-color: var(--red-200) !important; }
+.erp-badge-warning { background: var(--badge-warning-bg) !important; color: var(--badge-warning-text) !important; border-color: var(--yellow-200) !important; }
+.erp-badge-info    { background: var(--badge-info-bg) !important; color: var(--badge-info-text) !important; border-color: var(--sky-200) !important; }
+.erp-badge-neutral { background: var(--badge-neutral-bg) !important; color: var(--badge-neutral-text) !important; border-color: var(--border) !important; }
 
 .erp-badge-dot:before {
   content: "" !important;
@@ -1001,7 +1001,7 @@ th.erp-sortable.desc .sort-icon {
   width: 56px !important;
   height: 56px !important;
   border-radius: 50% !important;
-  background: var(--bg-app) !important;
+  background: var(--neutral-bg) !important;
   color: var(--text-muted) !important;
   display: inline-flex !important;
   align-items: center !important;
