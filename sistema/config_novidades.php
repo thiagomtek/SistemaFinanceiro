@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.38', 'build' => '20261211.07', 'data' => '11/12/2026', 'hora' => '17:40',
+                'titulo' => 'Acessibilidade: foco visível, movimento reduzido, contraste forçado e nomes para leitores de tela',
+                'destaque' => 'Quem navega pelo teclado agora vê um anel de foco de 2px em todos os controles, nos dois temas. Preferências do sistema de movimento reduzido e de contraste forçado são respeitadas, e botões só de ícone, menus e diálogos ganham nome e estado para leitores de tela. O visual do tema claro não muda além do anel de foco.',
+                'categorias' => array(
+                    array('nome' => 'Acessibilidade', 'icone' => 'fa-universal-access', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Foco visível em todo o sistema', 'descricao' => 'Links, botões, campos, filtros e o menu lateral mostram o anel de foco (azul no claro, azul-claro no escuro, com contraste de pelo menos 3:1) ao navegar com Tab.'),
+                        array('titulo' => 'Movimento reduzido e contraste forçado', 'descricao' => 'Com "reduzir movimento" ativo no sistema não há transições; no contraste forçado do Windows o foco e as bordas usam as cores do sistema. A troca de tema anima só fundo e cor em até 150ms.'),
+                        array('titulo' => 'Nomes e estados para leitores de tela', 'descricao' => 'Botões só de ícone (editar, excluir, ver, mês anterior/próximo), o menu do usuário, o sino de avisos e os diálogos informam nome, papel e estado; Esc fecha os menus e devolve o foco.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.37', 'build' => '20261211.06', 'data' => '11/12/2026', 'hora' => '17:28',
                 'titulo' => 'Gráficos e cores de categoria legíveis nos dois temas',
                 'destaque' => 'Os gráficos do dashboard, da projeção e do painel de investimentos agora seguem o tema: cores, grade, eixos, legenda e dicas mudam na hora ao trocar Claro, Escuro ou Automático, sem recarregar. No escuro, cores de categoria muito escuras são clareadas só na exibição; o valor salvo não muda.',

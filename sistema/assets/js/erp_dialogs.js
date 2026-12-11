@@ -36,11 +36,11 @@ window.ERP = window.ERP || {};
     // algo que aconteceu DENTRO de outro modal), entao precisa sempre renderizar por cima dele.
     // Sem isso, um ERP.alert aberto enquanto um .pdv-modal estiver na tela fica completamente
     // invisivel atras dele (mesmo tendo sido criado com sucesso e "aberto").
-    var modalHtml = '<div class="modal fade erp-modal" id="' + esc(id) + '" style="z-index:2700;" tabindex="-1" role="dialog" aria-hidden="true">' +
+    var modalHtml = '<div class="modal fade erp-modal" id="' + esc(id) + '" style="z-index:2700;" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="' + esc(id) + '-titulo" aria-hidden="true">' +
       '<div class="modal-dialog ' + sizeClass + '" role="document">' +
         '<div class="modal-content">' +
           '<div class="modal-header">' +
-            '<h4 class="modal-title">' + titleHtml + '</h4>' +
+            '<h4 class="modal-title" id="' + esc(id) + '-titulo">' + titleHtml + '</h4>' +
             '<button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>' +
           '</div>' +
           '<div class="modal-body">' + (opts.body || '') + '</div>' +
@@ -52,6 +52,7 @@ window.ERP = window.ERP || {};
     var div = document.createElement('div');
     div.innerHTML = modalHtml;
     var modalEl = div.firstElementChild;
+    var focoAnterior = document.activeElement; // devolvido ao fechar (WCAG 2.4.3)
     document.body.appendChild(modalEl);
 
     if (window.jQuery && window.jQuery.fn.modal) {
@@ -59,6 +60,7 @@ window.ERP = window.ERP || {};
       window.jQuery(modalEl).on('hidden.bs.modal', function() {
         if (typeof opts.onClose === 'function') opts.onClose();
         modalEl.remove();
+        if (focoAnterior && document.contains(focoAnterior) && focoAnterior.focus) { try { focoAnterior.focus(); } catch (err) {} }
       });
       if (typeof opts.onOpen === 'function') opts.onOpen(modalEl);
     }

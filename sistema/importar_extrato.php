@@ -343,7 +343,7 @@ if (!$sessao):
           <td class="num text-danger"><?= brl($m['saidas']) ?></td>
           <td><?php if ($a['itens']): ?><select class="form-control js-recalc" name="dest[<?= (int) $f ?>]" <?= $podeImportar ? '' : 'disabled' ?>><?= extrato_opcoes_locais($destinos[$f] ?? '', 'Escolha a conta ou investimento…') ?></select>
             <?php else: ?><input type="hidden" name="dest[<?= (int) $f ?>]" value=""><span class="text-muted">Posição de investimentos (veja abaixo)</span><?php endif; ?></td>
-          <td class="nowrap"><button type="submit" name="acao" value="remover" class="erp-btn-acao btn-acao-excluir" title="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-trash"></i></button></td>
+          <td class="nowrap"><button type="submit" name="acao" value="remover" class="erp-btn-acao btn-acao-excluir" title="Remover este extrato" aria-label="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-trash"></i></button></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

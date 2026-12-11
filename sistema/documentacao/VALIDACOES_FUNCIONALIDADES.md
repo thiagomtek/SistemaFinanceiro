@@ -9,6 +9,33 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.38 — Acessibilidade WCAG 2.x AA: foco, movimento, contraste forçado e ARIA (Épico 7, história 7.7) (build 20261211.07) — 11/12/2026 17:40
+
+**Status: parcialmente validada** (automatizado e conferência por teclado/estilo computado verdes; sem leitor de tela real e sem emulação nativa de `prefers-reduced-motion`/`forced-colors`).
+
+Arquivos: `sistema/assets/css/{admin_layout,erp_design_system,financeiro}.css`, `sistema/assets/js/{app,erp_dialogs,tema,lancamentos}.js`, PHP com botões só de ícone (`cartoes`, `categorias`, `contas`, `fatura`, `importar_extrato`, `index`, `investimentos`, `lancamentos`, `usuarios`), `tools/ci/validar_acessibilidade.py` (novo), `tools/ci/testes_ci_gates.sh`, `.github/workflows/ci.yml`, `PADROES_INTERFACE.md`.
+
+Achados da auditoria (antes → depois):
+- A-1 (`outline: none/0`): 9 regras (3 em `admin_layout.css`, 6 em `erp_design_system.css`) → 0 sem substituto. Decisão por regra: `.close` modal, `.erp-btn-acao`/`.cli-btn-acao`, `.erp-filter-pill`/`.cli-filtro-btn` e `.sidebar-toggle-btn:focus`: linha removida (anel global `:focus-visible` assume); `.form-control` e `textarea` base de `admin_layout.css`: linha removida; `.erp-input:focus`, `.fin-modal .form-control:focus`, `.erp-select-limite:focus`/paginação e `input[type=search]:focus`: trocada por `outline: 2px solid var(--focus-ring)` (offset 1px), mantendo borda e sombra. `:focus-visible` global passou de só `financeiro.css` (com `--blue-600`) para `admin_layout.css` + `financeiro.css` com `--focus-ring`.
+- A-2 (`prefers-reduced-motion`): 1 de 3 folhas → 3 de 3. Troca de tema anima só `background-color`/`color` por 150ms (classe `tema-transicao` posta por `tema.js` por 200ms; não é posta com movimento reduzido).
+- A-3 (ARIA): `aria-` em PHP 10 → mais menu do usuário e sino (`aria-haspopup`, `aria-expanded`, `aria-controls`, Esc devolve o foco, via `app.js`), `ERP.modal` com `aria-modal`, `aria-labelledby` e foco devolvido; `aria-sort`, `role="dialog"` e o seletor de tema já existiam (histórias anteriores) e foram só conferidos.
+- A-4 (botões só de ícone): 28 sem `aria-label` estático → 0 (gate); acrescentados também os links de mês anterior/próximo de `lancamentos.php`, `fatura.php` e `index.php`.
+- A-5 (`forced-colors`): 0 → 3 folhas (foco e campos com `Highlight`, bordas `ButtonText` nos botões sem borda).
+
+Verificado:
+- `python3 tools/ci/validar_acessibilidade.py` passa e `testes_ci_gates.sh` cobre positivos e negativos (outline sem substituto, botão sem `aria-label`, par de contraste abaixo da meta falhando nomeando "anel de foco sobre superficie"); `validar_tema_escuro.py` e o gate novo entraram no `ci.yml`.
+- Navegador (painel do navegador, SQLite descartável em `php:7.4-cli`, usuário de teste, teclado real): `login.php`, `index.php`, `lancamentos.php` e o modal "Novo lançamento" nos dois temas: anel `solid 2px` `rgb(37,99,235)` no claro e `rgb(125,211,252)` no escuro (estilo computado, com transições desligadas porque o painel em segundo plano congela transições); contraste do anel ≥ 3,45:1 (menor: sidebar escura no claro), 11,2:1 no escuro. Modal: `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, Esc fecha e devolve o foco ao botão "Novo lançamento". Seletor de tema: Enter abre, seta navega, Esc fecha e devolve o foco, `aria-label="Tema: …"`. Menu do usuário: `aria-expanded` alterna, Esc fecha. Troca de tema: classe `tema-transicao` presente e removida em ~200ms.
+- Movimento reduzido: o conteúdo das três regras `@media (prefers-reduced-motion: reduce)` aplicado sem a mídia zera a transição do `.btn` (`0.2s` → `0s/none`); o painel do navegador não tem emulação da preferência.
+- E07-REQ-20: `validar_php.sh`, `validar_js_embutido.sh`, `validar_cores_css.sh`, `validar_tema_escuro.py`, `testes_cores_tema.js`, `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php` e `testes_http.php`: 0 falhas.
+
+Pendências:
+- Sem leitor de tela real; a árvore de acessibilidade do navegador mostrou nomes, `dialog`, `menu`/`menuitemradio` e links de mês nomeados.
+- `forced-colors` e `prefers-reduced-motion` não foram emulados no navegador (só presença e efeito das regras); sem impressão/PDF.
+- Tabelas ordenáveis (`aria-sort`) conferidas por código (`app.js`); o banco de teste estava vazio, sem cabeçalhos renderizados.
+- O gate é textual: não vê botões de ícone montados fora de uma tag única nem confere o nome acessível calculado.
+- Telas não percorridas por teclado: `projecao`, `cenario`, `investimentos`, `cartoes`, `fatura`, `importar_extrato`, `usuarios`, `cadastro`.
+- A comparação do claro resolvido (`--base-claro`) contra a história 6 acusa só as 4/3/3 regras novas (foco, movimento, contraste forçado); a ausência de mudança visual além do anel não foi provada por captura de tela.
+
 ## v1.18.37 — Gráficos e cores de categoria legíveis nos dois temas (Épico 7, história 7.6) (build 20261211.06) — 11/12/2026 17:28
 
 **Status: parcialmente validada** (automatizado verde; conferência no navegador numa página de teste com os scripts reais, não nas telas PHP autenticadas).

@@ -3,6 +3,7 @@
 # - tools/ci/validar_repositorio.sh
 # - tools/ci/validar_js_embutido.sh + tools/ci/extrair_js_embutido.php
 # - tools/ci/validar_cores_css.sh
+# - tools/ci/validar_acessibilidade.py
 # Uso: bash tools/ci/testes_ci_gates.sh
 set -euo pipefail
 
@@ -131,6 +132,41 @@ ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"financeiro.css:3:"* ]] && echo 1 || ec
 printf '.b { background: rgba(0, 0, 0, .1); }\n' > "$css_dir/erp_design_system.css"
 saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" 2>&1 || true)"
 ok "$([[ "$saida" == *"erp_design_system.css:1:"* ]] && echo 1 || echo 0)" "rgba() fora de :root falha citando erp_design_system.css:1"
+
+echo ""
+echo "== validar_acessibilidade.py (positivos e negativos)"
+
+rc=0
+python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)" "repositorio real passa no gate de acessibilidade"
+
+a11y="$TMP_BASE/a11y"
+mkdir -p "$a11y/css" "$a11y/src/servicos" "$a11y/src/assets/js"
+for f in admin_layout.css erp_design_system.css financeiro.css; do
+  printf '@media (prefers-reduced-motion: reduce) { * { transition: none; } }\n@media (forced-colors: active) { :focus-visible { outline: 2px solid Highlight; } }\n' > "$a11y/css/$f"
+done
+printf ':focus-visible, a:focus-visible { outline: 2px solid var(--focus-ring); }\n' >> "$a11y/css/admin_layout.css"
+printf '<a class="erp-btn-acao" title="Editar" aria-label="Editar"><i class="fa fa-pencil"></i></a>\n<a class="btn-icone"><i class="fa fa-check"></i> Pagar</a>\n' > "$a11y/src/ok.php"
+rc=0
+python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" --css "$a11y/css" --fonte "$a11y/src" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)" "fixture com foco, movimento, contraste forcado e botoes nomeados passa"
+
+printf '.x:focus { outline: none; }\n' >> "$a11y/css/erp_design_system.css"
+saida="$(python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" --css "$a11y/css" --fonte "$a11y/src" 2>&1 || true)"
+ok "$([[ "$saida" == *"erp_design_system.css:3:"* && "$saida" == *"outline"* ]] && echo 1 || echo 0)" "outline: none sem substituto falha citando arquivo e linha"
+
+printf '<button class="erp-btn-acao" title="Excluir"><i class="fa fa-trash"></i></button>\n' > "$a11y/src/ruim.php"
+saida="$(python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" --css "$a11y/css" --fonte "$a11y/src" 2>&1 || true)"
+ok "$([[ "$saida" == *"ruim.php:1:"* ]] && echo 1 || echo 0)" "botao so de icone sem aria-label falha citando arquivo e linha"
+
+d="$TMP_BASE/contraste"
+mkdir -p "$d"
+cp "$REPO_ROOT"/sistema/assets/css/*.css "$d/"
+saida="$(python3 "$REPO_ROOT/tools/ci/validar_tema_escuro.py" --css "$d" 2>&1 || true)"
+ok "$([[ "$saida" != *"FALHA"* ]] && echo 1 || echo 0)" "verificador de contraste passa nas folhas reais"
+sed -i '0,/--focus-ring: #7dd3fc/s//--focus-ring: #1e293b/' "$d/admin_layout.css"
+saida="$(python3 "$REPO_ROOT/tools/ci/validar_tema_escuro.py" --css "$d" 2>&1 || true)"
+ok "$([[ "$saida" == *"FALHA anel de foco sobre superficie"* ]] && echo 1 || echo 0)" "par de tokens abaixo da meta falha nomeando o par (anel de foco sobre superficie)"
 
 echo ""
 if [ "$falhas" -gt 0 ]; then
