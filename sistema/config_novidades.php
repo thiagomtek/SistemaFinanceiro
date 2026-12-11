@@ -11,6 +11,16 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.32', 'build' => '20261211.01', 'data' => '11/12/2026', 'hora' => '16:34',
+                'titulo' => 'Base de tokens de cor nas folhas admin_layout e erp_design_system',
+                'destaque' => 'Preparação interna para o tema escuro: as cores das folhas base passam a vir de variáveis CSS, sem nenhuma mudança visual.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Tokens de cor em :root', 'descricao' => 'admin_layout.css declara os tokens semânticos do tema claro (DESIGN.md) e erp_design_system.css os reutiliza; todos os literais hex/rgba foram trocados por var(--...) mantendo exatamente os mesmos valores.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.31', 'build' => '20261206.12', 'data' => '06/12/2026', 'hora' => '21:48',
                 'titulo' => 'Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox',
                 'destaque' => 'Controles .erp-switch e .erp-checkbox com input:disabled agora exibem opacidade reduzida e cursor not-allowed em importações e modo leitura.',
