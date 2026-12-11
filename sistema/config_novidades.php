@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.35', 'build' => '20261211.04', 'data' => '11/12/2026', 'hora' => '17:12',
+                'titulo' => 'Tema escuro na base da interface (layout, navegação, cartões, tabelas e campos)',
+                'destaque' => 'Escolher Escuro (ou Automático com o sistema no escuro) agora muda a barra superior, o menu lateral, os cartões, as tabelas, os campos e os botões. Modais, avisos e gráficos ainda serão ajustados nas próximas versões; o tema claro não mudou.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-moon-o', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Cores do tema escuro', 'descricao' => 'Paleta ardósia azulada com contraste calculado (WCAG 2.x AA): barra superior na superfície escura, menu lateral mais escuro, cartões com borda e sem sombra, campos rebaixados e botão primário com texto escuro.'),
+                        array('titulo' => 'Modo Automático sem JavaScript', 'descricao' => 'Com o sistema no escuro, a página já abre escura por CSS puro, mesmo sem o script do seletor.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.34', 'build' => '20261211.03', 'data' => '11/12/2026', 'hora' => '17:01',
                 'titulo' => 'Seletor de tema (Automático, Claro, Escuro) com preferência salva na conta',
                 'destaque' => 'Novo botão de tema na barra superior e nas telas de entrada: a escolha vale na hora e fica gravada na sua conta. As cores do tema escuro chegam nas próximas versões.',

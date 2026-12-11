@@ -131,7 +131,7 @@
 .fin-modal .modal-header {
   padding: 14px 20px !important;
   background: var(--surface-inverse) !important;
-  color: var(--text-on-accent) !important;
+  color: var(--text-on-inverse) !important;
   border: 0 !important;
   display: flex !important;
   align-items: center !important;
@@ -142,7 +142,7 @@
 .fin-modal .modal-title {
   font-size: 15px !important;
   font-weight: 700 !important;
-  color: var(--text-on-accent) !important;
+  color: var(--text-on-inverse) !important;
   margin: 0 !important;
   display: flex !important;
   align-items: center !important;
@@ -170,7 +170,7 @@
 
 .erp-modal .close:hover,
 .fin-modal .close:hover {
-  color: var(--text-on-accent) !important;
+  color: var(--text-on-inverse) !important;
 }
 
 .erp-modal .modal-body,
@@ -242,7 +242,7 @@
   border: 1px solid var(--border-control) !important;
   border-radius: 6px !important;
   color: var(--text-strong) !important;
-  background-color: var(--surface) !important;
+  background-color: var(--field-bg) !important;
   box-sizing: border-box !important;
 }
 
@@ -406,7 +406,7 @@ ul.pagination li:before,
   font-size: 13px !important;
   font-weight: 600 !important;
   color: var(--slate-800-text) !important;
-  background-color: var(--surface) !important;
+  background-color: var(--field-bg) !important;
   border: 1px solid var(--border-control) !important;
   border-radius: 6px !important;
   cursor: pointer !important;
