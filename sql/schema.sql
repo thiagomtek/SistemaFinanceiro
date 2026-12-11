@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   cadastro VARCHAR(10) NOT NULL DEFAULT 'admin' COMMENT 'admin | publico',
   aprovacao VARCHAR(10) NOT NULL DEFAULT 'aprovado' COMMENT 'aprovado | pendente | recusado',
   aprovado_em DATETIME NULL,
+  tema VARCHAR(6) NOT NULL DEFAULT 'auto' COMMENT 'auto | claro | escuro',
   ultimo_acesso DATETIME NULL,
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -35,7 +35,7 @@ if ($sucesso === '' && $modo !== 'fechado') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema-pref="auto" data-tema="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,12 +43,14 @@ if ($sucesso === '' && $modo !== 'fechado') {
 <meta name="theme-color" content="#0f172a">
 <title>Criar conta · Sistema Financeiro</title>
 <link rel="icon" href="data:,">
+<?= tema_script_head(false) ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin_layout.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/font-awesome.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 <style>.campo-isca{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}</style>
 </head>
 <body class="login-page">
+  <?= tema_seletor_html(false, 'tema-publico') ?>
   <form class="login-box" method="post" autocomplete="off">
     <h1><i class="fa fa-user-plus text-success"></i> Criar conta</h1>
     <p>Você terá os seus próprios dados financeiros, separados dos de qualquer outra pessoa.</p>
@@ -88,5 +90,6 @@ if ($sucesso === '' && $modo !== 'fechado') {
   });
 })();
 </script>
+<script src="<?= e(asset_url('assets/js/tema.js')) ?>"></script>
 </body>
 </html>

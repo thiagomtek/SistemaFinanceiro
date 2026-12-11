@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.34', 'build' => '20261211.03', 'data' => '11/12/2026', 'hora' => '17:01',
+                'titulo' => 'Seletor de tema (Automático, Claro, Escuro) com preferência salva na conta',
+                'destaque' => 'Novo botão de tema na barra superior e nas telas de entrada: a escolha vale na hora e fica gravada na sua conta. As cores do tema escuro chegam nas próximas versões.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Seletor de tema', 'descricao' => 'Escolha Automático (segue o sistema), Claro ou Escuro na navbar (no celular, dentro do menu do usuário) e nas telas de login e cadastro, com teclado e aviso de confirmação.'),
+                        array('titulo' => 'Preferência na conta', 'descricao' => 'A escolha é gravada no usuário (coluna usuarios.tema, SQL de 11/12/2026), abre sem piscar e mantém uma cópia no navegador para uso offline; se não salvar, o tema continua valendo só neste navegador.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.33', 'build' => '20261211.02', 'data' => '11/12/2026', 'hora' => '16:50',
                 'titulo' => 'Tokens de cor em financeiro.css e contraste do tema claro',
                 'destaque' => 'Preparação do tema escuro: financeiro.css e as telas passam a usar variáveis de cor, e quatro pares de cor do tema claro ficam mais legíveis (padrão WCAG AA).',

@@ -9,6 +9,21 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.34 — Seletor de tema com preferência salva na conta (Épico 7, história 7.3) (build 20261211.03) — 11/12/2026 17:01
+
+**Status: parcialmente validada** (automatizado verde; falta o passo manual no navegador e a aplicação do SQL em MariaDB/produção).
+
+Arquivos: `sql/alteracoes/20261211_usuarios_tema.sql`, `sql/schema.sql`, `sistema/servicos/TemaService.php`, `sistema/api_tema.php`, `sistema/bootstrap.php`, `sistema/servicos/LayoutService.php`, `sistema/login.php`, `sistema/cadastro.php`, `sistema/offline.html`, `sistema/assets/js/tema.js`, `sistema/assets/css/financeiro.css`, `tools/ci/testes_dominio.php`, `tools/ci/testes_http.php`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `sistema/documentacao/DICIONARIO_DADOS.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado (Docker `php:7.4-cli` e `node` do host):
+- E07-REQ-20: `validar_php.sh` (`Sintaxe PHP OK.`), `validar_js_embutido.sh` (`JS embutido OK (16 bloco(s) em 12 arquivo(s)...)`), `validar_cores_css.sh` (OK), `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php`, `testes_http.php` (`TUDO OK`), `testes_usuarios.php`, `testes_p2.php`, `testes_revisao.php`: todos com 0 falhas.
+- E07-REQ-06: domínio (SQLite) cobre padrão `auto`, gravação válida, rejeição de `roxo`/vazio/`ESCURO`/`dark` mantendo o valor, outro usuário intacto, e coluna ausente (leitura devolve `auto`; gravação lança `RuntimeException`). HTTP real: sem sessão `401`, `PUT` `405`, sem CSRF `419` (convenção existente de `csrf_exigir()`; a história cita 403), inválido `422`, válido `200`, `GET` devolve o tema salvo.
+- E07-REQ-08/09: HTTP real confirma `data-tema-pref="escuro"` e `data-tema-api` na página autenticada; `login.php` tem o seletor compacto e nenhum `data-tema-api`. O script do `<head>` renderizado passou em `node --check`.
+
+Pendências:
+- Teste manual no navegador (troca ao vivo, teclado, mobile, falha de rede, PWA offline, sem flash): não executado (não foi possível subir servidor de pré-visualização nesta sessão).
+- `20261211_usuarios_tema.sql` ainda não rodou em MariaDB 10.5 nem em produção (job `mariadb-10-5` do CI cobre a idempotência). Produção: backup, aplicar, rodar uma 2ª vez; o código funciona antes do SQL (usa `auto`).
+
 ## v1.18.33 — Tokens de cor em financeiro.css, estilos inline por classes, contraste do claro e gate de CI (Épico 7, história 7.2) (build 20261211.02) — 11/12/2026 16:50
 
 **Status: validada.**

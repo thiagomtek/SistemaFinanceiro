@@ -294,6 +294,20 @@ try {
             ok($httpReq('GET', '/sistema/api_cenario_atualizar.php', [], $cookieSess)['status'] === 405, 'api_cenario_atualizar.php GET retorna 405');
             ok($httpReq('POST', '/sistema/api_cenario_atualizar.php', [], $cookieSess)['status'] === 419, 'api_cenario_atualizar.php POST sem CSRF retorna 419');
 
+            // api_tema.php (preferencia de tema): 401 sem sessao, 405, 419 sem CSRF, 422 invalido, 200 valido
+            ok($httpReq('POST', '/sistema/api_tema.php', ['tema' => 'escuro'])['status'] === 401, 'api_tema.php sem sessao retorna HTTP 401');
+            ok($httpReq('PUT', '/sistema/api_tema.php', ['csrf' => $csrfAuth], $cookieSess)['status'] === 405, 'api_tema.php PUT retorna 405');
+            ok($httpReq('POST', '/sistema/api_tema.php', ['tema' => 'escuro'], $cookieSess)['status'] === 419, 'api_tema.php POST sem CSRF retorna 419');
+            ok($httpReq('POST', '/sistema/api_tema.php', ['csrf' => $csrfAuth, 'tema' => 'roxo'], $cookieSess)['status'] === 422, 'api_tema.php POST com valor invalido retorna 422');
+            $rTema = $httpReq('POST', '/sistema/api_tema.php', ['csrf' => $csrfAuth, 'tema' => 'escuro'], $cookieSess);
+            ok($rTema['status'] === 200 && (json_decode($rTema['body'], true)['tema'] ?? '') === 'escuro', 'api_tema.php POST valido retorna 200 e o tema gravado');
+            $rTemaGet = $httpReq('GET', '/sistema/api_tema.php', [], $cookieSess);
+            ok($rTemaGet['status'] === 200 && (json_decode($rTemaGet['body'], true)['tema'] ?? '') === 'escuro', 'api_tema.php GET devolve o tema salvo');
+            $rPag = $httpReq('GET', '/sistema/contas.php', [], $cookieSess);
+            ok(strpos($rPag['body'], 'data-tema-pref="escuro"') !== false && strpos($rPag['body'], 'data-tema-api="api_tema.php"') !== false, 'pagina autenticada renderiza data-tema-pref salvo e o seletor com a API');
+            $rLogin = $httpReq('GET', '/sistema/login.php');
+            ok(strpos($rLogin['body'], 'data-tema-api') === false && strpos($rLogin['body'], 'tema-publico') !== false, 'login.php tem o seletor compacto e nunca aponta para a API');
+
             // 2.5 POST em telas CRUD (contas, cartoes, categorias, lancamentos, fatura)
             $rContaPost = $httpReq('POST', '/sistema/contas.php', ['csrf' => $csrfAuth, 'acao' => 'salvar', 'nome' => 'Conta HTTP', 'tipo' => 'corrente', 'saldo_inicial' => '250,00'], $cookieSess);
             ok($rContaPost['status'] === 302, 'POST contas.php salvar redireciona apos gravar');
