@@ -153,7 +153,7 @@ foreach ($cartoesAtivos as $kc) {
     if ($areaInativos && !$lista) { continue; }
     if (!$areaInativos && !$lista) { echo '</div></div>'; continue; }
     if ($areaInativos): ?>
-<details class="cartoes-inativos" style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Cartões inativos (<?= count($lista) ?>)</summary>
+<details class="cartoes-inativos" style="margin-top:18px"><summary class="resumo-inativos"><i class="fa fa-archive"></i> Cartões inativos (<?= count($lista) ?>)</summary>
 <?php endif;
 ?>
 <div class="grid-cards"<?= $areaInativos ? '' : ' style="padding:16px"' ?>>

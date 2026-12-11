@@ -105,7 +105,7 @@ $contasInativos = array_values(array_filter($contas, function ($x) { return (int
 foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
     if ($ina && !$lista) { continue; }
     if ($ina): ?>
-<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Contas inativas (<?= count($lista) ?>)</summary>
+<details style="margin-top:18px"><summary class="resumo-inativos"><i class="fa fa-archive"></i> Contas inativas (<?= count($lista) ?>)</summary>
 <?php endif; ?>
 <div class="card card-outline card-primary">
   <div class="card-header">
@@ -142,7 +142,7 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
       <div class="d-flex justify-between" style="font-size:13px;margin-top:8px"><span class="text-muted">Saldo previsto (até o fim do mês)</span><strong class="<?= $pv < 0 ? 'text-danger' : '' ?>"><?= brl($pv) ?></strong></div>
       <div class="d-flex justify-between" style="font-size:13px"><span class="text-muted">Saldo inicial</span><span><?= brl($c['saldo_inicial']) ?></span></div>
       <?php if ($c['ativa'] && permissao_pode('lancamentos', 'editar')): ?>
-      <div style="margin-top:10px;padding-top:8px;border-top:1px solid #f1f5f9">
+      <div class="conta-rodape">
         <a href="lancamentos.php?novo=1&amp;tipo=despesa&amp;conta_id=<?= (int) $c['id'] ?>" class="btn btn-outline-danger btn-sm fin-so-edicao"><i class="fa fa-plus-circle"></i> Adicionar despesa</a>
       </div>
       <?php endif; ?>

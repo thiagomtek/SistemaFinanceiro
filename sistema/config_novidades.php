@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.33', 'build' => '20261211.02', 'data' => '11/12/2026', 'hora' => '16:50',
+                'titulo' => 'Tokens de cor em financeiro.css e contraste do tema claro',
+                'destaque' => 'Preparação do tema escuro: financeiro.css e as telas passam a usar variáveis de cor, e quatro pares de cor do tema claro ficam mais legíveis (padrão WCAG AA).',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Cores por token em financeiro.css e telas', 'descricao' => 'Todas as cores de financeiro.css vêm de var(--...) e os estilos inline de cor estáticos de Cartões, Cenário, Contas, Dashboard, Investimentos e Usuários viraram classes.'),
+                        array('titulo' => 'Contraste do tema claro', 'descricao' => 'Texto atenuado, texto primário pequeno, verde e laranja usados como texto ficam mais escuros, e a borda dos campos de formulário fica mais visível (mínimo 3:1).'),
+                        array('titulo' => 'Verificação automática de cores', 'descricao' => 'A CI passa a falhar se uma folha de estilo base tiver cor fixa fora do bloco de tokens.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.32', 'build' => '20261211.01', 'data' => '11/12/2026', 'hora' => '16:34',
                 'titulo' => 'Base de tokens de cor nas folhas admin_layout e erp_design_system',
                 'destaque' => 'Preparação interna para o tema escuro: as cores das folhas base passam a vir de variáveis CSS, sem nenhuma mudança visual.',
