@@ -11,6 +11,19 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.40', 'build' => '20261212.01', 'data' => '12/12/2026', 'hora' => '19:05',
+                'titulo' => 'Tema escolhido não se perde mais quando o salvamento falha',
+                'destaque' => 'Se a rede, a sessão ou o banco falharem ao salvar o tema, a escolha continua valendo neste navegador e é reenviada na próxima tela. Os avisos de sucesso e de falha deixaram de se contradizer.',
+                'categorias' => array(
+                    array('nome' => 'Correções', 'icone' => 'fa-wrench', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Escolha de tema preservada', 'descricao' => 'A preferência fica pendente no navegador até o servidor confirmar, e a mensagem de sucesso só aparece depois da confirmação.'),
+                        array('titulo' => 'Mensagens de erro corretas', 'descricao' => 'Sessão expirada, banco desatualizado e falha passageira agora têm avisos diferentes.'),
+                        array('titulo' => 'Tela sem conexão no tema claro', 'descricao' => 'A tela offline acompanha o tema claro; o indicador de carregamento continua girando devagar com movimento reduzido.'),
+                        array('titulo' => 'Anexo de lançamento com nome acessível', 'descricao' => 'O link do anexo passou a ter nome para leitores de tela.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.39', 'build' => '20261211.08', 'data' => '11/12/2026', 'hora' => '17:41',
                 'titulo' => 'Lista de avisos com estado vazio padrão e login que mantém o e-mail digitado',
                 'destaque' => 'Quando não há avisos, o sino agora mostra o mesmo estado vazio dos demais painéis, nos dois temas. Se o primeiro acesso ou o login falhar, o nome e o e-mail digitados continuam no campo.',

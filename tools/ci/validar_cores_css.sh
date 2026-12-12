@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Falha se admin_layout.css, erp_design_system.css ou financeiro.css tiverem literal de cor
-# (#hex, rgb()/rgba(), hsl()/hsla()) fora do bloco :root de tokens. Comentarios sao ignorados.
+# (#hex, rgb()/rgba(), hsl()/hsla(), color-mix() e nomes como white/black/red) fora do bloco :root de tokens. Comentarios sao ignorados.
 # Uso: bash tools/ci/validar_cores_css.sh [diretorio_das_folhas]
 set -euo pipefail
 
@@ -32,7 +32,7 @@ for nome in "${FOLHAS[@]}"; do
       }
       if (!emroot && limpa ~ /:root[^{]*\{/) { emroot = 1 }
       if (emroot) { if (limpa ~ /\}/) { emroot = 0 } ; next }
-      if (limpa ~ /#[0-9a-fA-F]+([^0-9a-zA-Z_-]|$)/ || limpa ~ /(rgb|rgba|hsl|hsla)\(/) {
+      if (limpa ~ /#[0-9a-fA-F]+([^0-9a-zA-Z_-]|$)/ || limpa ~ /(rgb|rgba|hsl|hsla|color-mix)\(/ || limpa ~ /:[^;{}]*[^-a-zA-Z0-9_](white|black|red|green|blue|gray|grey|silver|orange|yellow|purple|navy|teal|maroon)([^-a-zA-Z0-9_]|$)/) {
         t = limpa; gsub(/^[ \t]+/, "", t)
         printf "%s:%d: literal de cor fora de :root: %s\n", arq, NR, t
       }

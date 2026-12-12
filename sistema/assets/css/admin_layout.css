@@ -2086,6 +2086,8 @@ summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible, 
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  /* indicador de carregamento e o unico sinal de que algo esta em andamento: continua girando, devagar */
+  .fa-spin { animation: fa-spin 2.5s infinite linear !important; }
 }
 @media (forced-colors: active) {
   :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }

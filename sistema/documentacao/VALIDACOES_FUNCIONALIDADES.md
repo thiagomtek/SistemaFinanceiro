@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.40 — Correções da revisão de código do tema escuro (build 20261212.01) — 12/12/2026 19:05
+
+Status: **parcialmente validada** (testes automatizados e gates; sem verificação em navegador real).
+
+- Preferência pendente: `tema.js` grava `finTemaPendente` até o servidor confirmar; o script do `<head>` autenticado usa a escolha pendente em vez de sobrescrever o `localStorage`, e `reenviarPendente()` tenta de novo ao abrir a tela. Toast de sucesso só após a resposta ok (imediato apenas nas telas públicas); 401/419 têm aviso próprio. **Não verificado em navegador**: o fluxo de falha de rede com a página real.
+- `TemaService`: `tema_coluna_ausente()` separa coluna inexistente (503) de outra falha do banco (500, com `error_log`) e sem sessão (401); `api_tema.php` devolve o código da exceção. Teste de domínio confere o 503 sem a coluna; `testes_dominio.php` e `testes_http.php` passam.
+- `offline.html` ganhou variáveis do tema claro; `.fa-spin` continua girando (2,5 s) com `prefers-reduced-motion`.
+- Gates: `validar_cores_css.sh` agora recusa `color-mix()` e nomes de cor (`white`, `black`, `red` etc.); `validar_acessibilidade.py` examina qualquer `<a>`/`<button>` só de ícone e achou um link real (anexo em `lancamentos.php`), corrigido com `aria-label`. `testes_ci_gates.sh`, `validar_php.sh`, `testes_cores_tema.js` (28/28) e `validar_tema_escuro.py` passam.
+- Fora desta correção (registrado): cores inline de tipo de conta em `index.php` e nos ícones de menu seguem fixas.
+
+---
+
 ## v1.18.39 — Resíduos da auditoria v1.0.0: avisos vazios e login (Épico 7, história 7.8) (build 20261211.08) — 11/12/2026 17:41
 
 Status: **parcialmente validada** (validação estática e testes automatizados; sem verificação visual/teclado, ver abaixo).

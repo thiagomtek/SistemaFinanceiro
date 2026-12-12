@@ -284,8 +284,9 @@ ok(tema_atributos_html('claro') === ' data-tema-pref="claro" data-tema="claro"' 
 db()->exec('ALTER TABLE usuarios RENAME COLUMN tema TO tema_off');
 ok(tema_do_usuario() === 'auto', 'leitura tolera a coluna ausente (deploy antes do SQL)');
 $semColuna = false;
-try { tema_salvar('claro'); } catch (RuntimeException $e) { $semColuna = true; }
-ok($semColuna, 'gravacao sem a coluna falha de forma controlada (RuntimeException)');
+$codSemColuna = 0;
+try { tema_salvar('claro'); } catch (RuntimeException $e) { $semColuna = true; $codSemColuna = $e->getCode(); }
+ok($semColuna && $codSemColuna === 503, 'gravacao sem a coluna falha de forma controlada (RuntimeException 503)');
 db()->exec('ALTER TABLE usuarios RENAME COLUMN tema_off TO tema');
 
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");

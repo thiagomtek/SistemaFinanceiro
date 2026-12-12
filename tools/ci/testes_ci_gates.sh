@@ -132,6 +132,17 @@ ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"financeiro.css:3:"* ]] && echo 1 || ec
 printf '.b { background: rgba(0, 0, 0, .1); }\n' > "$css_dir/erp_design_system.css"
 saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" 2>&1 || true)"
 ok "$([[ "$saida" == *"erp_design_system.css:1:"* ]] && echo 1 || echo 0)" "rgba() fora de :root falha citando erp_design_system.css:1"
+printf '.b { background: white; }\n' > "$css_dir/erp_design_system.css"
+saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" 2>&1 || true)"
+ok "$([[ "$saida" == *"erp_design_system.css:1:"* ]] && echo 1 || echo 0)" "cor nomeada (white) fora de :root falha citando erp_design_system.css:1"
+printf '.b { color: color-mix(in srgb, red, blue); }\n' > "$css_dir/erp_design_system.css"
+saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" 2>&1 || true)"
+ok "$([[ "$saida" == *"erp_design_system.css:1:"* ]] && echo 1 || echo 0)" "color-mix() fora de :root falha citando erp_design_system.css:1"
+printf '.a { color: var(--x); }\n' > "$css_dir/financeiro.css"
+printf '.b { color: var(--x); transition: color .2s; background: transparent; }\n.red-alert { margin: 0; }\n' > "$css_dir/erp_design_system.css"
+rc=0
+bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)" "transparent, var() e classes com nome de cor nao falham"
 
 echo ""
 echo "== validar_acessibilidade.py (positivos e negativos)"
@@ -158,6 +169,13 @@ ok "$([[ "$saida" == *"erp_design_system.css:3:"* && "$saida" == *"outline"* ]] 
 printf '<button class="erp-btn-acao" title="Excluir"><i class="fa fa-trash"></i></button>\n' > "$a11y/src/ruim.php"
 saida="$(python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" --css "$a11y/css" --fonte "$a11y/src" 2>&1 || true)"
 ok "$([[ "$saida" == *"ruim.php:1:"* ]] && echo 1 || echo 0)" "botao so de icone sem aria-label falha citando arquivo e linha"
+
+printf '<a href="x" class="btn btn-sm"><i class="fa fa-print"></i></a>\n' > "$a11y/src/ruim.php"
+saida="$(python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" --css "$a11y/css" --fonte "$a11y/src" 2>&1 || true)"
+ok "$([[ "$saida" == *"ruim.php:1:"* ]] && echo 1 || echo 0)" "link so de icone com outra classe (btn btn-sm) sem aria-label falha"
+printf '<a href="x" class="btn"><i class="fa fa-print"></i> Imprimir</a>\n<a href="x" aria-label="Imprimir"><i class="fa fa-print"></i></a>\n' > "$a11y/src/ruim.php"
+saida="$(python3 "$REPO_ROOT/tools/ci/validar_acessibilidade.py" --css "$a11y/css" --fonte "$a11y/src" 2>&1 || true)"
+ok "$([[ "$saida" != *"ruim.php"* ]] && echo 1 || echo 0)" "icone com texto ou com aria-label passa"
 
 d="$TMP_BASE/contraste"
 mkdir -p "$d"

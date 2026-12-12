@@ -5,7 +5,7 @@ Falha (saida 1, citando arquivo:linha) quando:
  1. uma folha base tem `outline: none|0` sem o marcador `a11y-ok:` na mesma linha (o foco precisa de substituto);
  2. admin_layout.css nao tem regra global `:focus-visible` com o token --focus-ring;
  3. alguma das tres folhas nao trata `prefers-reduced-motion` e `forced-colors`;
- 4. um botao/link so de icone (classes erp-btn-acao, cli-btn-acao, btn-icone) em PHP ou JS nao tem `aria-label` estatico.
+ 4. qualquer <a>/<button> so de icone (corpo com <i class="fa..."> e nenhum texto) em PHP ou JS sem `aria-label` estatico.
 Limites: analise textual (nao renderiza); nao ve botoes montados por concatenacao fora da mesma tag, nem confere o nome
 acessivel real nem a ordem de foco; isso fica na verificacao manual/emulacao de navegador.
 Uso: python3 tools/ci/validar_acessibilidade.py [--css sistema/assets/css] [--fonte sistema]
@@ -14,17 +14,18 @@ import argparse, glob, os, re, sys
 
 FOLHAS = ('admin_layout.css', 'erp_design_system.css', 'financeiro.css')
 TAG = re.compile(r'<(?:a|button)\b(?:<\?.*?\?>|[^>])*>', re.S)
-CLASSE_ICONE = re.compile(r'\b(?:erp-btn-acao|cli-btn-acao|btn-icone)\b')
 
 def ler(p):
     return open(p, encoding='utf-8-sig').read().replace('\r\n', '\n')
 
-def tem_texto_visivel(txt, fim):
-    # conteudo ate o fechamento do botao/link: sem tags nem icones, sobrou texto (ou eco PHP)? entao ja tem nome acessivel
+def so_icone(txt, fim):
+    # conteudo ate o fechamento do botao/link: tem icone e, sem tags nem icones, nao sobrou texto (nem eco PHP)? entao so ha icone
     corpo = re.split(r'</(?:a|button)>', txt[fim:fim + 600], maxsplit=1)[0]
+    if not re.search(r'<i\b[^>]*\bfa\b', corpo):
+        return False
     corpo = re.sub(r'<i\b[^>]*>\s*</i>', '', corpo)
     corpo = re.sub(r'<(?!\?)[^>]*>', '', corpo)
-    return bool(corpo.strip())
+    return not corpo.strip()
 
 def main():
     ap = argparse.ArgumentParser()
@@ -53,7 +54,7 @@ def main():
         txt = ler(f)
         for m in TAG.finditer(txt):
             tag = m.group(0)
-            if CLASSE_ICONE.search(tag) and 'aria-label' not in tag and not tem_texto_visivel(txt, m.end()):
+            if 'aria-label' not in tag and 'aria-hidden="true"' not in tag and so_icone(txt, m.end()):
                 erros.append('%s:%d: botao so de icone sem aria-label' % (f, txt.count('\n', 0, m.start()) + 1))
     if erros:
         print('\n'.join(erros)); print('%d problema(s) de acessibilidade' % len(erros)); return 1
