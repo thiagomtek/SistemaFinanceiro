@@ -11,6 +11,18 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.41', 'build' => '20261213.01', 'data' => '13/12/2026', 'hora' => '16:52',
+                'titulo' => 'Ajustes finais do tema escuro',
+                'destaque' => 'No tema escuro, as cores das contas ficam legíveis, o botão Cancelar deixa de competir com o principal e as janelas ganham borda.',
+                'categorias' => array(
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Cores das contas no escuro', 'descricao' => 'Ícones e bordas das contas ajustam a luminosidade, sem mudar a cor escolhida.'),
+                        array('titulo' => 'Botões e janelas', 'descricao' => 'Botão secundário discreto e borda nas janelas no tema escuro.'),
+                        array('titulo' => 'Envio de extrato', 'descricao' => 'O campo de arquivo passou a ter nome para leitores de tela.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.40', 'build' => '20261212.01', 'data' => '12/12/2026', 'hora' => '19:05',
                 'titulo' => 'Tema escolhido não se perde mais quando o salvamento falha',
                 'destaque' => 'Se a rede, a sessão ou o banco falharem ao salvar o tema, a escolha continua valendo neste navegador e é reenviada na próxima tela. Os avisos de sucesso e de falha deixaram de se contradizer.',

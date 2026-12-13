@@ -123,9 +123,9 @@ foreach ([[$contasAtivos, false], [$contasInativos, true]] as [$lista, $ina]):
 <?php else: ?>
 <div class="grid-cards" style="padding:16px">
   <?php foreach ($lista as $c): $s = $saldos[$c['id']] ?? 0; $pv = $previstos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
-  <div class="card card-outline <?= $c['ativa'] ? 'card-primary' : 'card-secondary' ?>" style="margin:0;border-top-color:<?= e($est['cor']) ?>">
+  <div class="card card-outline <?= $c['ativa'] ? 'card-primary' : 'card-secondary' ?>" data-cor-borda-topo="<?= e($est['cor']) ?>" style="margin:0;border-top-color:<?= e($est['cor']) ?>">
     <div class="card-header">
-      <h3 class="card-title"><i class="fa <?= e($est['icone']) ?>" style="color:<?= e($est['cor']) ?>"></i> <?= e($c['nome']) ?> <small class="text-muted" style="font-weight:400;margin-left:6px"><?= e(TIPOS_CONTA[$c['tipo']] ?? $c['tipo']) ?></small></h3>
+      <h3 class="card-title"><i class="fa <?= e($est['icone']) ?>" data-cor-texto="<?= e($est['cor']) ?>" style="color:<?= e($est['cor']) ?>"></i> <?= e($c['nome']) ?> <small class="text-muted" style="font-weight:400;margin-left:6px"><?= e(TIPOS_CONTA[$c['tipo']] ?? $c['tipo']) ?></small></h3>
       <div class="card-tools">
         <a href="lancamentos.php?conta=<?= (int) $c['id'] ?>" class="erp-btn-acao btn-acao-ver" title="Ver lançamentos" aria-label="Ver lançamentos"><i class="fa fa-list"></i></a>
         <a href="#" class="erp-btn-acao btn-acao-sucesso" title="Reajustar saldo" aria-label="Reajustar saldo" data-modal="modal-reajuste" data-preencher="<?= e(json_encode(['id' => $c['id'], 'atual_txt' => number_format($s, 2, ',', '.'), 'data' => date('Y-m-d'), 'conta_nome' => $c['nome']])) ?>"><i class="fa fa-sliders"></i></a>

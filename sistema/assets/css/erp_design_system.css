@@ -119,7 +119,7 @@
 .fin-modal .modal-content {
   border-radius: 12px !important;
   box-shadow: 0 24px 48px var(--shadow-slate-900-28) !important;
-  border: 0 !important;
+  border: 1px solid var(--modal-borda) !important;
   margin: 0 auto !important;
   width: 100% !important;
   padding: 0 !important;

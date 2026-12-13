@@ -97,6 +97,14 @@
     var itens = (escopo || doc).querySelectorAll('[data-cor]');
     for (var i = 0; i < itens.length; i++) { itens[i].style.background = FinTema.corCategoria(itens[i].getAttribute('data-cor')); }
   };
+  /* Cor de conta (escolhida pelo usuario) em texto/icone e bordas: mesmo ajuste de luminosidade das categorias. */
+  FinTema.aplicarCoresDeConta = function (escopo) {
+    var alvos = { 'data-cor-texto': 'color', 'data-cor-borda-esq': 'borderLeftColor', 'data-cor-borda-topo': 'borderTopColor' };
+    Object.keys(alvos).forEach(function (attr) {
+      var itens = (escopo || doc).querySelectorAll('[' + attr + ']');
+      for (var i = 0; i < itens.length; i++) { itens[i].style[alvos[attr]] = FinTema.corCategoria(itens[i].getAttribute(attr)); }
+    });
+  };
   /* Paleta dos graficos lida dos tokens do tema ativo. */
   FinTema.paleta = function () {
     var t = FinTema.token;
@@ -128,8 +136,9 @@
     rodar();
     return rodar;
   };
-  doc.addEventListener('fin:tema-alterado', function () { FinTema.aplicarMarcadores(); });
+  doc.addEventListener('fin:tema-alterado', function () { FinTema.aplicarMarcadores(); FinTema.aplicarCoresDeConta(); });
   FinTema.aplicarMarcadores();
+  FinTema.aplicarCoresDeConta();
 
   raizGlobal.FinTema = FinTema;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

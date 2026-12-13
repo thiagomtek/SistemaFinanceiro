@@ -128,7 +128,7 @@ require __DIR__ . '/header.php';
 <div class="painel"><h4><i class="fa fa-university"></i> Saldo por conta</h4>
   <div class="kpi-grid" style="margin:0">
   <?php foreach ($contas as $c): $s = $saldos[$c['id']] ?? 0; $est = conta_normalizar_estilo($c['cor'] ?? null, $c['icone'] ?? null); ?>
-    <div class="kpi<?= $s < 0 ? ' kpi-negativo' : '' ?>"<?= $s < 0 ? '' : ' style="border-left-color:' . e($est['cor']) . '"' ?>><i class="fa <?= e($est['icone']) ?> kpi-icone" style="color:<?= e($est['cor']) ?>"></i><div class="kpi-label"><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>"><?= brl($s) ?></div></div>
+    <div class="kpi<?= $s < 0 ? ' kpi-negativo' : '' ?>"<?= $s < 0 ? '' : ' data-cor-borda-esq="' . e($est['cor']) . '" style="border-left-color:' . e($est['cor']) . '"' ?>><i class="fa <?= e($est['icone']) ?> kpi-icone" data-cor-texto="<?= e($est['cor']) ?>" style="color:<?= e($est['cor']) ?>"></i><div class="kpi-label"><?= e($c['nome']) ?></div><div class="kpi-valor <?= $s < 0 ? 'text-danger' : '' ?>"><?= brl($s) ?></div></div>
   <?php endforeach; ?></div></div>
 <?php endif; ?>
 

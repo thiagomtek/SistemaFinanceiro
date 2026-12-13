@@ -9,6 +9,17 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.41 — Decisões da mesa sobre o tema escuro (build 20261213.01) — 13/12/2026 16:52
+
+Status: **parcialmente validada**.
+
+- Navegador (servidor `php:7.4-cli` + SQLite descartável, tema escuro): cores de conta `#1e293b` e `#166534` exibidas como `rgb(76, 104, 150)` e `rgb(26, 118, 61)` (ícone e borda); botão secundário `#334155` com texto `#e2e8f0`; escolha pendente (`finTemaPendente`) aplicada e reenviada, ficando limpa; foco por Tab com contorno de 2px `#7dd3fc` em Contas; `aria-sort` alterna com clique e Enter (tabela de teste injetada).
+- 13 telas abertas sem erro PHP visível; o único controle sem nome acessível era o campo de arquivo de `importar_extrato.php`, corrigido.
+- Gates (`validar_cores_css.sh`, `validar_tema_escuro.py`, `validar_acessibilidade.py`, `testes_cores_tema.js`, `testes_ci_gates.sh`, sintaxe, domínio e HTTP) passam.
+- **Não verificado:** borda do modal com modal aberto, cores das contas no dashboard, leitor de tela, impressão, `forced-colors`, rede lenta. Erro de console do registro do service worker segue sem investigação.
+
+---
+
 ## v1.18.40 — Correções da revisão de código do tema escuro (build 20261212.01) — 12/12/2026 19:05
 
 Status: **parcialmente validada** (testes automatizados e gates; sem verificação em navegador real).
