@@ -128,7 +128,7 @@ $invsInativos = array_values(array_filter($invs, function ($x) { return (int) $x
 foreach ([[$invsAtivos, false], [$invsInativos, true]] as [$lista, $ina]):
     if ($ina && !$lista) { continue; }
     if ($ina): ?>
-<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Investimentos inativos (<?= count($lista) ?>)</summary>
+<details style="margin-top:18px"><summary class="resumo-inativos"><i class="fa fa-archive"></i> Investimentos inativos (<?= count($lista) ?>)</summary>
 <?php endif; ?>
 <div class="card card-outline card-warning">
   <div class="card-header">
@@ -158,15 +158,15 @@ foreach ([[$invsAtivos, false], [$invsInativos, true]] as [$lista, $ina]):
       <td class="num"><?= brl($i['ir'] + $i['iof']) ?></td>
       <td class="num"><strong><?= brl($i['liquido']) ?></strong></td>
       <td class="acoes">
-        <a href="investimentos.php?abrir=<?= (int) $i['id'] ?>" class="erp-btn-acao btn-acao-ver" title="KPIs e gráficos" data-modal="modal-painel" data-painel="<?= (int) $i['id'] ?>" data-nome="<?= e($i['nome']) ?>"><i class="fa fa-pie-chart"></i></a>
+        <a href="investimentos.php?abrir=<?= (int) $i['id'] ?>" class="erp-btn-acao btn-acao-ver" title="KPIs e gráficos" aria-label="KPIs e gráficos" data-modal="modal-painel" data-painel="<?= (int) $i['id'] ?>" data-nome="<?= e($i['nome']) ?>"><i class="fa fa-pie-chart"></i></a>
         <?php if ($i['ativo']): ?>
-          <a href="#" class="erp-btn-acao btn-acao-sucesso" title="Aplicar (conta → investimento)" data-modal="modal-aplicar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1])) ?>"><i class="fa fa-arrow-circle-right"></i></a>
-          <a href="#" class="erp-btn-acao btn-acao-ver" title="Resgatar (investimento → conta)" data-modal="modal-resgatar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1, 'modo' => 'total'])) ?>"><i class="fa fa-arrow-circle-left"></i></a>
-          <a href="#" class="erp-btn-acao btn-acao-reativar" title="Reajustar saldo" data-modal="modal-reajustar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'inv_nome' => $i['nome'], 'calculado' => number_format($i['saldo'], 2, ',', '.'), 'calculado_liq' => number_format($i['liquido'], 2, ',', '.'), 'base' => 'bruto', 'data' => date('Y-m-d')])) ?>"><i class="fa fa-sliders"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-sucesso" title="Aplicar (conta → investimento)" aria-label="Aplicar (conta → investimento)" data-modal="modal-aplicar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1])) ?>"><i class="fa fa-arrow-circle-right"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-ver" title="Resgatar (investimento → conta)" aria-label="Resgatar (investimento → conta)" data-modal="modal-resgatar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'data' => date('Y-m-d'), 'efetivada' => 1, 'modo' => 'total'])) ?>"><i class="fa fa-arrow-circle-left"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-reativar" title="Reajustar saldo" aria-label="Reajustar saldo" data-modal="modal-reajustar" data-preencher="<?= e(json_encode(['investimento_id' => $i['id'], 'inv_nome' => $i['nome'], 'calculado' => number_format($i['saldo'], 2, ',', '.'), 'calculado_liq' => number_format($i['liquido'], 2, ',', '.'), 'base' => 'bruto', 'data' => date('Y-m-d')])) ?>"><i class="fa fa-sliders"></i></a>
         <?php endif; ?>
-        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-inv" data-preencher="<?= e(json_encode(['id' => $i['id'], 'nome' => $i['nome'], 'instituicao' => $i['instituicao'], 'produto' => $produtoDe($i), 'indexador' => $i['indexador'], 'percentual_cdi' => $i['percentual_cdi'], 'taxa_anual' => $i['taxa_anual'], 'tributacao' => $i['tributacao'], 'liquidez' => $i['liquidez'], 'moeda' => $i['moeda'] ?? 'BRL', 'data_vencimento' => $i['data_vencimento']])) ?>"><i class="fa fa-pencil"></i></a>
-        <form method="post" data-confirmar="<?= $i['ativo'] ? 'Inativar &quot;' . e($i['nome']) . '&quot;? Ele sai da carteira e das projeções, mas o histórico é mantido.' : 'Reativar &quot;' . e($i['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= $i['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $i['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
-        <form method="post" data-confirmar="Excluir &quot;<?= e($i['nome']) ?>&quot; e todas as movimentações?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
+        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" aria-label="Editar" data-modal="modal-inv" data-preencher="<?= e(json_encode(['id' => $i['id'], 'nome' => $i['nome'], 'instituicao' => $i['instituicao'], 'produto' => $produtoDe($i), 'indexador' => $i['indexador'], 'percentual_cdi' => $i['percentual_cdi'], 'taxa_anual' => $i['taxa_anual'], 'tributacao' => $i['tributacao'], 'liquidez' => $i['liquidez'], 'moeda' => $i['moeda'] ?? 'BRL', 'data_vencimento' => $i['data_vencimento']])) ?>"><i class="fa fa-pencil"></i></a>
+        <form method="post" data-confirmar="<?= $i['ativo'] ? 'Inativar &quot;' . e($i['nome']) . '&quot;? Ele sai da carteira e das projeções, mas o histórico é mantido.' : 'Reativar &quot;' . e($i['nome']) . '&quot;?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= $i['ativo'] ? 'Inativar' : 'Reativar' ?>" aria-label="<?= $i['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= $i['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
+        <form method="post" data-confirmar="Excluir &quot;<?= e($i['nome']) ?>&quot; e todas as movimentações?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $i['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir" aria-label="Excluir"><i class="fa fa-trash"></i></button></form>
       </td>
     </tr>
   <?php endforeach; ?>
@@ -279,7 +279,7 @@ endforeach; ?>
         <div id="rs-detalhe" class="hidden">
           <div class="form-grid">
             <div class="form-group"><label>Saldo bruto na data</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-saldo" readonly></div></div>
-            <div class="form-group"><label>Líquido na conta</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-liq" readonly style="font-weight:700;color:#16a34a"></div></div>
+            <div class="form-group"><label>Líquido na conta</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control campo-liquido" id="rs-liq" readonly></div></div>
             <div class="form-group"><label>IR (editável)</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-ir" inputmode="decimal"></div></div>
             <div class="form-group"><label>IOF (editável)</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-iof" inputmode="decimal"></div></div>
             <div class="form-group span-2"><label>Debitado do investimento (bruto)</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-bruto" readonly></div></div>

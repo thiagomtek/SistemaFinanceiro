@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema-pref="auto" data-tema="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -63,21 +63,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <title>Entrar · Sistema Financeiro</title>
 <link rel="icon" href="data:,">
+<?= tema_script_head(false) ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin_layout.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/erp_design_system.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/font-awesome.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/financeiro.css')) ?>">
 </head>
 <body class="login-page">
+  <?= tema_seletor_html(false, 'tema-publico') ?>
   <form class="login-box" method="post" autocomplete="on">
     <h1><i class="fa fa-line-chart text-success"></i> Sistema Financeiro</h1>
     <p><?= $primeiroAcesso ? 'Primeiro acesso: crie o usuário administrador.' : 'Entre para acessar suas finanças.' ?></p>
     <?php if ($erro): ?><div class="alert alert-danger"><?= e($erro) ?></div><?php endif; ?>
     <?= csrf_field() ?>
     <?php if ($primeiroAcesso): ?>
-      <div class="form-group"><label for="nome">Nome</label><input class="form-control" id="nome" name="nome" required autofocus></div>
+      <div class="form-group"><label for="nome">Nome</label><input class="form-control" id="nome" name="nome" required autofocus value="<?= e($_POST['nome'] ?? '') ?>"></div>
     <?php endif; ?>
-    <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
+    <div class="form-group"><label for="email">E-mail</label><input class="form-control" id="email" name="email" type="email" required value="<?= e($_POST['email'] ?? '') ?>" <?= $primeiroAcesso ? '' : 'autofocus' ?>></div>
     <div class="form-group"><label for="senha">Senha</label><input class="form-control" id="senha" name="senha" type="password" required <?= $primeiroAcesso ? 'minlength="10" maxlength="72"' : '' ?>><?php if ($primeiroAcesso): ?><small class="text-muted">Entre 10 e 72 caracteres, sem o seu nome ou e-mail e nada previsível.</small><?php endif; ?></div>
     <div class="form-group">
       <label class="erp-checkbox" for="manter"><input id="manter" name="manter" type="checkbox" value="1" checked><span class="erp-checkbox-box"></span><span>Manter conectado</span></label>
@@ -105,5 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   });
 })();
 </script>
+<script src="<?= e(asset_url('assets/js/tema.js')) ?>"></script>
 </body>
 </html>

@@ -99,14 +99,14 @@ require __DIR__ . '/header.php';
       <?php foreach ($listaTipo as $c): ?>
         <tr>
           <td data-sort-val="<?= e($c['nome']) ?>" style="<?= $c['pai_id'] ? 'padding-left:34px' : '' ?>">
-            <span class="cor-bolinha" style="background:<?= e($c['cor']) ?>"></span>
+            <span class="cor-bolinha" data-cor="<?= e($c['cor']) ?>" style="background:<?= e($c['cor']) ?>"></span>
             <?= $c['pai_id'] ? '<i class="fa fa-level-up fa-rotate-90 text-muted"></i> ' : '<strong>' ?><?= e($c['nome']) ?><?= $c['pai_id'] ? '' : '</strong>' ?>
             <small class="text-muted"> · <?= (int) ($usos[$c['id']] ?? 0) ?> lanç.</small>
           </td>
           <td class="acoes"><?php if ($c['sistema']): ?><span class="erp-badge erp-badge-neutral" title="Categoria de sistema, usada nos reajustes"><i class="fa fa-lock"></i> Sistema</span><?php else: ?>
-            <a href="#" class="erp-btn-acao btn-acao-editar" data-modal="modal-cat" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'cor' => $c['cor'], 'pai_id' => $c['pai_id']])) ?>"><i class="fa fa-pencil"></i></a>
+            <a href="#" class="erp-btn-acao btn-acao-editar" aria-label="Editar categoria" data-modal="modal-cat" data-preencher="<?= e(json_encode(['id' => $c['id'], 'nome' => $c['nome'], 'tipo' => $c['tipo'], 'cor' => $c['cor'], 'pai_id' => $c['pai_id']])) ?>"><i class="fa fa-pencil"></i></a>
             <form method="post" style="display:inline" data-confirmar="Excluir a categoria &quot;<?= e($c['nome']) ?>&quot;?"><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-              <button class="erp-btn-acao btn-acao-excluir"><i class="fa fa-trash"></i></button></form>
+              <button class="erp-btn-acao btn-acao-excluir" aria-label="Excluir categoria"><i class="fa fa-trash"></i></button></form>
           <?php endif; ?></td>
         </tr>
       <?php endforeach; ?>

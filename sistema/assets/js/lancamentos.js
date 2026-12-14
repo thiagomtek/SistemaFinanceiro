@@ -54,7 +54,7 @@
       (d.anexos || []).forEach(function (a) {
         var linha = document.createElement('div');
         linha.innerHTML = '<a href="anexo.php?id=' + Number(a.id) + '" target="_blank" rel="noopener"><i class="fa fa-paperclip"></i> ' + escapeHtml(a.nome) + '</a> ' +
-          '<button type="submit" class="btn btn-outline-danger btn-sm btn-icone" name="anexo_excluir" value="' + Number(a.id) + '" formnovalidate data-confirmar-click="Remover este anexo permanentemente?" title="Remover anexo"><i class="fa fa-trash"></i></button>';
+          '<button type="submit" class="btn btn-outline-danger btn-sm btn-icone" name="anexo_excluir" value="' + Number(a.id) + '" formnovalidate data-confirmar-click="Remover este anexo permanentemente?" title="Remover anexo" aria-label="Remover anexo"><i class="fa fa-trash"></i></button>';
         box.appendChild(linha);
       });
     } catch (err) {}

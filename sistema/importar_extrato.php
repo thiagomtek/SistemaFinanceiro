@@ -259,7 +259,7 @@ $formEnvio = function (string $titulo, string $botao) use ($podeImportar) {
     ?>
     <form method="post" enctype="multipart/form-data" class="form-envio">
       <?= csrf_field() ?><input type="hidden" name="acao" value="enviar">
-      <div class="form-group"><label><?= e($titulo) ?></label><input class="form-control" type="file" name="arquivos[]" accept=".pdf,.ofx,.csv,.txt,.xlsx" multiple required <?= $podeImportar ? '' : 'disabled' ?>></div>
+      <div class="form-group"><label><?= e($titulo) ?></label><input class="form-control" type="file" name="arquivos[]" aria-label="<?= e($titulo) ?>" accept=".pdf,.ofx,.csv,.txt,.xlsx" multiple required <?= $podeImportar ? '' : 'disabled' ?>></div>
       <div class="form-group"><label>Senha do PDF (se houver)</label><input class="form-control" type="password" name="senha" autocomplete="off" placeholder="Usada só para abrir o arquivo; não é gravada. Vale para todos os PDFs desta seleção" <?= $podeImportar ? '' : 'disabled' ?>></div>
       <button class="btn btn-success btn-ler" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-search"></i> <?= e($botao) ?></button>
       <span class="text-muted hidden lendo"><i class="fa fa-spinner fa-spin"></i> Lendo… cada PDF pode levar até 2 minutos.</span>
@@ -343,7 +343,7 @@ if (!$sessao):
           <td class="num text-danger"><?= brl($m['saidas']) ?></td>
           <td><?php if ($a['itens']): ?><select class="form-control js-recalc" name="dest[<?= (int) $f ?>]" <?= $podeImportar ? '' : 'disabled' ?>><?= extrato_opcoes_locais($destinos[$f] ?? '', 'Escolha a conta ou investimento…') ?></select>
             <?php else: ?><input type="hidden" name="dest[<?= (int) $f ?>]" value=""><span class="text-muted">Posição de investimentos (veja abaixo)</span><?php endif; ?></td>
-          <td class="nowrap"><button type="submit" name="acao" value="remover" class="erp-btn-acao btn-acao-excluir" title="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-trash"></i></button></td>
+          <td class="nowrap"><button type="submit" name="acao" value="remover" class="erp-btn-acao btn-acao-excluir" title="Remover este extrato" aria-label="Remover este extrato" formnovalidate data-confirmar-click="Remover este arquivo da revisão?" data-arquivo="<?= (int) $f ?>" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-trash"></i></button></td>
         </tr>
       <?php endforeach; ?>
       </tbody>

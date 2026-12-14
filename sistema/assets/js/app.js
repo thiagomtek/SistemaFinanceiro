@@ -31,9 +31,18 @@ document.addEventListener('DOMContentLoaded', function () {
   var ub = document.getElementById('btn-user-dropdown');
   var um = document.getElementById('user-dropdown-menu');
   if (ub && um) {
-    ub.addEventListener('click', function (e) { e.preventDefault(); um.classList.toggle('show'); });
+    // Menu do usuario: botao com estado (aria-expanded), Esc fecha e devolve o foco
+    ub.setAttribute('role', 'button');
+    ub.setAttribute('aria-haspopup', 'true');
+    ub.setAttribute('aria-expanded', 'false');
+    ub.setAttribute('aria-controls', 'user-dropdown-menu');
+    var sincronizarUm = function () { ub.setAttribute('aria-expanded', um.classList.contains('show') ? 'true' : 'false'); };
+    ub.addEventListener('click', function (e) { e.preventDefault(); um.classList.toggle('show'); sincronizarUm(); });
     document.addEventListener('click', function (e) {
-      if (!ub.contains(e.target) && !um.contains(e.target)) { um.classList.remove('show'); }
+      if (!ub.contains(e.target) && !um.contains(e.target)) { um.classList.remove('show'); sincronizarUm(); }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && um.classList.contains('show')) { um.classList.remove('show'); sincronizarUm(); ub.focus(); }
     });
   }
 
@@ -537,12 +546,18 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       lista.innerHTML = itens.length ? itens.map(function (n) {
         var hrefSeguro = urlNotificacaoSegura(n.url || '#');
         return '<a class="notif-item' + (n.lida_em ? '' : ' nova') + '" href="' + escapeHtml(hrefSeguro) + '" data-id="' + Number(n.id || 0) + '"><strong>' + escapeHtml(n.titulo || '') + '</strong><span>' + escapeHtml(n.mensagem || '') + '</span><small>' + escapeHtml(String(n.criada_em || '').slice(0, 16).replace('T', ' ')) + '</small></a>';
-      }).join('') : '<div class="notif-vazio">Nenhum aviso por enquanto.</div>';
+      }).join('') : '<div class="erp-empty-state" role="status"><div class="erp-empty-state-icon"><i class="fa fa-bell-o" aria-hidden="true"></i></div><div class="erp-empty-state-title">Nenhum aviso por enquanto</div></div>';
       avisarNavegador(itens);
-    }).catch(function () { lista.innerHTML = '<div class="notif-vazio">Não foi possível carregar.</div>'; });
+    }).catch(function () { lista.innerHTML = '<div class="erp-empty-state" role="status"><div class="erp-empty-state-icon"><i class="fa fa-exclamation-circle" aria-hidden="true"></i></div><div class="erp-empty-state-title">Não foi possível carregar</div><div class="erp-empty-state-desc">Tente abrir os avisos de novo em instantes.</div></div>'; });
   }
-  sino.addEventListener('click', function (e) { e.preventDefault(); menu.classList.toggle('show'); });
-  document.addEventListener('click', function (e) { if (!e.target.closest('#notif-menu') && !e.target.closest('#btn-notif-sino')) { menu.classList.remove('show'); } });
+  sino.setAttribute('role', 'button');
+  sino.setAttribute('aria-haspopup', 'true');
+  sino.setAttribute('aria-expanded', 'false');
+  sino.setAttribute('aria-controls', 'notif-menu');
+  function sincronizarSino() { sino.setAttribute('aria-expanded', menu.classList.contains('show') ? 'true' : 'false'); }
+  sino.addEventListener('click', function (e) { e.preventDefault(); menu.classList.toggle('show'); sincronizarSino(); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('#notif-menu') && !e.target.closest('#btn-notif-sino')) { menu.classList.remove('show'); sincronizarSino(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('show')) { menu.classList.remove('show'); sincronizarSino(); sino.focus(); } });
   lista.addEventListener('click', function (e) {
     var a = e.target.closest('.notif-item'); if (!a) { return; }
     e.preventDefault(); var href = urlNotificacaoSegura(a.getAttribute('href'));

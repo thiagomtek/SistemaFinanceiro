@@ -52,3 +52,11 @@ title = "Remediação de UX, Responsividade e Consistência Visual"
 description = "Execução das 4 fatias da auditoria de UX (responsividade mobile e sufixos, fluxo de categorias/permissões/microcopy, estados vazios/loading/erro e padronização de tokens) conforme PADROES_INTERFACE.md."
 covers = ["CAP-6"]
 okrs = ["OKR-6"]
+
+[[epic]]
+id = 7
+slug = "epic-tema-escuro-e-acessibilidade"
+title = "Tema Escuro e Acessibilidade AA"
+description = "Tema Automático/Claro/Escuro em todo o sistema, com preferência salva na conta, gráficos e cores de categoria legíveis nos dois temas e acessibilidade WCAG 2.x AA."
+covers = ["CAP-7"]
+okrs = ["OKR-7"]

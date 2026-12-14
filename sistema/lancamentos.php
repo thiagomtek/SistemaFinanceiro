@@ -210,9 +210,9 @@ require __DIR__ . '/header.php';
 <form method="get" class="filtros">
   <div class="campo"><label>Período</label>
     <div class="d-flex gap-2 align-center">
-      <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_filtro(['mes' => substr(add_meses($mesBase . '-01', -1), 0, 7), 'p' => '', 'fatura' => ''])) ?>"><i class="fa fa-chevron-left"></i></a>
+      <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_filtro(['mes' => substr(add_meses($mesBase . '-01', -1), 0, 7), 'p' => '', 'fatura' => ''])) ?>" aria-label="Mês anterior"><i class="fa fa-chevron-left"></i></a>
       <input type="month" class="form-control" name="mes" value="<?= $mes === 'todos' ? '' : e($mes) ?>" onchange="this.form.submit()" <?= $mes === 'todos' ? 'placeholder="Todos"' : '' ?>>
-      <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_filtro(['mes' => substr(add_meses($mesBase . '-01', 1), 0, 7), 'p' => '', 'fatura' => ''])) ?>"><i class="fa fa-chevron-right"></i></a>
+      <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_filtro(['mes' => substr(add_meses($mesBase . '-01', 1), 0, 7), 'p' => '', 'fatura' => ''])) ?>" aria-label="Próximo mês"><i class="fa fa-chevron-right"></i></a>
       <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_filtro(['mes' => 'todos', 'p' => '', 'fatura' => ''])) ?>">Todos</a>
     </div></div>
   <div class="campo"><label>Tipo</label><select class="form-control" name="tipo" onchange="this.form.submit()"><option value="">Todos</option><option value="receita" <?= $tipo === 'receita' ? 'selected' : '' ?>>Receitas</option><option value="despesa" <?= $tipo === 'despesa' ? 'selected' : '' ?>>Despesas</option><option value="transferencia" <?= $tipo === 'transferencia' ? 'selected' : '' ?>>Transferências</option></select></div>
@@ -292,7 +292,7 @@ require __DIR__ . '/header.php';
       <td class="col-cat"><span class="text-muted">—</span></td>
       <td class="col-conta"><i class="fa fa-credit-card text-info"></i> <?= e($l['cartao_nome']) ?></td>
       <td class="num text-danger"><strong>− <?= brl($l['total']) ?></strong></td>
-      <td class="acoes"><a href="fatura.php?cartao=<?= (int) $l['cartao_id'] ?>&amp;mes=<?= e($l['fatura_mes']) ?>" class="erp-btn-acao btn-acao-ver" title="Abrir a fatura"><i class="fa fa-eye"></i></a></td>
+      <td class="acoes"><a href="fatura.php?cartao=<?= (int) $l['cartao_id'] ?>&amp;mes=<?= e($l['fatura_mes']) ?>" class="erp-btn-acao btn-acao-ver" title="Abrir a fatura" aria-label="Abrir a fatura"><i class="fa fa-eye"></i></a></td>
     </tr>
     <?php $pillDia($l, $linhas[$idx + 1]['data'] ?? null);
       continue;
@@ -319,9 +319,9 @@ require __DIR__ . '/header.php';
         <?php if ($l['parcela_total'] && !preg_match('/\(\d+\s*\/\s*\d+\)\s*$/', $l['descricao'])): ?> <span class="erp-badge erp-badge-info"><?= (int) $l['parcela_num'] ?>/<?= (int) $l['parcela_total'] ?></span>
         <?php elseif ($l['grupo_id'] && !$l['parcela_total']): ?> <span class="erp-badge erp-badge-neutral" title="Recorrente"><i class="fa fa-repeat"></i></span><?php endif; ?>
         <?php if ($l['observacao'] && !$l['fatura_id']): ?> <i class="fa fa-comment-o text-muted" title="<?= e($l['observacao']) ?>"></i><?php endif; ?>
-        <?php foreach ($anex as $a): ?> <a href="anexo.php?id=<?= (int) $a['id'] ?>" target="_blank" rel="noopener" title="<?= e($a['nome']) ?>"><i class="fa fa-paperclip"></i></a><?php endforeach; ?>
+        <?php foreach ($anex as $a): ?> <a href="anexo.php?id=<?= (int) $a['id'] ?>" target="_blank" rel="noopener" title="<?= e($a['nome']) ?>" aria-label="Anexo: <?= e($a['nome']) ?>"><i class="fa fa-paperclip"></i></a><?php endforeach; ?>
         <?php if ($l['tags']): ?><br><small class="text-muted col-tags"><i class="fa fa-tag"></i> <?= e($l['tags']) ?></small><?php endif; ?></td>
-      <td class="col-cat"><?php if ($l['cat_nome']): ?><span class="cor-bolinha" style="background:<?= e($l['cat_cor']) ?>"></span><?= e(($l['pai_nome'] ? $l['pai_nome'] . ' › ' : '') . $l['cat_nome']) ?><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
+      <td class="col-cat"><?php if ($l['cat_nome']): ?><span class="cor-bolinha" data-cor="<?= e($l['cat_cor']) ?>" style="background:<?= e($l['cat_cor']) ?>"></span><?= e(($l['pai_nome'] ? $l['pai_nome'] . ' › ' : '') . $l['cat_nome']) ?><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
       <td class="col-conta"><?php if ($l['investimento_id']): ?><?= $l['sentido_invest'] === 'resgate' ? '<i class="fa fa-bar-chart text-warning"></i> <a href="investimentos.php?abrir=' . (int) $l['investimento_id'] . '&amp;aba=mov">' . e($l['inv_nome']) . '</a> <i class="fa fa-long-arrow-right"></i> ' . e($l['conta_nome']) : e($l['conta_nome']) . ' <i class="fa fa-long-arrow-right"></i> <i class="fa fa-bar-chart text-warning"></i> <a href="investimentos.php?abrir=' . (int) $l['investimento_id'] . '&amp;aba=mov">' . e($l['inv_nome']) . '</a>' ?>
           <?php elseif ($l['tipo'] === 'transferencia'): ?><?= e($l['conta_nome']) ?> <i class="fa fa-long-arrow-right"></i> <?= e($l['destino_nome']) ?>
           <?php elseif ($cartaoItem): ?><i class="fa fa-credit-card text-info"></i> <?= e($l['cartao_nome']) ?> <small class="text-muted">· <a href="fatura.php?cartao=<?= (int) $l['cartao_id'] ?>&amp;mes=<?= e($l['fatura_mes']) ?>">fatura <?= e(mes_label($l['fatura_mes'])) ?></a></small>
@@ -329,12 +329,12 @@ require __DIR__ . '/header.php';
       <td class="num <?= classe_valor($l['tipo']) ?>"><strong><?= $l['tipo'] === 'despesa' ? ($l['valor'] < 0 ? '+' : '−') : ($l['tipo'] === 'receita' ? '+' : '') ?> <?= brl(abs($l['valor'])) ?></strong></td>
       <td class="acoes">
         <?php if (!$cartaoItem && !$l['fatura_id']): $verbo = $l['tipo'] === 'receita' ? 'recebimento' : ($l['tipo'] === 'despesa' ? 'pagamento' : 'realização'); ?>
-          <a href="#" class="erp-btn-acao <?= $l['efetivado'] ? 'btn-acao-reativar' : 'btn-acao-sucesso' ?> btn-confirmar" title="<?= $l['efetivado'] ? 'Reverter a confirmação' : 'Confirmar ' . $verbo ?>" data-id="<?= (int) $l['id'] ?>" data-efetivado="<?= (int) $l['efetivado'] ?>" data-verbo="<?= e($verbo) ?>" data-desc="<?= e($l['descricao'] . ' · ' . brl(abs($l['valor']))) ?>"><i class="fa fa-<?= $l['efetivado'] ? 'undo' : 'check' ?>"></i></a>
+          <a href="#" class="erp-btn-acao <?= $l['efetivado'] ? 'btn-acao-reativar' : 'btn-acao-sucesso' ?> btn-confirmar" title="<?= $l['efetivado'] ? 'Reverter a confirmação' : 'Confirmar ' . $verbo ?>" aria-label="<?= $l['efetivado'] ? 'Reverter a confirmação' : 'Confirmar ' . $verbo ?>" data-id="<?= (int) $l['id'] ?>" data-efetivado="<?= (int) $l['efetivado'] ?>" data-verbo="<?= e($verbo) ?>" data-desc="<?= e($l['descricao'] . ' · ' . brl(abs($l['valor']))) ?>"><i class="fa fa-<?= $l['efetivado'] ? 'undo' : 'check' ?>"></i></a>
         <?php endif; ?>
         <?php if (!$l['fatura_id'] && !$l['investimento_id'] && $l['valor'] >= 0): ?>
-          <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-lanc" data-preencher="<?= e($json) ?>"><i class="fa fa-pencil"></i></a>
+          <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" aria-label="Editar" data-modal="modal-lanc" data-preencher="<?= e($json) ?>"><i class="fa fa-pencil"></i></a>
         <?php endif; ?>
-        <a href="#" class="erp-btn-acao btn-acao-excluir" title="Excluir" data-modal="modal-excluir" data-preencher="<?= e(json_encode(['id' => $l['id'], 'tem_grupo' => $l['grupo_id'] ? 1 : 0, 'fatura' => $l['fatura_id'] ? 1 : 0, 'descricao_ex' => $l['descricao']])) ?>"><i class="fa fa-trash"></i></a>
+        <a href="#" class="erp-btn-acao btn-acao-excluir" title="Excluir" aria-label="Excluir" data-modal="modal-excluir" data-preencher="<?= e(json_encode(['id' => $l['id'], 'tem_grupo' => $l['grupo_id'] ? 1 : 0, 'fatura' => $l['fatura_id'] ? 1 : 0, 'descricao_ex' => $l['descricao']])) ?>"><i class="fa fa-trash"></i></a>
       </td>
     </tr>
     <?php $pillDia($l, $linhas[$idx + 1]['data'] ?? null); ?>

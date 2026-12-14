@@ -42,6 +42,7 @@ No `sistemaFinanceiro`, todo dado de negócio pertence a um perfil interno únic
 | `cadastro` | `VARCHAR(10)` | `NOT NULL` | `'admin'` | `admin \| publico` |
 | `aprovacao` | `VARCHAR(10)` | `NOT NULL` | `'aprovado'` | `aprovado \| pendente \| recusado` |
 | `aprovado_em` | `DATETIME` | `NULL` | `NULL` | Data/hora da aprovação do cadastro |
+| `tema` | `VARCHAR(6)` | `NOT NULL` | `'auto'` | Preferência de tema da interface: `auto \| claro \| escuro` |
 | `ultimo_acesso` | `DATETIME` | `NULL` | `NULL` | Data/hora do último acesso |
 | `criado_em` | `TIMESTAMP` | `NOT NULL` | `CURRENT_TIMESTAMP` | Data/hora de criação |
 

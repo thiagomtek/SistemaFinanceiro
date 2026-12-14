@@ -11,6 +11,121 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.41', 'build' => '20261213.01', 'data' => '13/12/2026', 'hora' => '16:52',
+                'titulo' => 'Ajustes finais do tema escuro',
+                'destaque' => 'No tema escuro, as cores das contas ficam legíveis, o botão Cancelar deixa de competir com o principal e as janelas ganham borda.',
+                'categorias' => array(
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Cores das contas no escuro', 'descricao' => 'Ícones e bordas das contas ajustam a luminosidade, sem mudar a cor escolhida.'),
+                        array('titulo' => 'Botões e janelas', 'descricao' => 'Botão secundário discreto e borda nas janelas no tema escuro.'),
+                        array('titulo' => 'Envio de extrato', 'descricao' => 'O campo de arquivo passou a ter nome para leitores de tela.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.40', 'build' => '20261212.01', 'data' => '12/12/2026', 'hora' => '19:05',
+                'titulo' => 'Tema escolhido não se perde mais quando o salvamento falha',
+                'destaque' => 'Se a rede, a sessão ou o banco falharem ao salvar o tema, a escolha continua valendo neste navegador e é reenviada na próxima tela. Os avisos de sucesso e de falha deixaram de se contradizer.',
+                'categorias' => array(
+                    array('nome' => 'Correções', 'icone' => 'fa-wrench', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Escolha de tema preservada', 'descricao' => 'A preferência fica pendente no navegador até o servidor confirmar, e a mensagem de sucesso só aparece depois da confirmação.'),
+                        array('titulo' => 'Mensagens de erro corretas', 'descricao' => 'Sessão expirada, banco desatualizado e falha passageira agora têm avisos diferentes.'),
+                        array('titulo' => 'Tela sem conexão no tema claro', 'descricao' => 'A tela offline acompanha o tema claro; o indicador de carregamento continua girando devagar com movimento reduzido.'),
+                        array('titulo' => 'Anexo de lançamento com nome acessível', 'descricao' => 'O link do anexo passou a ter nome para leitores de tela.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.39', 'build' => '20261211.08', 'data' => '11/12/2026', 'hora' => '17:41',
+                'titulo' => 'Lista de avisos com estado vazio padrão e login que mantém o e-mail digitado',
+                'destaque' => 'Quando não há avisos, o sino agora mostra o mesmo estado vazio dos demais painéis, nos dois temas. Se o primeiro acesso ou o login falhar, o nome e o e-mail digitados continuam no campo.',
+                'categorias' => array(
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Aviso vazio padronizado', 'descricao' => 'A lista de avisos usa o estado vazio canônico, com ícone e texto, também quando não consegue carregar.'),
+                        array('titulo' => 'Login mantém os valores digitados', 'descricao' => 'Após um erro de envio, nome e e-mail permanecem preenchidos; a senha nunca é reexibida.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.38', 'build' => '20261211.07', 'data' => '11/12/2026', 'hora' => '17:40',
+                'titulo' => 'Acessibilidade: foco visível, movimento reduzido, contraste forçado e nomes para leitores de tela',
+                'destaque' => 'Quem navega pelo teclado agora vê um anel de foco de 2px em todos os controles, nos dois temas. Preferências do sistema de movimento reduzido e de contraste forçado são respeitadas, e botões só de ícone, menus e diálogos ganham nome e estado para leitores de tela. O visual do tema claro não muda além do anel de foco.',
+                'categorias' => array(
+                    array('nome' => 'Acessibilidade', 'icone' => 'fa-universal-access', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Foco visível em todo o sistema', 'descricao' => 'Links, botões, campos, filtros e o menu lateral mostram o anel de foco (azul no claro, azul-claro no escuro, com contraste de pelo menos 3:1) ao navegar com Tab.'),
+                        array('titulo' => 'Movimento reduzido e contraste forçado', 'descricao' => 'Com "reduzir movimento" ativo no sistema não há transições; no contraste forçado do Windows o foco e as bordas usam as cores do sistema. A troca de tema anima só fundo e cor em até 150ms.'),
+                        array('titulo' => 'Nomes e estados para leitores de tela', 'descricao' => 'Botões só de ícone (editar, excluir, ver, mês anterior/próximo), o menu do usuário, o sino de avisos e os diálogos informam nome, papel e estado; Esc fecha os menus e devolve o foco.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.37', 'build' => '20261211.06', 'data' => '11/12/2026', 'hora' => '17:28',
+                'titulo' => 'Gráficos e cores de categoria legíveis nos dois temas',
+                'destaque' => 'Os gráficos do dashboard, da projeção e do painel de investimentos agora seguem o tema: cores, grade, eixos, legenda e dicas mudam na hora ao trocar Claro, Escuro ou Automático, sem recarregar. No escuro, cores de categoria muito escuras são clareadas só na exibição; o valor salvo não muda.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-moon-o', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Gráficos acompanham o tema', 'descricao' => 'Receitas, despesas, patrimônio, saldo e fatias de categoria usam cores próprias de cada tema, e os gráficos são redesenhados ao trocar o tema ou quando o sistema muda no modo Automático.'),
+                        array('titulo' => 'Cores de categoria no escuro', 'descricao' => 'Bolinhas e fatias de categoria com pouco contraste sobre o fundo escuro ficam mais claras (mesmo matiz e saturação) até 3:1; no claro vale a cor que você escolheu. A cor guardada na categoria nunca é alterada.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.36', 'build' => '20261211.05', 'data' => '11/12/2026', 'hora' => '17:21',
+                'titulo' => 'Tema escuro nos modais, badges, estados e botões; impressão sempre clara',
+                'destaque' => 'No tema escuro, as etiquetas de status (badges) usam as cores aprovadas do desenho, o véu atrás dos modais fica mais suave, os diálogos de confirmação e aviso acompanham o tema, campos e botões desabilitados ficam atenuados e a marca de posição das faixas de referência ganha contraste. Ao imprimir, a página sai sempre no tema claro. O tema claro não mudou.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-moon-o', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Badges e modais no escuro', 'descricao' => 'Badges de sucesso, perigo, alerta, informação e neutro seguem os pares de fundo e texto do desenho; modais têm cabeçalho escuro, corpo e rodapé na superfície do tema e véu rgba(2, 6, 23, 0,7).'),
+                        array('titulo' => 'Estados e controles', 'descricao' => 'Campos e botões desabilitados ficam com opacidade reduzida no escuro; o ícone do estado vazio ganha disco visível; a marca da faixa atual tem contraste de 6,5 a 12 contra a trilha.'),
+                        array('titulo' => 'Impressão sempre clara', 'descricao' => 'Com o tema escuro ativo, imprimir ou gerar PDF do navegador renderiza as cores do tema claro.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.35', 'build' => '20261211.04', 'data' => '11/12/2026', 'hora' => '17:12',
+                'titulo' => 'Tema escuro na base da interface (layout, navegação, cartões, tabelas e campos)',
+                'destaque' => 'Escolher Escuro (ou Automático com o sistema no escuro) agora muda a barra superior, o menu lateral, os cartões, as tabelas, os campos e os botões. Modais, avisos e gráficos ainda serão ajustados nas próximas versões; o tema claro não mudou.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-moon-o', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Cores do tema escuro', 'descricao' => 'Paleta ardósia azulada com contraste calculado (WCAG 2.x AA): barra superior na superfície escura, menu lateral mais escuro, cartões com borda e sem sombra, campos rebaixados e botão primário com texto escuro.'),
+                        array('titulo' => 'Modo Automático sem JavaScript', 'descricao' => 'Com o sistema no escuro, a página já abre escura por CSS puro, mesmo sem o script do seletor.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.34', 'build' => '20261211.03', 'data' => '11/12/2026', 'hora' => '17:01',
+                'titulo' => 'Seletor de tema (Automático, Claro, Escuro) com preferência salva na conta',
+                'destaque' => 'Novo botão de tema na barra superior e nas telas de entrada: a escolha vale na hora e fica gravada na sua conta. As cores do tema escuro chegam nas próximas versões.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Seletor de tema', 'descricao' => 'Escolha Automático (segue o sistema), Claro ou Escuro na navbar (no celular, dentro do menu do usuário) e nas telas de login e cadastro, com teclado e aviso de confirmação.'),
+                        array('titulo' => 'Preferência na conta', 'descricao' => 'A escolha é gravada no usuário (coluna usuarios.tema, SQL de 11/12/2026), abre sem piscar e mantém uma cópia no navegador para uso offline; se não salvar, o tema continua valendo só neste navegador.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.33', 'build' => '20261211.02', 'data' => '11/12/2026', 'hora' => '16:50',
+                'titulo' => 'Tokens de cor em financeiro.css e contraste do tema claro',
+                'destaque' => 'Preparação do tema escuro: financeiro.css e as telas passam a usar variáveis de cor, e quatro pares de cor do tema claro ficam mais legíveis (padrão WCAG AA).',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Cores por token em financeiro.css e telas', 'descricao' => 'Todas as cores de financeiro.css vêm de var(--...) e os estilos inline de cor estáticos de Cartões, Cenário, Contas, Dashboard, Investimentos e Usuários viraram classes.'),
+                        array('titulo' => 'Contraste do tema claro', 'descricao' => 'Texto atenuado, texto primário pequeno, verde e laranja usados como texto ficam mais escuros, e a borda dos campos de formulário fica mais visível (mínimo 3:1).'),
+                        array('titulo' => 'Verificação automática de cores', 'descricao' => 'A CI passa a falhar se uma folha de estilo base tiver cor fixa fora do bloco de tokens.'),
+                    )),
+                ),
+            ),
+            array(
+                'versao' => '1.18.32', 'build' => '20261211.01', 'data' => '11/12/2026', 'hora' => '16:34',
+                'titulo' => 'Base de tokens de cor nas folhas admin_layout e erp_design_system',
+                'destaque' => 'Preparação interna para o tema escuro: as cores das folhas base passam a vir de variáveis CSS, sem nenhuma mudança visual.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-sliders', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Tokens de cor em :root', 'descricao' => 'admin_layout.css declara os tokens semânticos do tema claro (DESIGN.md) e erp_design_system.css os reutiliza; todos os literais hex/rgba foram trocados por var(--...) mantendo exatamente os mesmos valores.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.31', 'build' => '20261206.12', 'data' => '06/12/2026', 'hora' => '21:48',
                 'titulo' => 'Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox',
                 'destaque' => 'Controles .erp-switch e .erp-checkbox com input:disabled agora exibem opacidade reduzida e cursor not-allowed em importações e modo leitura.',

@@ -9,6 +9,184 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.41 — Decisões da mesa sobre o tema escuro (build 20261213.01) — 13/12/2026 16:52
+
+Status: **parcialmente validada**.
+
+- Navegador (servidor `php:7.4-cli` + SQLite descartável, tema escuro): cores de conta `#1e293b` e `#166534` exibidas como `rgb(76, 104, 150)` e `rgb(26, 118, 61)` (ícone e borda); botão secundário `#334155` com texto `#e2e8f0`; escolha pendente (`finTemaPendente`) aplicada e reenviada, ficando limpa; foco por Tab com contorno de 2px `#7dd3fc` em Contas; `aria-sort` alterna com clique e Enter (tabela de teste injetada).
+- 13 telas abertas sem erro PHP visível; o único controle sem nome acessível era o campo de arquivo de `importar_extrato.php`, corrigido.
+- Gates (`validar_cores_css.sh`, `validar_tema_escuro.py`, `validar_acessibilidade.py`, `testes_cores_tema.js`, `testes_ci_gates.sh`, sintaxe, domínio e HTTP) passam.
+- **Não verificado:** borda do modal com modal aberto, cores das contas no dashboard, leitor de tela, impressão, `forced-colors`, rede lenta. Erro de console do registro do service worker segue sem investigação.
+
+---
+
+## v1.18.40 — Correções da revisão de código do tema escuro (build 20261212.01) — 12/12/2026 19:05
+
+Status: **parcialmente validada** (testes automatizados e gates; sem verificação em navegador real).
+
+- Preferência pendente: `tema.js` grava `finTemaPendente` até o servidor confirmar; o script do `<head>` autenticado usa a escolha pendente em vez de sobrescrever o `localStorage`, e `reenviarPendente()` tenta de novo ao abrir a tela. Toast de sucesso só após a resposta ok (imediato apenas nas telas públicas); 401/419 têm aviso próprio. **Não verificado em navegador**: o fluxo de falha de rede com a página real.
+- `TemaService`: `tema_coluna_ausente()` separa coluna inexistente (503) de outra falha do banco (500, com `error_log`) e sem sessão (401); `api_tema.php` devolve o código da exceção. Teste de domínio confere o 503 sem a coluna; `testes_dominio.php` e `testes_http.php` passam.
+- `offline.html` ganhou variáveis do tema claro; `.fa-spin` continua girando (2,5 s) com `prefers-reduced-motion`.
+- Gates: `validar_cores_css.sh` agora recusa `color-mix()` e nomes de cor (`white`, `black`, `red` etc.); `validar_acessibilidade.py` examina qualquer `<a>`/`<button>` só de ícone e achou um link real (anexo em `lancamentos.php`), corrigido com `aria-label`. `testes_ci_gates.sh`, `validar_php.sh`, `testes_cores_tema.js` (28/28) e `validar_tema_escuro.py` passam.
+- Fora desta correção (registrado): cores inline de tipo de conta em `index.php` e nos ícones de menu seguem fixas.
+
+---
+
+## v1.18.39 — Resíduos da auditoria v1.0.0: avisos vazios e login (Épico 7, história 7.8) (build 20261211.08) — 11/12/2026 17:41
+
+Status: **parcialmente validada** (validação estática e testes automatizados; sem verificação visual/teclado, ver abaixo).
+
+- Dicas de senha (`login.php` no primeiro acesso, `cadastro.php`) e bloqueio de duplo envio com restauração no `pageshow`: **já presentes** desde histórias anteriores; conferidos por leitura, sem alteração.
+- `.notif-vazio` em `app.js`: substituído por `.erp-empty-state` (vazio e falha ao carregar). O "Carregando…" de `LayoutService.php` segue com `.notif-vazio` (estado de carga, não vazio).
+- Login: nome/e-mail digitados são repopulados após erro (a senha nunca).
+- Código morto de `cartoes.php` (`$visiveis`) já inexistente; backdrop com `ERP.confirm` já protegido em `app.js` (`.modal.erp-modal.in/.show`).
+- U-6 e U-7: reportados ao usuário, nada alterado.
+- **Não verificado:** varredura por teclado das telas pendentes, `aria-sort` com dados reais e teste manual de rede lenta (servidor local descartável negado pelo ambiente).
+- Executado: `validar_php.sh`, `validar_js_embutido.sh`, `validar_cores_css.sh`, `validar_tema_escuro.py`, `validar_acessibilidade.py`, `testes_cores_tema.js`, `testes_dominio/seguranca/http/usuarios.php`: todos OK.
+
+## v1.18.38 — Acessibilidade WCAG 2.x AA: foco, movimento, contraste forçado e ARIA (Épico 7, história 7.7) (build 20261211.07) — 11/12/2026 17:40
+
+**Status: parcialmente validada** (automatizado e conferência por teclado/estilo computado verdes; sem leitor de tela real e sem emulação nativa de `prefers-reduced-motion`/`forced-colors`).
+
+Arquivos: `sistema/assets/css/{admin_layout,erp_design_system,financeiro}.css`, `sistema/assets/js/{app,erp_dialogs,tema,lancamentos}.js`, PHP com botões só de ícone (`cartoes`, `categorias`, `contas`, `fatura`, `importar_extrato`, `index`, `investimentos`, `lancamentos`, `usuarios`), `tools/ci/validar_acessibilidade.py` (novo), `tools/ci/testes_ci_gates.sh`, `.github/workflows/ci.yml`, `PADROES_INTERFACE.md`.
+
+Achados da auditoria (antes → depois):
+- A-1 (`outline: none/0`): 9 regras (3 em `admin_layout.css`, 6 em `erp_design_system.css`) → 0 sem substituto. Decisão por regra: `.close` modal, `.erp-btn-acao`/`.cli-btn-acao`, `.erp-filter-pill`/`.cli-filtro-btn` e `.sidebar-toggle-btn:focus`: linha removida (anel global `:focus-visible` assume); `.form-control` e `textarea` base de `admin_layout.css`: linha removida; `.erp-input:focus`, `.fin-modal .form-control:focus`, `.erp-select-limite:focus`/paginação e `input[type=search]:focus`: trocada por `outline: 2px solid var(--focus-ring)` (offset 1px), mantendo borda e sombra. `:focus-visible` global passou de só `financeiro.css` (com `--blue-600`) para `admin_layout.css` + `financeiro.css` com `--focus-ring`.
+- A-2 (`prefers-reduced-motion`): 1 de 3 folhas → 3 de 3. Troca de tema anima só `background-color`/`color` por 150ms (classe `tema-transicao` posta por `tema.js` por 200ms; não é posta com movimento reduzido).
+- A-3 (ARIA): `aria-` em PHP 10 → mais menu do usuário e sino (`aria-haspopup`, `aria-expanded`, `aria-controls`, Esc devolve o foco, via `app.js`), `ERP.modal` com `aria-modal`, `aria-labelledby` e foco devolvido; `aria-sort`, `role="dialog"` e o seletor de tema já existiam (histórias anteriores) e foram só conferidos.
+- A-4 (botões só de ícone): 28 sem `aria-label` estático → 0 (gate); acrescentados também os links de mês anterior/próximo de `lancamentos.php`, `fatura.php` e `index.php`.
+- A-5 (`forced-colors`): 0 → 3 folhas (foco e campos com `Highlight`, bordas `ButtonText` nos botões sem borda).
+
+Verificado:
+- `python3 tools/ci/validar_acessibilidade.py` passa e `testes_ci_gates.sh` cobre positivos e negativos (outline sem substituto, botão sem `aria-label`, par de contraste abaixo da meta falhando nomeando "anel de foco sobre superficie"); `validar_tema_escuro.py` e o gate novo entraram no `ci.yml`.
+- Navegador (painel do navegador, SQLite descartável em `php:7.4-cli`, usuário de teste, teclado real): `login.php`, `index.php`, `lancamentos.php` e o modal "Novo lançamento" nos dois temas: anel `solid 2px` `rgb(37,99,235)` no claro e `rgb(125,211,252)` no escuro (estilo computado, com transições desligadas porque o painel em segundo plano congela transições); contraste do anel ≥ 3,45:1 (menor: sidebar escura no claro), 11,2:1 no escuro. Modal: `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, Esc fecha e devolve o foco ao botão "Novo lançamento". Seletor de tema: Enter abre, seta navega, Esc fecha e devolve o foco, `aria-label="Tema: …"`. Menu do usuário: `aria-expanded` alterna, Esc fecha. Troca de tema: classe `tema-transicao` presente e removida em ~200ms.
+- Movimento reduzido: o conteúdo das três regras `@media (prefers-reduced-motion: reduce)` aplicado sem a mídia zera a transição do `.btn` (`0.2s` → `0s/none`); o painel do navegador não tem emulação da preferência.
+- E07-REQ-20: `validar_php.sh`, `validar_js_embutido.sh`, `validar_cores_css.sh`, `validar_tema_escuro.py`, `testes_cores_tema.js`, `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php` e `testes_http.php`: 0 falhas.
+
+Pendências:
+- Sem leitor de tela real; a árvore de acessibilidade do navegador mostrou nomes, `dialog`, `menu`/`menuitemradio` e links de mês nomeados.
+- `forced-colors` e `prefers-reduced-motion` não foram emulados no navegador (só presença e efeito das regras); sem impressão/PDF.
+- Tabelas ordenáveis (`aria-sort`) conferidas por código (`app.js`); o banco de teste estava vazio, sem cabeçalhos renderizados.
+- O gate é textual: não vê botões de ícone montados fora de uma tag única nem confere o nome acessível calculado.
+- Telas não percorridas por teclado: `projecao`, `cenario`, `investimentos`, `cartoes`, `fatura`, `importar_extrato`, `usuarios`, `cadastro`.
+- A comparação do claro resolvido (`--base-claro`) contra a história 6 acusa só as 4/3/3 regras novas (foco, movimento, contraste forçado); a ausência de mudança visual além do anel não foi provada por captura de tela.
+
+## v1.18.37 — Gráficos e cores de categoria legíveis nos dois temas (Épico 7, história 7.6) (build 20261211.06) — 11/12/2026 17:28
+
+**Status: parcialmente validada** (automatizado verde; conferência no navegador numa página de teste com os scripts reais, não nas telas PHP autenticadas).
+
+Arquivos: `sistema/assets/js/tema_cores.js` (novo), `sistema/assets/js/tema.js`, `sistema/assets/js/dashboard.js`, `sistema/assets/js/projecao.js`, `sistema/assets/js/inv_painel.js`, `sistema/assets/css/admin_layout.css`, `sistema/servicos/LayoutService.php`, `sistema/categorias.php`, `sistema/lancamentos.php`, `sistema/fatura.php`, `tools/ci/testes_cores_tema.js` (novo), `tools/ci/validar_tema_escuro.py`, `.github/workflows/ci.yml`, `sistema/documentacao/PADROES_INTERFACE.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- E07-REQ-15 (algoritmo): `node tools/ci/testes_cores_tema.js` = 28/28 casos: cor já legível permanece (`#94a3b8`, `#16a34a`, `#f87171`, `#ffffff`, `#fbbf24`); cores escuras (`#1e293b`, `#0f172a`, `#000000`, `#1e3a8a`, `#450a0a`, `#064e3b`...) sobem até ≥ 3:1 sobre `#111a2c`; matiz (< 4°) e saturação (< 0,06) preservados; sobe o mínimo (passo de 1%); valor inválido volta intacto; a entrada não é alterada. `#1e293b` vira `#4c6896` no escuro.
+- E07-REQ-14 (sem hex): o mesmo teste varre `dashboard.js`, `projecao.js` e `inv_painel.js` e não acha `#hex`, `rgb()` nem `hsl()`.
+- E07-REQ-14 (navegador, painel do navegador, página de teste com CSS e scripts reais, dados simulados): 10 gráficos (dashboard 4: receitas × despesas, rosca de despesas, rosca de receitas, patrimônio; projeção 3: saldo, fluxo, investido; painel de investimento 3: saldo, rendimento, composição). Clique em Escuro: séries trocam para `#34d399`/`#f87171`/`#fbbf24`/`#60a5fa`, texto `#cbd5e1`, grade `#223049`, fatia `#1e293b` vira `#4c6896` e a bolinha `rgb(76, 104, 150)`; clique em Claro: voltam os valores anteriores (`#16a34a`, `#dc2626`, texto `#475569`, grade `#f1f5f9`, bolinha `rgb(30, 41, 59)`). Automático acompanhou a emulação de `prefers-color-scheme` (escuro para claro) sem recarregar.
+- E07-REQ-11 (contraste): `validar_tema_escuro.py` passou a conferir as séries `--grafico-*` sobre `--surface` (≥ 3:1; menor valor 6,28 no escuro).
+- E07-REQ-20: `validar_php.sh`, `validar_js_embutido.sh`, `validar_cores_css.sh`, `validar_tema_escuro.py`, `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php` e `testes_http.php`: todos com 0 falhas.
+
+Pendências:
+- Não conferido nas telas PHP reais autenticadas (`index.php`, `projecao.php`, `investimentos.php`), nem com `categorias.cor` real no banco; a prova de que o banco não muda é por construção (nenhum código novo escreve em `categorias`; o ajuste só altera o estilo exibido). Salvar categoria com o escuro ativo não foi exercitado no navegador.
+- Marcadores de categoria renderizados só no servidor: `categorias.php`, `lancamentos.php` e `fatura.php` (bolinhas). Não há outro marcador de categoria no código.
+- Foco, movimento e ARIA seguem para a história 7.7.
+
+## v1.18.36 — Tema escuro nos modais, badges, estados e botões; impressão sempre clara (Épico 7, história 7.5) (build 20261211.05) — 11/12/2026 17:21
+
+**Status: parcialmente validada** (automatizado verde e conferência no navegador em 11 telas; falta a impressão real, as telas de fatura, importação de fatura e modelo, o erro 500 real e a captura lado a lado do claro de todas as telas).
+
+Arquivos: `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `sistema/assets/css/financeiro.css`, `sistema/assets/js/erp_dialogs.js`, `tools/ci/validar_tema_escuro.py`, `sistema/documentacao/PADROES_INTERFACE.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- E07-REQ-11 / E07-REQ-13 (contraste): `python3 tools/ci/validar_tema_escuro.py --base-claro <folhas de 7002d0a>` calcula 44 pares com os tokens lidos do CSS, todos acima da meta. Badges (pares `badge-*-dark` de `DESIGN.md`, valores exatos): sucesso `#6ee7b7` sobre `#0f3d2e` = 7,98; perigo `#fca5a5` sobre `#4a1d24` = 7,41; alerta `#fcd34d` sobre `#4a3410` = 8,14; neutro `#cbd5e1` sobre `#273449` = 8,45; info `#7dd3fc` sobre `#0c3a57` = 7,16. Modal: título sobre cabeçalho = 17,89, ícone = 8,74 (meta 3,0), texto sobre corpo = 14,10, atenuado sobre rodapé = 6,96. Estado vazio: texto = 6,78, ícone sobre disco `#273449` = 4,89, título = 14,10. Alertas de erro/aviso/sucesso/info = 8,94 / 10,58 / 9,94 / 8,93. Marca `.faixa-atual` `#f8fafc` sobre trilha = 11,99 e sobre faixa de referência = 6,48 (meta 3,0; antes `#334155` sobre `#273449`, ilegível). Nenhum par ficou abaixo da meta; nenhum token de `DESIGN.md` mudou (35 conferidos).
+- E07-REQ-10 / INV-5 (claro idêntico): o mesmo script resolve `var()` e compara regra a regra contra `HEAD` anterior (`7002d0a`): `admin_layout.css` 247 regras, `erp_design_system.css` 219 e `financeiro.css` 277, todas com 0 diferenças (a regra `.btn:disabled` e o `opacity` do campo desabilitado valem `1` no claro e não contam).
+- E07-REQ-11 (navegador, Docker `php:7.4-cli` + SQLite local, `prefers-color-scheme: dark`): estilos computados do modal de lançamento = véu `rgba(2, 6, 23, 0.7)`, cabeçalho `#0b1220`, corpo `#111a2c`, rodapé `#0f172a`, título `#f8fafc`; diálogo `ERP.confirm` legível (texto `#e2e8f0`); badges da tela de usuários com `rgb(15, 61, 46)`/`rgb(110, 231, 183)` (sucesso), `rgb(74, 29, 36)`/`rgb(252, 165, 165)` (perigo) e `rgb(12, 58, 87)`/`rgb(125, 211, 252)` (info); estado vazio com ícone, disco e texto (cartões, usuário leitor); `.modo-leitura` com o aviso "somente visualizar"; campo e botão `:disabled` visivelmente mais fracos que os normais; alerta `alert-danger`, botão em carregamento e badges alerta/neutro legíveis; marca `.faixa-atual` clara sobre a trilha. Auditoria de contraste por script no navegador (texto efetivo contra o fundo efetivo, limite 4,5): 0 falhas em dashboard, lançamentos, cartões, categorias, usuários, contas, investimentos, projeção, cenário, perfil e importar extrato.
+- E07-REQ-12 (impressão): o `@media print` repete os 155 tokens do claro (o validador confere a identidade com o `:root`). No navegador, aplicando o conteúdo do bloco fora do `@media`, `data-tema="escuro"` e Automático com o sistema no escuro passam de `#0b1220`/`dark` para `#f1f5f9`/`light` (corpo `rgb(241, 245, 249)`, texto `rgb(51, 65, 85)`).
+- E07-REQ-20: `validar_php.sh` (`Sintaxe PHP OK.`), `validar_js_embutido.sh` (`JS embutido OK`), `validar_cores_css.sh` (OK), `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php` e `testes_http.php` (`TUDO OK`): todos com 0 falhas. `node --check` em `erp_dialogs.js` sem erros; o arquivo não tem mais literal de cor.
+
+Pendências:
+- Não foi feita impressão real (pré-visualização do navegador ou PDF); a evidência é o cálculo do bloco aplicado fora do `@media print`. Não há PDFs gerados pelo servidor neste sistema para conferir.
+- Não conferidas visualmente: `fatura.php`, `importar_fatura.php`, `modelo.php`, `login.php` e `cadastro.php`; erro 500 real (só o `alert-danger` injetado) e o estado de carregamento das telas de projeção e cenário (só o botão em carregamento).
+- Capturas lado a lado do claro só de cartões e lançamentos; o restante do claro é por equivalência de CSS.
+- Gráficos e cores de categoria seguem para a história 7.6; foco, movimento e ARIA para a 7.7.
+
+## v1.18.35 — Tema escuro na base: layout, navegação, cartões, tabelas, campos e botões (Épico 7, história 7.4) (build 20261211.04) — 11/12/2026 17:12
+
+**Status: parcialmente validada** (automatizado e conferência no navegador verdes para a base; modais, estados, badges, módulos de `financeiro.css` e gráficos ficam para as histórias 7.5 e 7.6).
+
+Arquivos: `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `tools/ci/validar_cores_css.sh`, `tools/ci/validar_tema_escuro.py`, `sistema/documentacao/PADROES_INTERFACE.md`.
+
+Verificado:
+- E07-REQ-10 (valores): `python3 tools/ci/validar_tema_escuro.py --base-claro <folhas>` confere 25 tokens de `DESIGN.md#colors` com o hex exato, a paridade dos 131 tokens entre `:root[data-tema="escuro"]` e `@media (prefers-color-scheme: dark)` e o contraste WCAG 2.x dos pares da base: texto `#e2e8f0` sobre `#111a2c` = 14,10; atenuado sobre elevada = 6,05; primário sobre superfície = 8,12; link sobre elevada = 6,10; sucesso/alerta/perigo/cartão sobre elevada = 8,07 / 9,29 / 5,61 / 5,87; botão primário `#0b1220` sobre `#38bdf8` = 8,74; borda de campo = 3,65 (meta 3,0); foco = 10,43; badges 7,16 a 8,14. Todos acima da meta.
+- E07-REQ-10 (claro idêntico): o mesmo script resolve `var()` e compara regra a regra as três folhas contra a história 2 (`0c53c45`; `financeiro.css` contra `HEAD`, pois a história 3 só acrescentou regras do seletor): `admin_layout.css` 248 regras, `erp_design_system.css` 219 e `financeiro.css` 277, todas com 0 diferenças.
+- E07-REQ-10 (navegador, Docker `php:7.4-cli` + SQLite local, painel do navegador com `prefers-color-scheme: dark`): dashboard, usuários e lançamentos em Automático ficam escuros; estilos computados: corpo `#0b1220`, navbar e KPI `#111a2c`, sidebar `#0b1220`, borda de cartão `#334155`, campo `#0f172a` com borda `#64748b`, botão primário `#38bdf8` com texto `#0b1220`, sombras transparentes, `color-scheme: dark`. Sem o atributo `data-tema` (equivalente a sem JS) o computado é igual (`#0b1220`, `dark`); com `data-tema="claro"` volta a `#f1f5f9` e `light`.
+- E07-REQ-20: `validar_php.sh` (`Sintaxe PHP OK.`), `validar_js_embutido.sh` (`JS embutido OK`), `validar_cores_css.sh` (OK; passou a reconhecer `:root[...]`/`:root:not(...)` como bloco de tokens), `testes_ci_gates.sh` (`TODOS OS TESTES PASSARAM`) e `testes_http.php` (`TUDO OK`).
+- Decisão registrada: 106 dos 131 tokens escuros não vêm de `DESIGN.md` (tokens de paleta como `blue-50`, `emerald-500`, `amber-800-text`, mais os novos abaixo) e foram derivados por papel; preenchimentos de destaque ficam claros com texto `#0b1220`; sombras pequenas ou coloridas viram `transparent`. Tokens novos: `--surface-raised`, `--field-bg`, `--text-on-inverse`.
+
+Pendências:
+- Aceite visual parcial esperado: corpo/rodapé de modais, badges, estados (vazio, loading, erro, leitura, desabilitado), módulos de `financeiro.css` (por exemplo a marca `.faixa-atual` sobre a faixa de referência) e gráficos não foram ajustados nem conferidos; telas além de dashboard, usuários e lançamentos não foram abertas.
+- Captura lado a lado do claro antes/depois não feita; a equivalência do claro é por comparação de CSS resolvido.
+- Contraste de `#94a3b8` sobre `#1a2438` e demais pares fora da lista do script não foram calculados.
+
+## v1.18.34 — Seletor de tema com preferência salva na conta (Épico 7, história 7.3) (build 20261211.03) — 11/12/2026 17:01
+
+**Status: parcialmente validada** (automatizado verde; falta o passo manual no navegador e a aplicação do SQL em MariaDB/produção).
+
+Arquivos: `sql/alteracoes/20261211_usuarios_tema.sql`, `sql/schema.sql`, `sistema/servicos/TemaService.php`, `sistema/api_tema.php`, `sistema/bootstrap.php`, `sistema/servicos/LayoutService.php`, `sistema/login.php`, `sistema/cadastro.php`, `sistema/offline.html`, `sistema/assets/js/tema.js`, `sistema/assets/css/financeiro.css`, `tools/ci/testes_dominio.php`, `tools/ci/testes_http.php`, `sistema/documentacao/ALTERACOES_DE_BANCO.md`, `sistema/documentacao/DICIONARIO_DADOS.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado (Docker `php:7.4-cli` e `node` do host):
+- E07-REQ-20: `validar_php.sh` (`Sintaxe PHP OK.`), `validar_js_embutido.sh` (`JS embutido OK (16 bloco(s) em 12 arquivo(s)...)`), `validar_cores_css.sh` (OK), `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php`, `testes_http.php` (`TUDO OK`), `testes_usuarios.php`, `testes_p2.php`, `testes_revisao.php`: todos com 0 falhas.
+- E07-REQ-06: domínio (SQLite) cobre padrão `auto`, gravação válida, rejeição de `roxo`/vazio/`ESCURO`/`dark` mantendo o valor, outro usuário intacto, e coluna ausente (leitura devolve `auto`; gravação lança `RuntimeException`). HTTP real: sem sessão `401`, `PUT` `405`, sem CSRF `419` (convenção existente de `csrf_exigir()`; a história cita 403), inválido `422`, válido `200`, `GET` devolve o tema salvo.
+- E07-REQ-08/09: HTTP real confirma `data-tema-pref="escuro"` e `data-tema-api` na página autenticada; `login.php` tem o seletor compacto e nenhum `data-tema-api`. O script do `<head>` renderizado passou em `node --check`.
+
+Pendências:
+- Teste manual no navegador (troca ao vivo, teclado, mobile, falha de rede, PWA offline, sem flash): não executado (não foi possível subir servidor de pré-visualização nesta sessão).
+- `20261211_usuarios_tema.sql` ainda não rodou em MariaDB 10.5 nem em produção (job `mariadb-10-5` do CI cobre a idempotência). Produção: backup, aplicar, rodar uma 2ª vez; o código funciona antes do SQL (usa `auto`).
+
+## v1.18.33 — Tokens de cor em financeiro.css, estilos inline por classes, contraste do claro e gate de CI (Épico 7, história 7.2) (build 20261211.02) — 11/12/2026 16:50
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/financeiro.css`, `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `sistema/cartoes.php`, `sistema/cenario.php`, `sistema/contas.php`, `sistema/index.php`, `sistema/investimentos.php`, `sistema/usuarios.php`, `tools/ci/validar_cores_css.sh`, `tools/ci/testes_ci_gates.sh`, `.github/workflows/ci.yml`, `sistema/documentacao/PADROES_INTERFACE.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- E07-REQ-02: `financeiro.css` tinha 111 linhas com literal de cor e `0` `var(--)`; agora tem `0` literais fora de `:root` (o bloco `:root` fica em `admin_layout.css`). Tokens novos (só os que faltavam): `--green-50`, `--green-800`, `--slate-400`, `--shadow-black-30`.
+- E07-REQ-03: os 8 estilos inline estáticos de cor viram classes (`.resumo-inativos` em 4 telas, `.cenario-aviso`, `.conta-rodape`, `.kpi-negativo`, `.campo-liquido`); `grep -nE 'style="[^"]*#[0-9a-fA-F]{3,6}'` nos 6 PHP retorna `0`. Ficam inline apenas cores vindas de dados do usuário (`$est['cor']` de categoria/conta em `index.php` e `contas.php`), que dependem da derivação por tema da história de gráficos e categorias (7.6).
+- E07-REQ-05: `bash tools/ci/validar_cores_css.sh` falha com `arquivo:linha` para hex/`rgb()`/`rgba()`/`hsl()` fora de `:root` (comentários ignorados) e roda no `ci.yml`; `bash tools/ci/testes_ci_gates.sh` cobre repositório limpo (passa), hex em `:root`/comentário (passa), `#123456` em `financeiro.css` (falha em `financeiro.css:3`) e `rgba()` (falha em `erp_design_system.css:1`). Estado final do repositório: gate `OK`.
+- Equivalência: resolvendo cada `var(--token)` pelo `:root` (antes e depois) e comparando regra a regra as três folhas contra o commit `8b68c60`, as únicas diferenças computadas são as listadas abaixo (32 declarações); `financeiro.css` tem as 251 regras originais idênticas fora delas, mais 5 regras novas das classes acima.
+- E07-REQ-04 — mudança visual registrada (tema claro; razões WCAG 2.x calculadas, sobre branco salvo indicação):
+  - Texto atenuado `#94a3b8` (2,56:1) → `--text-muted` `#64748b` (4,76:1): placeholder de campos (`admin_layout.css`), ícone de ordenação de colunas e botão de fechar do toast (`erp_design_system.css`). Itens de menu na sidebar escura, botão de fechar do modal escuro e item de paginação desabilitado mantêm `--text-subtle`.
+  - Texto primário `#0284c7` (4,10:1) → `--primary-text` `#0369a1` (5,93:1; 5,17:1 sobre `#e0f2fe`): `.btn-outline-info`, título de seção e ícone de modal, `.page-link:hover`, botão de ação "ver", ícone de ordenação ativa, ícone de KPI primário, ícone de toast info, `.sidebar-toggle-btn:hover` e, em `financeiro.css`, ícones `.kpi .kpi-icone` / `.kpi.azul` e ícone de ordenação ativa de `th[data-sort]`. Fundo e borda de botões primários continuam `#0284c7`.
+  - Verde como texto `#16a34a` (3,30:1) → `--success-text-soft` `#15803d` (5,02:1): `.erp-btn-acao.btn-acao-sucesso`. O "Líquido na conta" (`investimentos.php`) deixou de ter estilo inline e usa `--success` `#15803d`; o valor exibido não muda, pois a regra `!important` de `.fin-modal .form-control` já prevalecia sobre o estilo inline (a verificar visualmente).
+  - Laranja como texto `#d97706` (3,19:1) → `--warning-text-soft` `#b45309` (5,02:1; 4,51:1 sobre `#fef3c7`): `.btn-outline-warning`, botão de ação "reativar", ícone de KPI de alerta e `.kpi.laranja .kpi-icone`.
+  - Borda de campo `#cbd5e1` (1,48:1) → `--border-control` `#8596ae` (3,01:1): `.form-control`/`select`, `textarea`, busca e seletor de limite do DataTables, `.erp-input`/campos de modal, `select` da paginação e a caixa de opção/`.erp-checkbox` dos filtros. Por efeito do valor do token, também escurecem de `#94a3b8` (2,56:1) para `#8596ae` as bordas de hover de campo, de `.page-link:hover` e de `.erp-filter-pill:hover`, e as bordas de `.erp-checkbox-box` e `.erp-radio-circle`.
+  - Desvio do contrato: `DESIGN.md` define `border-control` como `#94a3b8`, que mede 2,56:1 (abaixo dos 3:1 exigidos pela história). Foi usado `#8596ae` (mesmo matiz, 3,01:1) em `admin_layout.css`; `DESIGN.md` precisa ser atualizado para o mesmo valor (o par de borda do claro da tabela de contraste).
+  - Cálculo reproduzível: `L = 0,2126R + 0,7152G + 0,0722B` com canais sRGB linearizados; razão `(L1 + 0,05) / (L2 + 0,05)`.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (15 bloco(s) em 11 arquivo(s); assets JS validados).` (código de saída `0`).
+- `bash tools/ci/testes_ci_gates.sh` — `TODOS OS TESTES PASSARAM`; `bash tools/ci/validar_repositorio.sh` — `Repositorio OK`.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` e `testes_http.php` — `TODOS OS TESTES PASSARAM` / `Resultado: TUDO OK`.
+
+Não verificado: capturas antes/depois em navegador; a evidência é a equivalência estática e os cálculos acima.
+
+---
+
+## v1.18.32 — Tokens de cor nas folhas base admin_layout e erp_design_system, sem mudança visual (Épico 7, história 7.1) (build 20261211.01) — 11/12/2026 16:34
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `grep` reproduzível: fora do bloco `:root`, `admin_layout.css` e `erp_design_system.css` têm `0` literais de cor (`#hex`, `rgb()/rgba()`, `white`); `transparent` foi mantido por não depender de tema. Antes: 227 e 168 hex, `0` `var(--)`.
+- Equivalência de valores: substituindo cada `var(--token)` pelo valor do `:root`, o CSS resultante é idêntico ao original das duas folhas (comparação normalizada de caixa e espaços de `rgba`), logo nenhuma cor, fundo, borda ou sombra computada muda no tema claro. Todos os 136 tokens usados estão definidos, sem duplicatas.
+- Os tokens do tema claro de `DESIGN.md#colors` estão em `:root` (incl. `--focus-ring`, `--neutral-bg`, `--primary-text-on`, ainda sem uso). Papéis distintos para texto atenuado (`--text-subtle`), texto primário (`--primary-text`), texto de sucesso/alerta (`--success-text-soft`, `--warning-text-soft`) e borda de campo (`--border-strong`), todos com o valor atual.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (15 bloco(s) em 11 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+
+Não verificado: comparação visual em navegador (capturas antes/depois); a evidência de igualdade é a equivalência estática acima.
+
+---
+
 ## v1.18.31 — Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox (build 20261206.12) — 06/12/2026 21:48
 
 **Status: validada.**

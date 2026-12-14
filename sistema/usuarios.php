@@ -79,10 +79,10 @@ $linhaUsuario = function (array $u) use ($eu) {
       <td class="col-perm"><?php foreach (MODULOS as $m => $rot): $n = $perm[$m]; if ($n === 'nenhum') { continue; } ?><span class="erp-badge erp-badge-<?= $n === 'editar' ? 'success' : 'neutral' ?>" title="<?= e($rot . ': ' . NIVEIS[$n]) ?>" style="margin:1px"><?= e($rot) ?><?= $n === 'ver' ? ' (ver)' : '' ?></span> <?php endforeach; ?></td>
       <td class="nowrap"><?= $u['ultimo_acesso'] ? e(date('d/m/Y H:i', strtotime($u['ultimo_acesso']))) : '<span class="text-muted">nunca</span>' ?></td>
       <td class="acoes">
-        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" data-modal="modal-usuario" data-preencher="<?= e(json_encode($json)) ?>"><i class="fa fa-pencil"></i></a>
+        <a href="#" class="erp-btn-acao btn-acao-editar" title="Editar" aria-label="Editar" data-modal="modal-usuario" data-preencher="<?= e(json_encode($json)) ?>"><i class="fa fa-pencil"></i></a>
         <?php if ((int) $u['id'] !== $eu): ?>
-        <form method="post" style="display:inline" data-confirmar="<?= (int) $u['ativo'] ? 'Inativar ' . e($u['nome']) . '? Ele não conseguirá mais entrar.' : 'Reativar ' . e($u['nome']) . '?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= (int) $u['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= (int) $u['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
-        <form method="post" style="display:inline" data-confirmar="Excluir o usuário <?= e($u['nome']) ?>? Os dados financeiros não são afetados."><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir"><i class="fa fa-trash"></i></button></form>
+        <form method="post" style="display:inline" data-confirmar="<?= (int) $u['ativo'] ? 'Inativar ' . e($u['nome']) . '? Ele não conseguirá mais entrar.' : 'Reativar ' . e($u['nome']) . '?' ?>"><?= csrf_field() ?><input type="hidden" name="acao" value="alternar"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="erp-btn-acao btn-acao-reativar" title="<?= (int) $u['ativo'] ? 'Inativar' : 'Reativar' ?>" aria-label="<?= (int) $u['ativo'] ? 'Inativar' : 'Reativar' ?>"><i class="fa fa-<?= (int) $u['ativo'] ? 'eye-slash' : 'eye' ?>"></i></button></form>
+        <form method="post" style="display:inline" data-confirmar="Excluir o usuário <?= e($u['nome']) ?>? Os dados financeiros não são afetados."><?= csrf_field() ?><input type="hidden" name="acao" value="excluir"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><button class="erp-btn-acao btn-acao-excluir" title="Excluir" aria-label="Excluir"><i class="fa fa-trash"></i></button></form>
         <?php endif; ?>
       </td>
     </tr>
@@ -112,7 +112,7 @@ $linhaUsuario = function (array $u) use ($eu) {
 </div>
 
 <?php if ($inativos): ?>
-<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Usuários inativos (<?= count($inativos) ?>)</summary>
+<details style="margin-top:18px"><summary class="resumo-inativos"><i class="fa fa-archive"></i> Usuários inativos (<?= count($inativos) ?>)</summary>
 <div class="card card-outline card-secondary"><div class="table-responsive">
   <table class="table table-striped table-hover m-0"><tbody><?php foreach ($inativos as $u) { $linhaUsuario($u); } ?></tbody></table>
 </div></div></details>

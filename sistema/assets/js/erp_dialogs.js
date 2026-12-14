@@ -28,7 +28,7 @@ window.ERP = window.ERP || {};
     var existing = document.getElementById(id);
     if (existing) existing.remove();
 
-    var iconHtml = opts.icon ? '<i class="fa ' + esc(opts.icon) + ' mr-2" style="color:#38bdf8;"></i>' : '';
+    var iconHtml = opts.icon ? '<i class="fa ' + esc(opts.icon) + ' mr-2" style="color:var(--sky-400-text);"></i>' : '';
     var titleHtml = opts.title ? (iconHtml + esc(opts.title)) : '';
 
     // z-index acima de qualquer modal customizado do sistema (ex.: .pdv-modal do PDV, z-index 2600)
@@ -36,11 +36,11 @@ window.ERP = window.ERP || {};
     // algo que aconteceu DENTRO de outro modal), entao precisa sempre renderizar por cima dele.
     // Sem isso, um ERP.alert aberto enquanto um .pdv-modal estiver na tela fica completamente
     // invisivel atras dele (mesmo tendo sido criado com sucesso e "aberto").
-    var modalHtml = '<div class="modal fade erp-modal" id="' + esc(id) + '" style="z-index:2700;" tabindex="-1" role="dialog" aria-hidden="true">' +
+    var modalHtml = '<div class="modal fade erp-modal" id="' + esc(id) + '" style="z-index:2700;" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="' + esc(id) + '-titulo" aria-hidden="true">' +
       '<div class="modal-dialog ' + sizeClass + '" role="document">' +
         '<div class="modal-content">' +
           '<div class="modal-header">' +
-            '<h4 class="modal-title">' + titleHtml + '</h4>' +
+            '<h4 class="modal-title" id="' + esc(id) + '-titulo">' + titleHtml + '</h4>' +
             '<button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button>' +
           '</div>' +
           '<div class="modal-body">' + (opts.body || '') + '</div>' +
@@ -52,6 +52,7 @@ window.ERP = window.ERP || {};
     var div = document.createElement('div');
     div.innerHTML = modalHtml;
     var modalEl = div.firstElementChild;
+    var focoAnterior = document.activeElement; // devolvido ao fechar (WCAG 2.4.3)
     document.body.appendChild(modalEl);
 
     if (window.jQuery && window.jQuery.fn.modal) {
@@ -59,6 +60,7 @@ window.ERP = window.ERP || {};
       window.jQuery(modalEl).on('hidden.bs.modal', function() {
         if (typeof opts.onClose === 'function') opts.onClose();
         modalEl.remove();
+        if (focoAnterior && document.contains(focoAnterior) && focoAnterior.focus) { try { focoAnterior.focus(); } catch (err) {} }
       });
       if (typeof opts.onOpen === 'function') opts.onOpen(modalEl);
     }
@@ -94,7 +96,7 @@ window.ERP = window.ERP || {};
         title: titulo || defaultTitle,
         body: '<div class="d-flex align-items-center gap-3 py-2" style="display:flex;gap:14px;align-items:center;">' +
                 '<i class="fa ' + icon + ' fa-2x"></i>' +
-                '<div style="font-size:13.5px;color:#1e293b;line-height:1.4;">' + esc(msg) + '</div>' +
+                '<div style="font-size:13.5px;color:var(--slate-800-text);line-height:1.4;">' + esc(msg) + '</div>' +
               '</div>',
         footer: '<button type="button" class="btn btn-primary font-weight-bold" data-dismiss="modal" style="padding:6px 16px;">OK</button>',
         onClose: function() { resolve(true); }
@@ -121,7 +123,7 @@ window.ERP = window.ERP || {};
         size: 'sm',
         title: titulo || 'Confirmar Ação',
         icon: 'fa-question-circle',
-        body: '<div style="font-size:13.5px;color:#1e293b;line-height:1.4;padding:8px 0;">' + esc(msg) + '</div>',
+        body: '<div style="font-size:13.5px;color:var(--slate-800-text);line-height:1.4;padding:8px 0;">' + esc(msg) + '</div>',
         footer: footerHtml,
         onOpen: function(el) {
           var btn = el.querySelector('#erpConfirmBtnAction');

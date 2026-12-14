@@ -98,9 +98,9 @@ require __DIR__ . '/header.php';
     <select class="form-control" onchange="location.href='fatura.php?cartao='+this.value"><?= opcoes($cartoes, 'id', 'nome', $cartao['id']) ?></select></div>
   <div class="campo"><label>Fatura (vencimento)</label>
     <div class="d-flex gap-2 align-center">
-      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $ant) ?>"><i class="fa fa-chevron-left"></i></a>
+      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $ant) ?>" aria-label="Mês anterior"><i class="fa fa-chevron-left"></i></a>
       <span class="pilula ativa" style="min-width:110px;text-align:center"><?= e(mes_label($mes)) ?></span>
-      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $prox) ?>"><i class="fa fa-chevron-right"></i></a>
+      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $prox) ?>" aria-label="Próximo mês"><i class="fa fa-chevron-right"></i></a>
     </div></div>
   <div class="campo"><label>&nbsp;</label>
     <span class="d-flex gap-2 flex-wrap">
@@ -137,7 +137,7 @@ require __DIR__ . '/header.php';
       <td><?= e($i['descricao']) ?>
         <?php if ($i['ajuste'] === 'fatura'): ?> <span class="erp-badge erp-badge-warning">Reajuste</span><?php endif; ?>
         <?php if ($i['parcela_total'] && !preg_match('/\(\d+\s*\/\s*\d+\)\s*$/', $i['descricao'])): ?> <span class="erp-badge erp-badge-info"><?= (int) $i['parcela_num'] ?>/<?= (int) $i['parcela_total'] ?></span><?php endif; ?></td>
-      <td><?php if ($i['cat_nome']): ?><span class="cor-bolinha" style="background:<?= e($i['cat_cor']) ?>"></span><?= e($i['cat_nome']) ?><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
+      <td><?php if ($i['cat_nome']): ?><span class="cor-bolinha" data-cor="<?= e($i['cat_cor']) ?>" style="background:<?= e($i['cat_cor']) ?>"></span><?= e($i['cat_nome']) ?><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
       <td class="num <?= $i['valor'] < 0 ? 'text-success' : 'text-danger' ?>"><strong><?= $i['valor'] < 0 ? '+' : '−' ?> <?= brl(abs($i['valor'])) ?></strong></td>
     </tr>
   <?php endforeach; ?>

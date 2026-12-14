@@ -8,7 +8,8 @@
   var atual = null; // dados do investimento aberto
   var abaInicial = null; // aba a mostrar quando os dados chegarem (reabertura depois de uma acao)
   var $ = function (id) { return document.getElementById(id); };
-  var eixoY = { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: '#f1f5f9' } };
+  var P = {}; // paleta do tema ativo (tokens), relida a cada desenho
+  var eixoY = function () { return { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: P.grade } }; };
   var tip = { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } };
   var ROTULO = { aporte: 'Aplicação', resgate: 'Resgate', rendimento: 'Rendimento', reajuste: 'Reajuste' };
 
@@ -36,6 +37,41 @@
     if (qual === 'resumo' && atual && atual.serie) { Object.keys(charts).forEach(function (k) { charts[k].resize(); }); }
   }
 
+  function desenharGraficos(d) {
+    var s = d.serie;
+    FinTema.aplicarPadroesChart();
+    P = FinTema.paleta();
+    destruir();
+    charts.saldo = new Chart($('pn-ch-saldo'), {
+      type: 'line',
+      data: { labels: s.labels, datasets: [
+        { label: 'Saldo bruto', data: s.bruto, borderColor: P.patrimonio, backgroundColor: FinTema.alfa(P.patrimonio, 0.1), fill: true, tension: .25, pointRadius: 2 },
+        { label: 'Saldo líquido', data: s.liquido, borderColor: P.receita, fill: false, tension: .25, pointRadius: 2 },
+        { label: 'Aplicado (aplicações − resgates)', data: s.aplicado, borderColor: P.neutro, borderDash: [5, 4], fill: false, stepped: true, pointRadius: 0 }
+      ] },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: tip }, scales: { y: eixoY() } }
+    });
+    charts.rend = new Chart($('pn-ch-rend'), {
+      type: 'bar',
+      data: { labels: s.labels, datasets: [
+        { label: 'Rendimento bruto', data: s.rend_bruto, backgroundColor: P.saldo },
+        { label: 'Rendimento líquido', data: s.rend_liquido, backgroundColor: P.receita }
+      ] },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: tip }, scales: { y: eixoY() } }
+    });
+    var c = d.composicao;
+    var temComp = c.principal > 0 && c.rendimento_liquido >= 0 && c.impostos >= 0;
+    $('pn-comp-box').classList.toggle('hidden', !temComp);
+    $('pn-comp-vazio').classList.toggle('hidden', temComp);
+    if (temComp) {
+      charts.comp = new Chart($('pn-ch-comp'), {
+        type: 'doughnut',
+        data: { labels: ['Valor aplicado', 'Rendimento (líquido de imposto)', 'IR + IOF estimados'], datasets: [{ data: [c.principal, c.rendimento_liquido, c.impostos], backgroundColor: [P.neutro, P.receita, P.despesa], borderColor: P.superficie }] },
+        options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: function (x) { return ' ' + x.label + ': ' + brl(x.parsed); } } } } }
+      });
+    }
+  }
+
   function renderResumo(d) {
     var k = d.kpis, s = d.serie;
     var isento = d.tributacao !== 'ir_regressivo';
@@ -53,34 +89,7 @@
       kpi('verde', 'fa-calendar-o', 'Rendimento líquido do ano', k.ano_liquido, 'De 1º de janeiro até hoje', true, 'Rendimento líquido acumulado no ano corrente após impostos.');
     if (window.inicializarTooltips) { window.inicializarTooltips(); }
 
-    charts.saldo = new Chart($('pn-ch-saldo'), {
-      type: 'line',
-      data: { labels: s.labels, datasets: [
-        { label: 'Saldo bruto', data: s.bruto, borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.10)', fill: true, tension: .25, pointRadius: 2 },
-        { label: 'Saldo líquido', data: s.liquido, borderColor: '#16a34a', fill: false, tension: .25, pointRadius: 2 },
-        { label: 'Aplicado (aplicações − resgates)', data: s.aplicado, borderColor: '#64748b', borderDash: [5, 4], fill: false, stepped: true, pointRadius: 0 }
-      ] },
-      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: tip }, scales: { y: eixoY } }
-    });
-    charts.rend = new Chart($('pn-ch-rend'), {
-      type: 'bar',
-      data: { labels: s.labels, datasets: [
-        { label: 'Rendimento bruto', data: s.rend_bruto, backgroundColor: '#2563eb' },
-        { label: 'Rendimento líquido', data: s.rend_liquido, backgroundColor: '#16a34a' }
-      ] },
-      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: tip }, scales: { y: eixoY } }
-    });
-    var c = d.composicao;
-    var temComp = c.principal > 0 && c.rendimento_liquido >= 0 && c.impostos >= 0;
-    $('pn-comp-box').classList.toggle('hidden', !temComp);
-    $('pn-comp-vazio').classList.toggle('hidden', temComp);
-    if (temComp) {
-      charts.comp = new Chart($('pn-ch-comp'), {
-        type: 'doughnut',
-        data: { labels: ['Valor aplicado', 'Rendimento (líquido de imposto)', 'IR + IOF estimados'], datasets: [{ data: [c.principal, c.rendimento_liquido, c.impostos], backgroundColor: ['#64748b', '#16a34a', '#dc2626'] }] },
-        options: { maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: function (x) { return ' ' + x.label + ': ' + brl(x.parsed); } } } } }
-      });
-    }
+    desenharGraficos(d);
     $('pn-nota').textContent = (s.labels.length >= 36 ? 'Últimos 36 meses. ' : '') + 'Tudo até hoje, sem projeção. O imposto é o que seria retido se resgatasse tudo em cada data.';
   }
 
@@ -181,4 +190,8 @@
     modal.classList.add('show');
     abrir(gatilho.getAttribute('data-painel'), gatilho.getAttribute('data-nome'), q.get('aba') === 'mov' ? 'mov' : 'resumo');
   }
+  // ao trocar o tema (clique ou sistema em modo Automatico), recria os graficos do painel aberto com os tokens do novo tema
+  document.addEventListener('fin:tema-alterado', function () {
+    if (atual && atual.serie && !atual.vazio && modal.classList.contains('show')) { desenharGraficos(atual); }
+  });
 })();
