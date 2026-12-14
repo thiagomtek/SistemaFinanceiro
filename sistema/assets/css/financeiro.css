@@ -247,6 +247,7 @@ body.login-page { background: var(--surface-inverse); display: flex; align-items
 .notif-item span { color: var(--text-secondary); margin: 2px 0; }
 .notif-item small { color: var(--text-muted); }
 .notif-vazio { padding: 18px; text-align: center; color: var(--text-muted); font-size: 13px; }
+#notif-lista .erp-empty-state { padding: 24px 16px !important; }
 
 /* Somente leitura: esconde o que altera dados (o servidor tambem bloqueia) */
 .modo-leitura [data-novo], .modo-leitura .cli-btn-acao.btn-acao-editar, .modo-leitura .cli-btn-acao.btn-acao-excluir, .modo-leitura .cli-btn-acao.btn-acao-reativar,
