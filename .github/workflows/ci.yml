@@ -22,6 +22,8 @@ jobs:
       - run: bash tools/ci/validar_js_embutido.sh
       - run: bash tools/ci/validar_cores_css.sh
       - run: node tools/ci/testes_cores_tema.js
+      - run: python3 tools/ci/validar_tema_escuro.py
+      - run: python3 tools/ci/validar_acessibilidade.py
       - run: bash tools/ci/testes_ci_gates.sh
       - run: docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh
       # Regras de negocio e importacao contra SQLite em memoria (planilha opcional: o teste pula se nao existir)

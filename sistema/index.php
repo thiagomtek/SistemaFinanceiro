@@ -61,9 +61,9 @@ $PAGINA = ['Dashboard', 'fa-dashboard', 'index.php', 'Visão do mês de ' . mes_
 require __DIR__ . '/header.php';
 ?>
 <div class="filtros" style="align-items:center;margin-bottom:12px">
-  <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesAnt) ?>" title="Mês anterior"><i class="fa fa-chevron-left"></i></a>
+  <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesAnt) ?>" title="Mês anterior" aria-label="Mês anterior"><i class="fa fa-chevron-left"></i></a>
   <form method="get" style="display:inline-flex;gap:6px;align-items:center"><input class="form-control" type="month" name="mes" value="<?= e($mes) ?>" onchange="this.form.submit()" style="height:38px;padding:6px 10px;width:auto"></form>
-  <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesProx) ?>" title="Próximo mês"><i class="fa fa-chevron-right"></i></a>
+  <a class="btn btn-outline-secondary btn-sm" href="index.php?mes=<?= e($mesProx) ?>" title="Próximo mês" aria-label="Próximo mês"><i class="fa fa-chevron-right"></i></a>
   <?php if ($mes !== $mesHoje): ?><a class="btn btn-outline-primary btn-sm" href="index.php">Mês atual</a><?php endif; ?>
   <strong style="margin-left:8px;font-size:15px"><?= e(mes_label($mes)) ?></strong>
 </div>

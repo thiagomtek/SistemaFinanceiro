@@ -272,7 +272,7 @@ body.login-page { background: var(--surface-inverse); display: flex; align-items
 .btn-warning:hover { background-color: var(--amber-800-text); border-color: var(--amber-800-text); }
 
 a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-visible, .btn:focus-visible, .cli-btn-acao:focus-visible, .erp-btn-acao:focus-visible, .pilula:focus-visible {
-  outline: 2px solid var(--blue-600); outline-offset: 2px;
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
@@ -358,4 +358,16 @@ html[data-tema="escuro"] { color-scheme: dark; }
 @media (max-width: 640px) {
   .tema-li-navbar { display: none; }
   .tema-no-menu-usuario { display: block; }
+}
+
+/* Acessibilidade (E07-REQ-17): a troca de tema anima so fundo e cor, ate 150ms (classe posta por tema.js); sem animacao com movimento reduzido */
+@media (prefers-reduced-motion: no-preference) {
+  html.tema-transicao, html.tema-transicao *, html.tema-transicao *::before, html.tema-transicao *::after {
+    transition: background-color .15s ease, color .15s ease !important;
+  }
+}
+/* Contraste forcado (E07-REQ-17): cores do sistema em foco e bordas; nada de cor propria do tema */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
+  .tema-btn, .tema-menu { border: 1px solid ButtonText; }
 }

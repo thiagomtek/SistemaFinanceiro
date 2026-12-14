@@ -1135,7 +1135,6 @@ select {
   background-color: var(--field-bg);
   border: 1.5px solid var(--border-control);
   border-radius: 8px;
-  outline: none;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 1px 2px var(--shadow-black-3);
 }
@@ -1180,7 +1179,8 @@ input[type="search"] {
 input[type="search"]:focus {
   border-color: var(--blue-600) !important;
   box-shadow: 0 0 0 3px var(--shadow-blue-600-14) !important;
-  outline: none !important;
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px !important;
 }
 
 .dataTables_wrapper .dataTables_length {
@@ -1220,7 +1220,6 @@ textarea.form-control {
   background-color: var(--field-bg);
   border: 1.5px solid var(--border-control);
   border-radius: 8px;
-  outline: none;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 0 1px 2px var(--shadow-black-3);
   resize: vertical;
@@ -2075,4 +2074,20 @@ html.sidebar-collapsed-initial .main-footer {
   }
 }
 
-
+/* ==========================================================================
+   ACESSIBILIDADE (E07-REQ-16/17): anel de foco global, movimento reduzido e
+   contraste forcado. O anel usa o token --focus-ring (claro #2563eb, escuro
+   #7dd3fc; >= 3:1 sobre a superficie, validado em tools/ci/validar_tema_escuro.py).
+   ========================================================================== */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible, .btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
+  .form-control:focus, input[type="search"]:focus { outline: 2px solid Highlight !important; }
+}

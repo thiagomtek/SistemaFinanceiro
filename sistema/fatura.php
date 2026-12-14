@@ -98,9 +98,9 @@ require __DIR__ . '/header.php';
     <select class="form-control" onchange="location.href='fatura.php?cartao='+this.value"><?= opcoes($cartoes, 'id', 'nome', $cartao['id']) ?></select></div>
   <div class="campo"><label>Fatura (vencimento)</label>
     <div class="d-flex gap-2 align-center">
-      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $ant) ?>"><i class="fa fa-chevron-left"></i></a>
+      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $ant) ?>" aria-label="Mês anterior"><i class="fa fa-chevron-left"></i></a>
       <span class="pilula ativa" style="min-width:110px;text-align:center"><?= e(mes_label($mes)) ?></span>
-      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $prox) ?>"><i class="fa fa-chevron-right"></i></a>
+      <a class="btn btn-outline-secondary btn-sm" href="<?= e($base . $prox) ?>" aria-label="Próximo mês"><i class="fa fa-chevron-right"></i></a>
     </div></div>
   <div class="campo"><label>&nbsp;</label>
     <span class="d-flex gap-2 flex-wrap">

@@ -165,7 +165,6 @@
   padding: 0 !important;
   margin: 0 !important;
   cursor: pointer !important;
-  outline: none !important;
 }
 
 .erp-modal .close:hover,
@@ -251,7 +250,8 @@
 .erp-input:focus {
   border-color: var(--primary) !important;
   box-shadow: 0 0 0 .15rem var(--shadow-sky-600-15) !important;
-  outline: none !important;
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px !important;
 }
 
 /* Simbolos Embutidos Dentro do Campo (R$, %, etc.) */
@@ -420,7 +420,8 @@ ul.pagination li:before,
 .erp-pagination select:focus {
   border-color: var(--primary) !important;
   box-shadow: 0 0 0 .15rem var(--shadow-sky-600-15) !important;
-  outline: none !important;
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 1px !important;
 }
 
 /* ==========================================================================
@@ -451,7 +452,6 @@ ul.pagination li:before,
   transition: all 0.15s ease-in-out !important;
   box-shadow: none !important;
   line-height: 1 !important;
-  outline: none !important;
 }
 
 .erp-btn-acao i,
@@ -548,7 +548,6 @@ ul.pagination li:before,
   align-items: center !important;
   gap: 5px !important;
   white-space: nowrap !important;
-  outline: none !important;
 }
 
 .erp-filter-pill:hover,
@@ -1096,7 +1095,6 @@ th.erp-sortable.desc .sort-icon {
   border-color: var(--border-strong) !important;
 }
 .sidebar-toggle-btn:focus {
-  outline: none !important;
   box-shadow: 0 0 0 3px var(--shadow-sky-600-25) !important;
 }
 
@@ -1315,3 +1313,14 @@ th.erp-sortable.desc .sort-icon {
 }
 .campo-valor.form-control-sm-wrap::after,
 .campo-valor--sm::after { font-size: 11.5px; }
+
+/* ==========================================================================
+   ACESSIBILIDADE (E07-REQ-16/17): movimento reduzido e contraste forcado
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .erp-btn-acao, .cli-btn-acao, .erp-filter-pill, .cli-filtro-btn, .sidebar-toggle-btn { border: 1px solid ButtonText !important; }
+  .erp-input:focus, .erp-select-limite:focus, .erp-pagination select:focus, .fin-modal .form-control:focus { outline: 2px solid Highlight !important; }
+}

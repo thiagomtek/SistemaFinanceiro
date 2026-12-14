@@ -15,6 +15,15 @@
 
   function efetivo(p) { return p === 'auto' ? (mq && mq.matches ? 'escuro' : 'claro') : p; }
 
+  var temporizadorTransicao = null;
+  // Troca de tema escolhida pelo usuario: anima so fundo e cor por ~150ms (a folha desliga com movimento reduzido)
+  function animarTroca() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    raiz.classList.add('tema-transicao');
+    clearTimeout(temporizadorTransicao);
+    temporizadorTransicao = setTimeout(function () { raiz.classList.remove('tema-transicao'); }, 200);
+  }
+
   function pintar() {
     var anterior = raiz.getAttribute('data-tema');
     raiz.setAttribute('data-tema-pref', pref);
@@ -72,6 +81,7 @@
 
   function escolher(s, p) {
     pref = p;
+    animarTroca();
     pintar();
     fechar(s, true);
     gravar(s, p);
