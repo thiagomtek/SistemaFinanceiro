@@ -128,7 +128,7 @@ $invsInativos = array_values(array_filter($invs, function ($x) { return (int) $x
 foreach ([[$invsAtivos, false], [$invsInativos, true]] as [$lista, $ina]):
     if ($ina && !$lista) { continue; }
     if ($ina): ?>
-<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Investimentos inativos (<?= count($lista) ?>)</summary>
+<details style="margin-top:18px"><summary class="resumo-inativos"><i class="fa fa-archive"></i> Investimentos inativos (<?= count($lista) ?>)</summary>
 <?php endif; ?>
 <div class="card card-outline card-warning">
   <div class="card-header">
@@ -279,7 +279,7 @@ endforeach; ?>
         <div id="rs-detalhe" class="hidden">
           <div class="form-grid">
             <div class="form-group"><label>Saldo bruto na data</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-saldo" readonly></div></div>
-            <div class="form-group"><label>Líquido na conta</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-liq" readonly style="font-weight:700;color:#16a34a"></div></div>
+            <div class="form-group"><label>Líquido na conta</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control campo-liquido" id="rs-liq" readonly></div></div>
             <div class="form-group"><label>IR (editável)</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-ir" inputmode="decimal"></div></div>
             <div class="form-group"><label>IOF (editável)</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-iof" inputmode="decimal"></div></div>
             <div class="form-group span-2"><label>Debitado do investimento (bruto)</label><div class="fin-field-prefix"><span class="fin-prefix">R$</span><input class="form-control" id="rs-bruto" readonly></div></div>

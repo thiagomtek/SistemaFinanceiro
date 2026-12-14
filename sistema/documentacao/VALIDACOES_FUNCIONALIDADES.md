@@ -9,6 +9,34 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.33 — Tokens de cor em financeiro.css, estilos inline por classes, contraste do claro e gate de CI (Épico 7, história 7.2) (build 20261211.02) — 11/12/2026 16:50
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/financeiro.css`, `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `sistema/cartoes.php`, `sistema/cenario.php`, `sistema/contas.php`, `sistema/index.php`, `sistema/investimentos.php`, `sistema/usuarios.php`, `tools/ci/validar_cores_css.sh`, `tools/ci/testes_ci_gates.sh`, `.github/workflows/ci.yml`, `sistema/documentacao/PADROES_INTERFACE.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- E07-REQ-02: `financeiro.css` tinha 111 linhas com literal de cor e `0` `var(--)`; agora tem `0` literais fora de `:root` (o bloco `:root` fica em `admin_layout.css`). Tokens novos (só os que faltavam): `--green-50`, `--green-800`, `--slate-400`, `--shadow-black-30`.
+- E07-REQ-03: os 8 estilos inline estáticos de cor viram classes (`.resumo-inativos` em 4 telas, `.cenario-aviso`, `.conta-rodape`, `.kpi-negativo`, `.campo-liquido`); `grep -nE 'style="[^"]*#[0-9a-fA-F]{3,6}'` nos 6 PHP retorna `0`. Ficam inline apenas cores vindas de dados do usuário (`$est['cor']` de categoria/conta em `index.php` e `contas.php`), que dependem da derivação por tema da história de gráficos e categorias (7.6).
+- E07-REQ-05: `bash tools/ci/validar_cores_css.sh` falha com `arquivo:linha` para hex/`rgb()`/`rgba()`/`hsl()` fora de `:root` (comentários ignorados) e roda no `ci.yml`; `bash tools/ci/testes_ci_gates.sh` cobre repositório limpo (passa), hex em `:root`/comentário (passa), `#123456` em `financeiro.css` (falha em `financeiro.css:3`) e `rgba()` (falha em `erp_design_system.css:1`). Estado final do repositório: gate `OK`.
+- Equivalência: resolvendo cada `var(--token)` pelo `:root` (antes e depois) e comparando regra a regra as três folhas contra o commit `8b68c60`, as únicas diferenças computadas são as listadas abaixo (32 declarações); `financeiro.css` tem as 251 regras originais idênticas fora delas, mais 5 regras novas das classes acima.
+- E07-REQ-04 — mudança visual registrada (tema claro; razões WCAG 2.x calculadas, sobre branco salvo indicação):
+  - Texto atenuado `#94a3b8` (2,56:1) → `--text-muted` `#64748b` (4,76:1): placeholder de campos (`admin_layout.css`), ícone de ordenação de colunas e botão de fechar do toast (`erp_design_system.css`). Itens de menu na sidebar escura, botão de fechar do modal escuro e item de paginação desabilitado mantêm `--text-subtle`.
+  - Texto primário `#0284c7` (4,10:1) → `--primary-text` `#0369a1` (5,93:1; 5,17:1 sobre `#e0f2fe`): `.btn-outline-info`, título de seção e ícone de modal, `.page-link:hover`, botão de ação "ver", ícone de ordenação ativa, ícone de KPI primário, ícone de toast info, `.sidebar-toggle-btn:hover` e, em `financeiro.css`, ícones `.kpi .kpi-icone` / `.kpi.azul` e ícone de ordenação ativa de `th[data-sort]`. Fundo e borda de botões primários continuam `#0284c7`.
+  - Verde como texto `#16a34a` (3,30:1) → `--success-text-soft` `#15803d` (5,02:1): `.erp-btn-acao.btn-acao-sucesso`. O "Líquido na conta" (`investimentos.php`) deixou de ter estilo inline e usa `--success` `#15803d`; o valor exibido não muda, pois a regra `!important` de `.fin-modal .form-control` já prevalecia sobre o estilo inline (a verificar visualmente).
+  - Laranja como texto `#d97706` (3,19:1) → `--warning-text-soft` `#b45309` (5,02:1; 4,51:1 sobre `#fef3c7`): `.btn-outline-warning`, botão de ação "reativar", ícone de KPI de alerta e `.kpi.laranja .kpi-icone`.
+  - Borda de campo `#cbd5e1` (1,48:1) → `--border-control` `#8596ae` (3,01:1): `.form-control`/`select`, `textarea`, busca e seletor de limite do DataTables, `.erp-input`/campos de modal, `select` da paginação e a caixa de opção/`.erp-checkbox` dos filtros. Por efeito do valor do token, também escurecem de `#94a3b8` (2,56:1) para `#8596ae` as bordas de hover de campo, de `.page-link:hover` e de `.erp-filter-pill:hover`, e as bordas de `.erp-checkbox-box` e `.erp-radio-circle`.
+  - Desvio do contrato: `DESIGN.md` define `border-control` como `#94a3b8`, que mede 2,56:1 (abaixo dos 3:1 exigidos pela história). Foi usado `#8596ae` (mesmo matiz, 3,01:1) em `admin_layout.css`; `DESIGN.md` precisa ser atualizado para o mesmo valor (o par de borda do claro da tabela de contraste).
+  - Cálculo reproduzível: `L = 0,2126R + 0,7152G + 0,0722B` com canais sRGB linearizados; razão `(L1 + 0,05) / (L2 + 0,05)`.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (15 bloco(s) em 11 arquivo(s); assets JS validados).` (código de saída `0`).
+- `bash tools/ci/testes_ci_gates.sh` — `TODOS OS TESTES PASSARAM`; `bash tools/ci/validar_repositorio.sh` — `Repositorio OK`.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` e `testes_http.php` — `TODOS OS TESTES PASSARAM` / `Resultado: TUDO OK`.
+
+Não verificado: capturas antes/depois em navegador; a evidência é a equivalência estática e os cálculos acima.
+
+---
+
 ## v1.18.32 — Tokens de cor nas folhas base admin_layout e erp_design_system, sem mudança visual (Épico 7, história 7.1) (build 20261211.01) — 11/12/2026 16:34
 
 **Status: validada.**

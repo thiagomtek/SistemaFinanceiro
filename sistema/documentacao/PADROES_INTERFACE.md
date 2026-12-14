@@ -56,6 +56,14 @@ Especificação canônica de UI/UX do `sistemaFinanceiro` (`sistema/assets/css/a
 
 ---
 
-## 6. Alinhamento Pendente
+## 6. Camada de Tokens de Cor
+
+- `:root` de `assets/css/admin_layout.css` é a **única** fonte de cores. `erp_design_system.css` e `financeiro.css` carregam depois dela e só usam `var(--token)` (`cadastro.php` carrega `admin_layout.css` e `financeiro.css`, sem `erp_design_system.css`).
+- **Sem literal de cor fora do bloco `:root`** (`#hex`, `rgb()/rgba()`, `hsl()/hsla()`) nas três folhas; `tools/ci/validar_cores_css.sh` falha com arquivo e linha (roda no `ci.yml`).
+- Ao precisar de uma cor nova, reutilize o token semântico (`--text-muted`, `--surface`, `--border-control`, `--success`...) e só crie token novo em `:root` se faltar, no padrão `<matiz>-<tom>` (`-text` quando for cor de texto).
+- Telas PHP não carregam `style` com cor fixa: crie uma classe em `financeiro.css`. Cores vindas de dados do usuário (categoria/conta em `$est['cor']`) seguem inline e são tratadas na história de gráficos e categorias do tema escuro.
+- Contraste do tema claro (WCAG 2.x): texto atenuado `--text-muted` (4,76:1), texto primário `--primary-text` (5,93:1), sucesso/alerta como texto `--success-text-soft`/`--warning-text-soft` (5,02:1) e borda de campo `--border-control` (3,01:1). `--text-subtle` e `--border-strong` não servem para texto nem borda de campo sobre fundo claro.
+
+## 7. Alinhamento Pendente
 
 Itens de alinhamento visual e pendências P3 são rastreados em `_bmad-output/initiative-organizacao-e-qualidade/tickets/epic-ui-e-pendencias-p3/epic-ui-e-pendencias-p3.md`.

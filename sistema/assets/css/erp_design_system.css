@@ -239,7 +239,7 @@
   line-height: 1.4 !important;
   padding: 6px 12px !important;
   font-size: 13.5px !important;
-  border: 1px solid var(--border-strong) !important;
+  border: 1px solid var(--border-control) !important;
   border-radius: 6px !important;
   color: var(--text-strong) !important;
   background-color: var(--surface) !important;
@@ -407,7 +407,7 @@ ul.pagination li:before,
   font-weight: 600 !important;
   color: var(--slate-800-text) !important;
   background-color: var(--surface) !important;
-  border: 1px solid var(--border-strong) !important;
+  border: 1px solid var(--border-control) !important;
   border-radius: 6px !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
@@ -587,7 +587,7 @@ th.sortable .sort-icon,
 th.erp-sortable .sort-icon {
   margin-left: 6px !important;
   font-size: 11px !important;
-  color: var(--text-subtle) !important;
+  color: var(--text-muted) !important;
   transition: color 0.15s ease !important;
 }
 
@@ -978,7 +978,7 @@ th.erp-sortable.desc .sort-icon {
 .erp-toast-close {
   background: transparent !important;
   border: 0 !important;
-  color: var(--text-subtle) !important;
+  color: var(--text-muted) !important;
   cursor: pointer !important;
   font-size: 16px !important;
   line-height: 1 !important;

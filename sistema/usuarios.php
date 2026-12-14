@@ -112,7 +112,7 @@ $linhaUsuario = function (array $u) use ($eu) {
 </div>
 
 <?php if ($inativos): ?>
-<details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;color:#475569;margin-bottom:10px"><i class="fa fa-archive"></i> Usuários inativos (<?= count($inativos) ?>)</summary>
+<details style="margin-top:18px"><summary class="resumo-inativos"><i class="fa fa-archive"></i> Usuários inativos (<?= count($inativos) ?>)</summary>
 <div class="card card-outline card-secondary"><div class="table-responsive">
   <table class="table table-striped table-hover m-0"><tbody><?php foreach ($inativos as $u) { $linhaUsuario($u); } ?></tbody></table>
 </div></div></details>

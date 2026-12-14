@@ -2,6 +2,7 @@
 # Testes automatizados (positivos e negativos) dos portoes de CI:
 # - tools/ci/validar_repositorio.sh
 # - tools/ci/validar_js_embutido.sh + tools/ci/extrair_js_embutido.php
+# - tools/ci/validar_cores_css.sh
 # Uso: bash tools/ci/testes_ci_gates.sh
 set -euo pipefail
 
@@ -103,6 +104,33 @@ saida="$(bash "$REPO_ROOT/tools/ci/validar_js_embutido.sh" "$php_err" 2>&1 || tr
 rc=0
 bash "$REPO_ROOT/tools/ci/validar_js_embutido.sh" "$php_err" >/dev/null 2>&1 || rc=$?
 ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"tela_invalida.php"* ]] && echo 1 || echo 0)" "fixture PHP com JS invalido falha citando o arquivo"
+
+echo ""
+echo "== validar_cores_css.sh (positivos e negativos)"
+
+# 7. Folhas reais do repositorio passam (sem literal de cor fora de :root)
+saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$REPO_ROOT/sistema/assets/css" 2>&1 || true)"
+rc=0
+bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$REPO_ROOT/sistema/assets/css" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)" "folhas reais do repositorio passam no gate de cores"
+
+# 8. Hex fora de :root em financeiro.css falha citando arquivo e linha; hex em :root e em comentario passa
+css_dir="$TMP_BASE/css"
+mkdir -p "$css_dir"
+for f in admin_layout.css erp_design_system.css financeiro.css; do
+  printf '/* cor em comentario #123456 */\n:root {\n  --x: #112233;\n}\n.a { color: var(--x); }\n' > "$css_dir/$f"
+done
+rc=0
+bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -eq 0 ] && echo 1 || echo 0)" "hex dentro de :root e de comentario nao falha"
+printf '/* ok */\n.a { color: var(--x); }\n.b { border: 1px solid #123456; }\n' > "$css_dir/financeiro.css"
+saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" 2>&1 || true)"
+rc=0
+bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" >/dev/null 2>&1 || rc=$?
+ok "$([ "$rc" -ne 0 ] && [[ "$saida" == *"financeiro.css:3:"* ]] && echo 1 || echo 0)" "hex #123456 fora de :root falha citando financeiro.css e a linha 3"
+printf '.b { background: rgba(0, 0, 0, .1); }\n' > "$css_dir/erp_design_system.css"
+saida="$(bash "$REPO_ROOT/tools/ci/validar_cores_css.sh" "$css_dir" 2>&1 || true)"
+ok "$([[ "$saida" == *"erp_design_system.css:1:"* ]] && echo 1 || echo 0)" "rgba() fora de :root falha citando erp_design_system.css:1"
 
 echo ""
 if [ "$falhas" -gt 0 ]; then
