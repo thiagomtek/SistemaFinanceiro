@@ -9,6 +9,24 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.32 — Tokens de cor nas folhas base admin_layout e erp_design_system, sem mudança visual (Épico 7, história 7.1) (build 20261211.01) — 11/12/2026 16:34
+
+**Status: validada.**
+
+Arquivos: `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- `grep` reproduzível: fora do bloco `:root`, `admin_layout.css` e `erp_design_system.css` têm `0` literais de cor (`#hex`, `rgb()/rgba()`, `white`); `transparent` foi mantido por não depender de tema. Antes: 227 e 168 hex, `0` `var(--)`.
+- Equivalência de valores: substituindo cada `var(--token)` pelo valor do `:root`, o CSS resultante é idêntico ao original das duas folhas (comparação normalizada de caixa e espaços de `rgba`), logo nenhuma cor, fundo, borda ou sombra computada muda no tema claro. Todos os 136 tokens usados estão definidos, sem duplicatas.
+- Os tokens do tema claro de `DESIGN.md#colors` estão em `:root` (incl. `--focus-ring`, `--neutral-bg`, `--primary-text-on`, ainda sem uso). Papéis distintos para texto atenuado (`--text-subtle`), texto primário (`--primary-text`), texto de sucesso/alerta (`--success-text-soft`, `--warning-text-soft`) e borda de campo (`--border-strong`), todos com o valor atual.
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli bash tools/ci/validar_php.sh` — `Sintaxe PHP OK.` (código de saída `0`).
+- `bash tools/ci/validar_js_embutido.sh` — `JS embutido OK (15 bloco(s) em 11 arquivo(s); assets JS validados).` (código de saída `0`).
+- `docker run --rm -v "$PWD:/app" -w /app php:7.4-cli php tools/ci/testes_dominio.php` — `TODOS OS TESTES PASSARAM` (código de saída `0`).
+
+Não verificado: comparação visual em navegador (capturas antes/depois); a evidência de igualdade é a equivalência estática acima.
+
+---
+
 ## v1.18.31 — Feedback visual de estado desabilitado em .erp-switch e .erp-checkbox (build 20261206.12) — 06/12/2026 21:48
 
 **Status: validada.**

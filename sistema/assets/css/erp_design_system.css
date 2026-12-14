@@ -93,7 +93,7 @@
 .modal.erp-modal,
 .modal.fin-modal {
   z-index: 2050 !important;
-  background-color: rgba(15, 23, 42, 0.65) !important;
+  background-color: var(--overlay-slate-900-65) !important;
   padding: 16px !important;
   align-items: center !important;
   justify-content: center !important;
@@ -118,20 +118,20 @@
 .erp-modal .modal-content,
 .fin-modal .modal-content {
   border-radius: 12px !important;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28) !important;
+  box-shadow: 0 24px 48px var(--shadow-slate-900-28) !important;
   border: 0 !important;
   margin: 0 auto !important;
   width: 100% !important;
   padding: 0 !important;
-  background-color: #ffffff !important;
+  background-color: var(--surface) !important;
   overflow: hidden !important;
 }
 
 .erp-modal .modal-header,
 .fin-modal .modal-header {
   padding: 14px 20px !important;
-  background: #0f172a !important;
-  color: #ffffff !important;
+  background: var(--surface-inverse) !important;
+  color: var(--text-on-accent) !important;
   border: 0 !important;
   display: flex !important;
   align-items: center !important;
@@ -142,7 +142,7 @@
 .fin-modal .modal-title {
   font-size: 15px !important;
   font-weight: 700 !important;
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
   margin: 0 !important;
   display: flex !important;
   align-items: center !important;
@@ -151,14 +151,14 @@
 
 .erp-modal .modal-header .fa,
 .fin-modal .modal-header .fa {
-  color: #38bdf8 !important;
+  color: var(--sky-400-text) !important;
 }
 
 .erp-modal .close,
 .fin-modal .close {
   background: transparent !important;
   border: 0 !important;
-  color: #94a3b8 !important;
+  color: var(--text-subtle) !important;
   opacity: 1 !important;
   font-size: 22px !important;
   line-height: 1 !important;
@@ -170,7 +170,7 @@
 
 .erp-modal .close:hover,
 .fin-modal .close:hover {
-  color: #ffffff !important;
+  color: var(--text-on-accent) !important;
 }
 
 .erp-modal .modal-body,
@@ -178,14 +178,14 @@
   padding: 18px 22px !important;
   max-height: 80vh !important;
   overflow-y: auto !important;
-  background: #ffffff !important;
+  background: var(--surface) !important;
 }
 
 .erp-modal .modal-footer,
 .fin-modal .modal-footer {
   padding: 12px 22px !important;
-  background: #f8fafc !important;
-  border-top: 1px solid #e2e8f0 !important;
+  background: var(--surface-sunken) !important;
+  border-top: 1px solid var(--border) !important;
   display: flex !important;
   justify-content: flex-end !important;
   gap: 8px !important;
@@ -196,8 +196,8 @@
    ========================================================================== */
 .erp-form-section,
 .fin-form-section {
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
+  background: var(--surface-sunken) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 8px !important;
   padding: 12px 16px 2px !important;
   margin-bottom: 12px !important;
@@ -210,24 +210,24 @@
   gap: 6px !important;
   margin-bottom: 10px !important;
   padding-bottom: 4px !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  border-bottom: 1px solid var(--border) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  color: #1e293b !important;
+  color: var(--slate-800-text) !important;
   text-transform: uppercase !important;
   letter-spacing: .02em !important;
 }
 
 .erp-form-section-title i,
 .fin-form-section-title i {
-  color: #0284c7 !important;
+  color: var(--primary-text) !important;
 }
 
 .erp-modal label,
 .fin-modal label {
   font-size: 12.5px !important;
   font-weight: 700 !important;
-  color: #334155 !important;
+  color: var(--text) !important;
   margin-bottom: 4px !important;
 }
 
@@ -239,18 +239,18 @@
   line-height: 1.4 !important;
   padding: 6px 12px !important;
   font-size: 13.5px !important;
-  border: 1px solid #cbd5e1 !important;
+  border: 1px solid var(--border-strong) !important;
   border-radius: 6px !important;
-  color: #0f172a !important;
-  background-color: #ffffff !important;
+  color: var(--text-strong) !important;
+  background-color: var(--surface) !important;
   box-sizing: border-box !important;
 }
 
 .erp-modal .form-control:focus,
 .fin-modal .form-control:focus,
 .erp-input:focus {
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 .15rem rgba(2, 132, 199, 0.15) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 .15rem var(--shadow-sky-600-15) !important;
   outline: none !important;
 }
 
@@ -271,7 +271,7 @@
   left: 11px !important;
   font-size: 12.5px !important;
   font-weight: 700 !important;
-  color: #64748b !important;
+  color: var(--text-muted) !important;
   pointer-events: none !important;
   z-index: 3 !important;
   line-height: 1 !important;
@@ -288,7 +288,7 @@
   right: 11px !important;
   font-size: 12.5px !important;
   font-weight: 700 !important;
-  color: #64748b !important;
+  color: var(--text-muted) !important;
   pointer-events: none !important;
   z-index: 3 !important;
   line-height: 1 !important;
@@ -308,11 +308,11 @@
 }
 
 .erp-table thead th {
-  background: #f8fafc !important;
-  color: #475569 !important;
+  background: var(--surface-sunken) !important;
+  color: var(--text-secondary) !important;
   font-size: 12px !important;
   font-weight: 700 !important;
-  border-bottom: 2px solid #e2e8f0 !important;
+  border-bottom: 2px solid var(--border) !important;
   white-space: nowrap !important;
   padding: 10px 12px !important;
 }
@@ -320,7 +320,7 @@
 .erp-table td {
   padding: 8px 12px !important;
   vertical-align: middle !important;
-  border-top: 1px solid #e2e8f0 !important;
+  border-top: 1px solid var(--border) !important;
   font-size: 13px !important;
 }
 
@@ -365,34 +365,34 @@ ul.pagination li:before,
   padding: 0 8px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  color: #334155 !important;
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
+  color: var(--text) !important;
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
   border-radius: 6px !important;
   text-decoration: none !important;
   transition: all 0.15s ease-in-out !important;
 }
 
 .page-link:hover {
-  color: #0284c7 !important;
-  background-color: #f1f5f9 !important;
-  border-color: #94a3b8 !important;
+  color: var(--primary-text) !important;
+  background-color: var(--bg-app) !important;
+  border-color: var(--border-control) !important;
   text-decoration: none !important;
 }
 
 .page-item.active .page-link {
-  color: #ffffff !important;
-  background-color: #0284c7 !important;
-  border-color: #0284c7 !important;
+  color: var(--text-on-accent) !important;
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
   font-weight: 700 !important;
-  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3) !important;
+  box-shadow: 0 1px 3px var(--shadow-sky-600-30) !important;
 }
 
 .page-item.disabled .page-link {
-  color: #94a3b8 !important;
+  color: var(--text-subtle) !important;
   pointer-events: none !important;
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+  background-color: var(--surface-sunken) !important;
+  border-color: var(--border) !important;
 }
 
 /* Seletor de Limite de Itens da Paginação (Anti-Corte / Conteúdo Limpo) */
@@ -405,9 +405,9 @@ ul.pagination li:before,
   padding: 6px 30px 6px 12px !important;
   font-size: 13px !important;
   font-weight: 600 !important;
-  color: #1e293b !important;
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
+  color: var(--slate-800-text) !important;
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border-strong) !important;
   border-radius: 6px !important;
   cursor: pointer !important;
   box-sizing: border-box !important;
@@ -418,8 +418,8 @@ ul.pagination li:before,
 .erp-select-limite:focus,
 .erp-pagination-container select:focus,
 .erp-pagination select:focus {
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 .15rem rgba(2, 132, 199, 0.15) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 .15rem var(--shadow-sky-600-15) !important;
   outline: none !important;
 }
 
@@ -464,70 +464,70 @@ ul.pagination li:before,
 /* Variantes Semânticas de Ação */
 .erp-btn-acao.btn-acao-ver,
 .cli-btn-acao.btn-acao-ver {
-  background: #e0f2fe !important;
-  border-color: #bae6fd !important;
-  color: #0284c7 !important;
+  background: var(--info-bg) !important;
+  border-color: var(--sky-200) !important;
+  color: var(--primary-text) !important;
 }
 .erp-btn-acao.btn-acao-ver:hover,
 .cli-btn-acao.btn-acao-ver:hover {
-  background: #0284c7 !important;
-  border-color: #0284c7 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35) !important;
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--text-on-accent) !important;
+  box-shadow: 0 2px 6px var(--shadow-sky-600-35) !important;
 }
 
 .erp-btn-acao.btn-acao-editar,
 .cli-btn-acao.btn-acao-editar {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #475569 !important;
+  background: var(--bg-app) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-secondary) !important;
 }
 .erp-btn-acao.btn-acao-editar:hover,
 .cli-btn-acao.btn-acao-editar:hover {
-  background: #334155 !important;
-  border-color: #334155 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(51, 65, 85, 0.35) !important;
+  background: var(--slate-700) !important;
+  border-color: var(--slate-700) !important;
+  color: var(--text-on-accent) !important;
+  box-shadow: 0 2px 6px var(--shadow-slate-700-35) !important;
 }
 
 .erp-btn-acao.btn-acao-sucesso {
-  background: #dcfce7 !important;
-  border-color: #bbf7d0 !important;
-  color: #16a34a !important;
+  background: var(--success-bg) !important;
+  border-color: var(--green-200) !important;
+  color: var(--success-text-soft) !important;
 }
 .erp-btn-acao.btn-acao-sucesso:hover {
-  background: #16a34a !important;
-  border-color: #16a34a !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.35) !important;
+  background: var(--green-600) !important;
+  border-color: var(--green-600) !important;
+  color: var(--text-on-accent) !important;
+  box-shadow: 0 2px 6px var(--shadow-green-600-35) !important;
 }
 
 .erp-btn-acao.btn-acao-reativar,
 .cli-btn-acao.btn-acao-reativar {
-  background: #fef3c7 !important;
-  border-color: #fde68a !important;
-  color: #d97706 !important;
+  background: var(--warning-bg) !important;
+  border-color: var(--amber-200) !important;
+  color: var(--warning-text-soft) !important;
 }
 .erp-btn-acao.btn-acao-reativar:hover,
 .cli-btn-acao.btn-acao-reativar:hover {
-  background: #d97706 !important;
-  border-color: #d97706 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.35) !important;
+  background: var(--amber-600) !important;
+  border-color: var(--amber-600) !important;
+  color: var(--text-on-accent) !important;
+  box-shadow: 0 2px 6px var(--shadow-amber-600-35) !important;
 }
 
 .erp-btn-acao.btn-acao-excluir,
 .cli-btn-acao.btn-acao-excluir {
-  background: #fee2e2 !important;
-  border-color: #fecaca !important;
-  color: #dc2626 !important;
+  background: var(--danger-bg) !important;
+  border-color: var(--red-200) !important;
+  color: var(--danger) !important;
 }
 .erp-btn-acao.btn-acao-excluir:hover,
 .cli-btn-acao.btn-acao-excluir:hover {
-  background: #dc2626 !important;
-  border-color: #dc2626 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35) !important;
+  background: var(--danger) !important;
+  border-color: var(--danger) !important;
+  color: var(--text-on-accent) !important;
+  box-shadow: 0 2px 6px var(--shadow-red-600-35) !important;
 }
 
 /* ==========================================================================
@@ -539,9 +539,9 @@ ul.pagination li:before,
   font-size: 12px !important;
   font-weight: 600 !important;
   padding: 5px 13px !important;
-  border: 1px solid #cbd5e1 !important;
-  background: #ffffff !important;
-  color: #475569 !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface) !important;
+  color: var(--text-secondary) !important;
   transition: all .15s ease !important;
   cursor: pointer !important;
   display: inline-flex !important;
@@ -553,17 +553,17 @@ ul.pagination li:before,
 
 .erp-filter-pill:hover,
 .cli-filtro-btn:hover {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
-  border-color: #94a3b8 !important;
+  background: var(--bg-app) !important;
+  color: var(--text-strong) !important;
+  border-color: var(--border-control) !important;
 }
 
 .erp-filter-pill.active,
 .cli-filtro-btn.active {
-  background: #0284c7 !important;
-  border-color: #0284c7 !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, .25) !important;
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--text-on-accent) !important;
+  box-shadow: 0 2px 6px var(--shadow-sky-600-25) !important;
 }
 
 /* ==========================================================================
@@ -579,15 +579,15 @@ th.erp-sortable {
 
 th.sortable:hover,
 th.erp-sortable:hover {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
+  background-color: var(--bg-app) !important;
+  color: var(--text-strong) !important;
 }
 
 th.sortable .sort-icon,
 th.erp-sortable .sort-icon {
   margin-left: 6px !important;
   font-size: 11px !important;
-  color: #94a3b8 !important;
+  color: var(--text-subtle) !important;
   transition: color 0.15s ease !important;
 }
 
@@ -595,7 +595,7 @@ th.sortable.asc .sort-icon,
 th.erp-sortable.asc .sort-icon,
 th.sortable.desc .sort-icon,
 th.erp-sortable.desc .sort-icon {
-  color: #0284c7 !important;
+  color: var(--primary-text) !important;
 }
 
 /* ==========================================================================
@@ -605,12 +605,12 @@ th.erp-sortable.desc .sort-icon {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-left: 4px solid #0284c7 !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-left: 4px solid var(--primary) !important;
   border-radius: 8px !important;
   padding: 14px 18px !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  box-shadow: 0 2px 8px var(--shadow-black-4) !important;
   min-height: 72px !important;
   transition: all 0.2s ease-in-out !important;
   position: relative !important;
@@ -619,8 +619,8 @@ th.erp-sortable.desc .sort-icon {
 
 .erp-kpi-card:hover {
   transform: translateY(-2px) !important;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
-  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 14px var(--shadow-slate-900-8) !important;
+  border-color: var(--border-strong) !important;
 }
 
 .erp-kpi-card .kpi-content,
@@ -636,7 +636,7 @@ th.erp-sortable.desc .sort-icon {
 .erp-kpi-card .erp-kpi-label {
   font-size: 11px !important;
   font-weight: 700 !important;
-  color: #64748b !important;
+  color: var(--text-muted) !important;
   text-transform: uppercase !important;
   letter-spacing: 0.5px !important;
   display: flex !important;
@@ -651,7 +651,7 @@ th.erp-sortable.desc .sort-icon {
 .erp-kpi-card .erp-kpi-value {
   font-size: 20px !important;
   font-weight: 800 !important;
-  color: #0f172a !important;
+  color: var(--text-strong) !important;
   line-height: 1.2 !important;
   letter-spacing: -0.02em !important;
   margin: 0 !important;
@@ -672,25 +672,25 @@ th.erp-sortable.desc .sort-icon {
 }
 
 /* Variantes Semânticas de KPI Cards (Borda Lateral + Ícone Temático) */
-.erp-kpi-warning { border-left: 4px solid #f59e0b !important; }
+.erp-kpi-warning { border-left: 4px solid var(--amber-500) !important; }
 .erp-kpi-warning .kpi-icon,
-.erp-kpi-warning .erp-kpi-icon { background: #fef3c7 !important; color: #d97706 !important; }
+.erp-kpi-warning .erp-kpi-icon { background: var(--warning-bg) !important; color: var(--warning-text-soft) !important; }
 
-.erp-kpi-danger { border-left: 4px solid #ef4444 !important; }
+.erp-kpi-danger { border-left: 4px solid var(--red-500) !important; }
 .erp-kpi-danger .kpi-icon,
-.erp-kpi-danger .erp-kpi-icon { background: #fee2e2 !important; color: #dc2626 !important; }
+.erp-kpi-danger .erp-kpi-icon { background: var(--danger-bg) !important; color: var(--danger) !important; }
 
-.erp-kpi-success { border-left: 4px solid #10b981 !important; }
+.erp-kpi-success { border-left: 4px solid var(--emerald-500) !important; }
 .erp-kpi-success .kpi-icon,
-.erp-kpi-success .erp-kpi-icon { background: #d1fae5 !important; color: #059669 !important; }
+.erp-kpi-success .erp-kpi-icon { background: var(--emerald-100) !important; color: var(--emerald-600-text) !important; }
 
-.erp-kpi-primary { border-left: 4px solid #0284c7 !important; }
+.erp-kpi-primary { border-left: 4px solid var(--primary) !important; }
 .erp-kpi-primary .kpi-icon,
-.erp-kpi-primary .erp-kpi-icon { background: #e0f2fe !important; color: #0284c7 !important; }
+.erp-kpi-primary .erp-kpi-icon { background: var(--info-bg) !important; color: var(--primary-text) !important; }
 
-.erp-kpi-info { border-left: 4px solid #8b5cf6 !important; }
+.erp-kpi-info { border-left: 4px solid var(--violet-500) !important; }
 .erp-kpi-info .kpi-icon,
-.erp-kpi-info .erp-kpi-icon { background: #ede9fe !important; color: #7c3aed !important; }
+.erp-kpi-info .erp-kpi-icon { background: var(--violet-100) !important; color: var(--violet-600-text) !important; }
 
 /* ==========================================================================
    6. CONTROLES DE ESCOLHA (Switches, Checkboxes & Radios Customizados)
@@ -717,7 +717,7 @@ th.erp-sortable.desc .sort-icon {
   position: relative !important;
   width: 38px !important;
   height: 22px !important;
-  background-color: #cbd5e1 !important;
+  background-color: var(--slate-300) !important;
   border-radius: 22px !important;
   transition: all 0.2s ease-in-out !important;
   flex-shrink: 0 !important;
@@ -730,14 +730,14 @@ th.erp-sortable.desc .sort-icon {
   width: 16px !important;
   left: 3px !important;
   bottom: 3px !important;
-  background-color: #ffffff !important;
+  background-color: var(--surface) !important;
   border-radius: 50% !important;
   transition: all 0.2s ease-in-out !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2) !important;
+  box-shadow: 0 1px 3px var(--shadow-slate-900-20) !important;
 }
 
 .erp-switch input:checked + .erp-switch-slider {
-  background-color: #0284c7 !important;
+  background-color: var(--primary) !important;
 }
 
 .erp-switch input:checked + .erp-switch-slider:before {
@@ -747,7 +747,7 @@ th.erp-sortable.desc .sort-icon {
 .erp-switch-label {
   font-size: 13px !important;
   font-weight: 600 !important;
-  color: #334155 !important;
+  color: var(--text) !important;
 }
 
 /* Checkbox Customizado */
@@ -771,9 +771,9 @@ th.erp-sortable.desc .sort-icon {
 .erp-checkbox-box {
   width: 18px !important;
   height: 18px !important;
-  border: 1.5px solid #94a3b8 !important;
+  border: 1.5px solid var(--border-control) !important;
   border-radius: 4px !important;
-  background-color: #ffffff !important;
+  background-color: var(--surface) !important;
   transition: all 0.15s ease-in-out !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -786,15 +786,15 @@ th.erp-sortable.desc .sort-icon {
   display: none !important;
   width: 5px !important;
   height: 9px !important;
-  border: solid #ffffff !important;
+  border: solid var(--surface) !important;
   border-width: 0 2px 2px 0 !important;
   transform: rotate(45deg) !important;
   margin-bottom: 2px !important;
 }
 
 .erp-checkbox input:checked + .erp-checkbox-box {
-  background-color: #0284c7 !important;
-  border-color: #0284c7 !important;
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
 }
 
 .erp-checkbox input:checked + .erp-checkbox-box:after {
@@ -822,9 +822,9 @@ th.erp-sortable.desc .sort-icon {
 .erp-radio-circle {
   width: 18px !important;
   height: 18px !important;
-  border: 1.5px solid #94a3b8 !important;
+  border: 1.5px solid var(--border-control) !important;
   border-radius: 50% !important;
-  background-color: #ffffff !important;
+  background-color: var(--surface) !important;
   transition: all 0.15s ease-in-out !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -838,12 +838,12 @@ th.erp-sortable.desc .sort-icon {
   width: 8px !important;
   height: 8px !important;
   border-radius: 50% !important;
-  background-color: #ffffff !important;
+  background-color: var(--surface) !important;
 }
 
 .erp-radio input:checked + .erp-radio-circle {
-  background-color: #0284c7 !important;
-  border-color: #0284c7 !important;
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
 }
 
 .erp-radio input:checked + .erp-radio-circle:after {
@@ -853,10 +853,10 @@ th.erp-sortable.desc .sort-icon {
 /* Segmented Control (Botoes em Pilula Agrupados) */
 .erp-segmented-control {
   display: inline-flex !important;
-  background: #f1f5f9 !important;
+  background: var(--bg-app) !important;
   padding: 3px !important;
   border-radius: 8px !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1px solid var(--border) !important;
   gap: 2px !important;
 }
 
@@ -865,7 +865,7 @@ th.erp-sortable.desc .sort-icon {
   padding: 6px 14px !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
-  color: #475569 !important;
+  color: var(--text-secondary) !important;
   border-radius: 6px !important;
   cursor: pointer !important;
   transition: all 0.15s ease-in-out !important;
@@ -877,10 +877,10 @@ th.erp-sortable.desc .sort-icon {
 }
 
 .erp-segmented-control input[type="radio"]:checked + span {
-  background: #ffffff !important;
-  color: #0f172a !important;
+  background: var(--surface) !important;
+  color: var(--text-strong) !important;
   font-weight: 700 !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 1px 3px var(--shadow-slate-900-10) !important;
   border-radius: 6px !important;
   padding: 6px 14px !important;
   display: inline-block !important;
@@ -904,11 +904,11 @@ th.erp-sortable.desc .sort-icon {
 
 .erp-badge-pill { border-radius: 9999px !important; }
 
-.erp-badge-success { background: #dcfce7 !important; color: #15803d !important; border-color: #bbf7d0 !important; }
-.erp-badge-danger  { background: #fee2e2 !important; color: #b91c1c !important; border-color: #fecaca !important; }
-.erp-badge-warning { background: #fef9c3 !important; color: #854d0e !important; border-color: #fef08a !important; }
-.erp-badge-info    { background: #e0f2fe !important; color: #0369a1 !important; border-color: #bae6fd !important; }
-.erp-badge-neutral { background: #f1f5f9 !important; color: #475569 !important; border-color: #e2e8f0 !important; }
+.erp-badge-success { background: var(--success-bg) !important; color: var(--success) !important; border-color: var(--green-200) !important; }
+.erp-badge-danger  { background: var(--danger-bg) !important; color: var(--red-700-text) !important; border-color: var(--red-200) !important; }
+.erp-badge-warning { background: var(--yellow-100) !important; color: var(--yellow-800-text) !important; border-color: var(--yellow-200) !important; }
+.erp-badge-info    { background: var(--info-bg) !important; color: var(--info) !important; border-color: var(--sky-200) !important; }
+.erp-badge-neutral { background: var(--bg-app) !important; color: var(--text-secondary) !important; border-color: var(--border) !important; }
 
 .erp-badge-dot:before {
   content: "" !important;
@@ -938,10 +938,10 @@ th.erp-sortable.desc .sort-icon {
   user-select: none !important;
   min-width: 300px !important;
   max-width: 420px !important;
-  background: #ffffff !important;
+  background: var(--surface) !important;
   border-radius: 8px !important;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15), 0 2px 6px rgba(15, 23, 42, 0.08) !important;
-  border-left: 4px solid #0284c7 !important;
+  box-shadow: 0 10px 25px var(--shadow-slate-900-15), 0 2px 6px var(--shadow-slate-900-8) !important;
+  border-left: 4px solid var(--primary) !important;
   padding: 12px 16px !important;
   display: flex !important;
   align-items: flex-start !important;
@@ -951,7 +951,7 @@ th.erp-sortable.desc .sort-icon {
 }
 
 .erp-toast:hover {
-  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.2), 0 4px 10px rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 14px 28px var(--shadow-slate-900-20), 0 4px 10px var(--shadow-slate-900-10) !important;
   transform: translateY(-2px) !important;
 }
 
@@ -960,32 +960,32 @@ th.erp-sortable.desc .sort-icon {
   to { opacity: 1; transform: translateX(0); }
 }
 
-.erp-toast-success { border-left-color: #10b981 !important; }
-.erp-toast-danger  { border-left-color: #ef4444 !important; }
-.erp-toast-warning { border-left-color: #f59e0b !important; }
-.erp-toast-info    { border-left-color: #0284c7 !important; }
+.erp-toast-success { border-left-color: var(--emerald-500) !important; }
+.erp-toast-danger  { border-left-color: var(--red-500) !important; }
+.erp-toast-warning { border-left-color: var(--amber-500) !important; }
+.erp-toast-info    { border-left-color: var(--primary) !important; }
 
 .erp-toast-icon { font-size: 18px !important; line-height: 1 !important; margin-top: 2px !important; flex-shrink: 0 !important; }
-.erp-toast-success .erp-toast-icon { color: #10b981 !important; }
-.erp-toast-danger  .erp-toast-icon { color: #ef4444 !important; }
-.erp-toast-warning .erp-toast-icon { color: #f59e0b !important; }
-.erp-toast-info    .erp-toast-icon { color: #0284c7 !important; }
+.erp-toast-success .erp-toast-icon { color: var(--emerald-500-text) !important; }
+.erp-toast-danger  .erp-toast-icon { color: var(--red-500-text) !important; }
+.erp-toast-warning .erp-toast-icon { color: var(--amber-500-text) !important; }
+.erp-toast-info    .erp-toast-icon { color: var(--primary-text) !important; }
 
 .erp-toast-body { flex: 1 !important; }
-.erp-toast-title { font-size: 13.5px !important; font-weight: 700 !important; color: #0f172a !important; margin-bottom: 2px !important; }
-.erp-toast-message { font-size: 12.5px !important; color: #475569 !important; line-height: 1.4 !important; }
+.erp-toast-title { font-size: 13.5px !important; font-weight: 700 !important; color: var(--text-strong) !important; margin-bottom: 2px !important; }
+.erp-toast-message { font-size: 12.5px !important; color: var(--text-secondary) !important; line-height: 1.4 !important; }
 
 .erp-toast-close {
   background: transparent !important;
   border: 0 !important;
-  color: #94a3b8 !important;
+  color: var(--text-subtle) !important;
   cursor: pointer !important;
   font-size: 16px !important;
   line-height: 1 !important;
   padding: 0 !important;
   margin-left: 8px !important;
 }
-.erp-toast-close:hover { color: #0f172a !important; }
+.erp-toast-close:hover { color: var(--text-strong) !important; }
 
 /* ==========================================================================
    9. EMPTY STATE CANONICO (.erp-empty-state)
@@ -993,7 +993,7 @@ th.erp-sortable.desc .sort-icon {
 .erp-empty-state {
   text-align: center !important;
   padding: 40px 20px !important;
-  background: #ffffff !important;
+  background: var(--surface) !important;
   border-radius: 8px !important;
 }
 
@@ -1001,8 +1001,8 @@ th.erp-sortable.desc .sort-icon {
   width: 56px !important;
   height: 56px !important;
   border-radius: 50% !important;
-  background: #f1f5f9 !important;
-  color: #64748b !important;
+  background: var(--bg-app) !important;
+  color: var(--text-muted) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -1013,13 +1013,13 @@ th.erp-sortable.desc .sort-icon {
 .erp-empty-state-title {
   font-size: 15px !important;
   font-weight: 700 !important;
-  color: #1e293b !important;
+  color: var(--slate-800-text) !important;
   margin-bottom: 6px !important;
 }
 
 .erp-empty-state-desc {
   font-size: 13px !important;
-  color: #64748b !important;
+  color: var(--text-muted) !important;
   max-width: 400px !important;
   margin: 0 auto 16px !important;
   line-height: 1.4 !important;
@@ -1038,9 +1038,9 @@ th.erp-sortable.desc .sort-icon {
   display: inline-block !important;
   width: 14px !important;
   height: 14px !important;
-  border: 2px solid rgba(255, 255, 255, 0.3) !important;
+  border: 2px solid var(--line-white-30) !important;
   border-radius: 50% !important;
-  border-top-color: #ffffff !important;
+  border-top-color: var(--surface) !important;
   animation: erpSpin 0.6s linear infinite !important;
   margin-right: 6px !important;
   vertical-align: middle !important;
@@ -1048,8 +1048,8 @@ th.erp-sortable.desc .sort-icon {
 
 .btn-default .erp-btn-spinner,
 .btn-outline-primary .erp-btn-spinner {
-  border-color: rgba(2, 132, 199, 0.2) !important;
-  border-top-color: #0284c7 !important;
+  border-color: var(--line-sky-600-20) !important;
+  border-top-color: var(--primary) !important;
 }
 
 @keyframes erpSpin {
@@ -1083,21 +1083,21 @@ th.erp-sortable.desc .sort-icon {
   height: 38px !important;
   padding: 0 !important;
   border-radius: 8px !important;
-  background-color: #f1f5f9 !important;
-  border: 1px solid #e2e8f0 !important;
-  color: #1e293b !important;
+  background-color: var(--bg-app) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--slate-800-text) !important;
   font-size: 16px !important;
   cursor: pointer !important;
   transition: all 0.15s ease-in-out !important;
 }
 .sidebar-toggle-btn:hover {
-  background-color: #e2e8f0 !important;
-  color: #0284c7 !important;
-  border-color: #cbd5e1 !important;
+  background-color: var(--slate-200) !important;
+  color: var(--primary-text) !important;
+  border-color: var(--border-strong) !important;
 }
 .sidebar-toggle-btn:focus {
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25) !important;
+  box-shadow: 0 0 0 3px var(--shadow-sky-600-25) !important;
 }
 
 @media (min-width: 769px) {
@@ -1208,7 +1208,7 @@ th.erp-sortable.desc .sort-icon {
   body.sidebar-collapse .main-sidebar:hover,
   body.sidebar-collapsed .main-sidebar:hover {
     width: 250px !important;
-    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.35) !important;
+    box-shadow: 12px 0 32px var(--shadow-slate-900-35) !important;
     z-index: 1050 !important;
   }
 
@@ -1297,7 +1297,7 @@ th.erp-sortable.desc .sort-icon {
   transform: translateY(-50%);
   font-size: 12.5px;
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-muted);
   pointer-events: none;
   z-index: 3;
 }
