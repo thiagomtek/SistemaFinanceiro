@@ -1,0 +1,224 @@
+# Histórias do Épico 7 — Tema Escuro e Acessibilidade AA
+# Ordem de build = ordem de dependência dos slices 5 a 10 da auditoria v1.1.0.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Tokens de cor nas folhas base (admin_layout e erp_design_system), sem mudança visual"
+description = "Declara os tokens semânticos do tema claro em :root e migra admin_layout.css e erp_design_system.css de hex fixo para var(--...), sem alterar nenhuma cor renderizada."
+verify = "Comparar estilos computados e capturas antes e depois das telas principais: nenhuma diferença; zero hex fora do bloco de tokens nas duas folhas."
+covers = ["E07-REQ-01", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/EXPERIENCE.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/assets/css/admin_layout.css",
+  "sistema/assets/css/erp_design_system.css",
+  "sistema/servicos/LayoutService.php"
+]
+after = []
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Tokens em financeiro.css, estilos inline, contraste do claro e gate de CI contra hex novo"
+description = "Conclui a migração para tokens em financeiro.css, troca os 8 estilos inline de cor por classes, aplica os 4 ajustes de contraste do tema claro e bloqueia hex novo no CI."
+verify = "Rodar o gate novo (falha com hex inserido de propósito, passa sem), conferir os 4 pares de contraste do claro por cálculo e comparar capturas: só mudam os ajustes de contraste."
+covers = ["E07-REQ-02", "E07-REQ-03", "E07-REQ-04", "E07-REQ-05", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/assets/css/financeiro.css",
+  "sistema/assets/css/admin_layout.css",
+  "sistema/assets/css/erp_design_system.css",
+  "sistema/cartoes.php",
+  "sistema/cenario.php",
+  "sistema/contas.php",
+  "sistema/index.php",
+  "sistema/investimentos.php",
+  "sistema/usuarios.php",
+  "tools/ci/validar_repositorio.sh",
+  "tools/ci/testes_ci_gates.sh",
+  ".github/workflows/ci.yml"
+]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Seletor de tema (Automático, Claro, Escuro) com preferência salva na conta"
+description = "O usuário escolhe o tema na navbar ou nas telas públicas, a troca vale na hora e a escolha fica gravada na conta e disponível em qualquer dispositivo, sem flash na primeira pintura. A gravação da coluna nova em produção exige backup feito por uma pessoa."
+verify = "Trocar o tema sem recarregar, recarregar e abrir em outro navegador logado: tema mantido sem flash; derrubar a gravação mostra o toast e mantém o tema local."
+covers = ["E07-REQ-06", "E07-REQ-07", "E07-REQ-08", "E07-REQ-09", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/EXPERIENCE.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/mockups/previa-tema-escuro.html",
+  "sql/schema.sql",
+  "sistema/documentacao/ALTERACOES_DE_BANCO.md",
+  "sistema/documentacao/DICIONARIO_DADOS.md",
+  "sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md",
+  "sistema/servicos/LayoutService.php",
+  "sistema/servicos/PerfilService.php",
+  "sistema/header.php",
+  "sistema/footer.php",
+  "sistema/auth_check.php",
+  "sistema/login.php",
+  "sistema/cadastro.php",
+  "sistema/sw.php",
+  "sistema/manifest.php",
+  "sistema/assets/js/app.js",
+  "tools/ci/sqlite_schema.php",
+  "tools/ci/testes_seguranca.php"
+]
+after = [2]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Tema escuro na base: layout, navegação, cartões, tabelas, campos e botões"
+description = "As folhas admin_layout.css e erp_design_system.css passam a renderizar os valores escuros de DESIGN.md quando o tema escuro está ativo, no seletor manual e no modo Automático."
+verify = "Com tema escuro ativo, percorrer dashboard, lançamentos e usuários: navbar, sidebar, cartões, tabelas, campos e botões legíveis, com os pares de contraste de DESIGN.md calculados."
+covers = ["E07-REQ-10", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/EXPERIENCE.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/mockups/previa-tema-escuro.html",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/assets/css/admin_layout.css",
+  "sistema/assets/css/erp_design_system.css",
+  "sistema/servicos/LayoutService.php"
+]
+after = [3]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "Tema escuro nos modais, estados e módulos de financeiro.css, com impressão sempre clara"
+description = "financeiro.css, modais, erp_dialogs.js e os estados vazio, loading, erro, leitura e desabilitado ganham o tema escuro, a impressão sai sempre clara e as 14 telas são conferidas nos dois temas."
+verify = "Percorrer as 14 telas autenticadas nos dois temas, abrir os modais e estados, e imprimir/gerar PDF com tema escuro ativo: saída em tema claro."
+covers = ["E07-REQ-11", "E07-REQ-12", "E07-REQ-13", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/EXPERIENCE.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/mockups/previa-tema-escuro.html",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/assets/css/financeiro.css",
+  "sistema/assets/css/admin_layout.css",
+  "sistema/assets/css/erp_design_system.css",
+  "sistema/assets/js/erp_dialogs.js",
+  "sistema/assets/js/app.js",
+  "sistema/fatura_modais.php",
+  "sistema/offline.html"
+]
+after = [4]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Gráficos e cores de categoria legíveis nos dois temas"
+description = "Os seis gráficos leem as cores dos tokens do tema ativo e são recriados ao trocar de tema, e as cores de categoria do usuário são ajustadas no escuro até 3:1 sem alterar o valor no banco."
+verify = "Alternar o tema em dashboard, projeção e investimentos: os seis gráficos legíveis; categoria com cor escura visível no escuro e categorias.cor idêntico no banco."
+covers = ["E07-REQ-14", "E07-REQ-15", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5", "INV-6"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/EXPERIENCE.md",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/assets/js/dashboard.js",
+  "sistema/assets/js/projecao.js",
+  "sistema/assets/js/inv_painel.js",
+  "sistema/assets/js/erp_dialogs.js",
+  "sistema/servicos/PerfilService.php",
+  "sistema/servicos/DashboardService.php",
+  "sistema/categorias.php",
+  "sistema/index.php",
+  "sistema/projecao.php",
+  "sistema/investimentos.php"
+]
+after = [5]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Acessibilidade WCAG 2.x AA: foco, movimento, contraste forçado e ARIA"
+description = "Todos os controles têm foco visível, a troca de tema respeita movimento reduzido e contraste forçado, e botões só de ícone, menus, modais e tabelas ordenáveis têm nome e papel acessíveis."
+verify = "Navegar só com teclado uma tela de cada tipo, ativar movimento reduzido e contraste forçado, e rodar o verificador automatizado de contraste dos pares de tokens."
+covers = ["E07-REQ-16", "E07-REQ-17", "E07-REQ-18", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/DESIGN.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/EXPERIENCE.md",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/assets/css/admin_layout.css",
+  "sistema/assets/css/erp_design_system.css",
+  "sistema/assets/css/financeiro.css",
+  "sistema/servicos/LayoutService.php",
+  "sistema/assets/js/app.js",
+  "sistema/assets/js/erp_dialogs.js",
+  "sistema/fatura_modais.php",
+  "tools/ci/validar_repositorio.sh"
+]
+after = [6]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Resíduos da auditoria v1.0.0: telas públicas, lista de avisos e backdrop"
+description = "Telas públicas ganham dicas dos critérios de senha e bloqueio de duplo envio, a lista de avisos usa o estado vazio canônico e o código morto e o backdrop de ERP.confirm são tratados."
+verify = "Testar login e cadastro (dicas de senha, duplo clique no envio), abrir a lista de avisos sem itens e abrir ERP.confirm clicando fora do diálogo."
+covers = ["E07-REQ-19", "E07-REQ-20"]
+okrs = ["OKR-7"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4", "INV-5"]
+context = [
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md",
+  "_bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-v1.0.0-2026-12-06.md",
+  "sistema/documentacao/PADROES_INTERFACE.md",
+  "sistema/login.php",
+  "sistema/cadastro.php",
+  "sistema/cartoes.php",
+  "sistema/assets/js/app.js",
+  "sistema/assets/js/erp_dialogs.js",
+  "sistema/projecao.php",
+  "sistema/lancamentos.php"
+]
+after = [7]
+hitl = false
+risk = "low"
+refine = true
