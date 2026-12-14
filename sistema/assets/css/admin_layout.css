@@ -37,6 +37,7 @@
   --card: #9333ea;
   --danger: #dc2626;
   --danger-bg: #fee2e2;
+  --disabled-opacity: 1;
   --emerald-100: #d1fae5;
   --emerald-200: #a7f3d0;
   --emerald-50: #ecfdf5;
@@ -154,6 +155,17 @@
   --surface-raised: #f1f5f9;
   --field-bg: #ffffff;
   --text-on-inverse: #ffffff;
+  --badge-danger-bg: #fee2e2;
+  --badge-danger-text: #b91c1c;
+  --badge-info-bg: #e0f2fe;
+  --badge-info-text: #0369a1;
+  --badge-neutral-bg: #f1f5f9;
+  --badge-neutral-text: #475569;
+  --badge-success-bg: #dcfce7;
+  --badge-success-text: #15803d;
+  --badge-warning-bg: #fef9c3;
+  --badge-warning-text: #854d0e;
+  --faixa-marca: #1e293b;
 }
 
 /* --------------------------------------------------------------------------
@@ -186,6 +198,7 @@
   --card: #c084fc;
   --danger: #f87171;
   --danger-bg: #4a1d24;
+  --disabled-opacity: 0.6;
   --emerald-100: #0f3d2e;
   --emerald-200: #166a4e;
   --emerald-50: #0d2b22;
@@ -211,7 +224,7 @@
   --overlay-blue-600-25: rgba(125, 211, 252, 0.25);
   --overlay-slate-900-52: rgba(2, 6, 23, 0.62);
   --overlay-slate-900-60: rgba(2, 6, 23, 0.7);
-  --overlay-slate-900-65: rgba(2, 6, 23, 0.75);
+  --overlay-slate-900-65: rgba(2, 6, 23, 0.7);
   --primary: #38bdf8;
   --primary-text: #38bdf8;
   --primary-text-on: #0b1220;
@@ -294,6 +307,17 @@
   --yellow-100: #3b3410;
   --yellow-200: #6b5a14;
   --yellow-800-text: #fde047;
+  --badge-danger-bg: #4a1d24;
+  --badge-danger-text: #fca5a5;
+  --badge-info-bg: #0c3a57;
+  --badge-info-text: #7dd3fc;
+  --badge-neutral-bg: #273449;
+  --badge-neutral-text: #cbd5e1;
+  --badge-success-bg: #0f3d2e;
+  --badge-success-text: #6ee7b7;
+  --badge-warning-bg: #4a3410;
+  --badge-warning-text: #fcd34d;
+  --faixa-marca: #f8fafc;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
@@ -320,6 +344,7 @@
     --card: #c084fc;
     --danger: #f87171;
     --danger-bg: #4a1d24;
+    --disabled-opacity: 0.6;
     --emerald-100: #0f3d2e;
     --emerald-200: #166a4e;
     --emerald-50: #0d2b22;
@@ -345,7 +370,7 @@
     --overlay-blue-600-25: rgba(125, 211, 252, 0.25);
     --overlay-slate-900-52: rgba(2, 6, 23, 0.62);
     --overlay-slate-900-60: rgba(2, 6, 23, 0.7);
-    --overlay-slate-900-65: rgba(2, 6, 23, 0.75);
+    --overlay-slate-900-65: rgba(2, 6, 23, 0.7);
     --primary: #38bdf8;
     --primary-text: #38bdf8;
     --primary-text-on: #0b1220;
@@ -428,7 +453,180 @@
     --yellow-100: #3b3410;
     --yellow-200: #6b5a14;
     --yellow-800-text: #fde047;
+    --badge-danger-bg: #4a1d24;
+    --badge-danger-text: #fca5a5;
+    --badge-info-bg: #0c3a57;
+    --badge-info-text: #7dd3fc;
+    --badge-neutral-bg: #273449;
+    --badge-neutral-text: #cbd5e1;
+    --badge-success-bg: #0f3d2e;
+    --badge-success-text: #6ee7b7;
+    --badge-warning-bg: #4a3410;
+    --badge-warning-text: #fcd34d;
+    --faixa-marca: #f8fafc;
 }
+}
+/* Impressao e exportacao sempre em tema claro (E07-REQ-12): reafirma os tokens do :root. Deve ser identico ao claro
+   (tools/ci/validar_tema_escuro.py confere). A especificidade do id vence os blocos escuros. */
+@media print {
+  html:root:not(#impressao) {
+    --focus-ring: #2563eb;
+    --neutral-bg: #f1f5f9;
+    --primary-text-on: #ffffff;
+    --amber-200: #fde68a;
+    --amber-50: #fffbeb;
+    --amber-500: #f59e0b;
+    --amber-500-text: #f59e0b;
+    --amber-600: #d97706;
+    --amber-800-text: #92400e;
+    --bg-app: #f1f5f9;
+    --blue-100: #dbeafe;
+    --blue-200: #bfdbfe;
+    --blue-300: #93c5fd;
+    --blue-400-text: #60a5fa;
+    --blue-50: #eff6ff;
+    --blue-500: #3b82f6;
+    --blue-600: #2563eb;
+    --blue-700: #1d4ed8;
+    --blue-700-text: #1d4ed8;
+    --blue-800-text: #1e40af;
+    --border: #e2e8f0;
+    --border-control: #8596ae; /* contraste: era #94a3b8 (2,56:1); 3,01:1 sobre branco */
+    --border-strong: #cbd5e1;
+    --card: #9333ea;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --disabled-opacity: 1;
+    --emerald-100: #d1fae5;
+    --emerald-200: #a7f3d0;
+    --emerald-50: #ecfdf5;
+    --emerald-500: #10b981;
+    --emerald-500-text: #10b981;
+    --emerald-600: #059669;
+    --emerald-600-text: #059669;
+    --emerald-700: #047857;
+    --emerald-800-text: #065f46;
+    --green-200: #bbf7d0;
+    --green-50: #f0fdf4;
+    --green-600: #16a34a;
+    --green-800: #166534;
+    --info: #0369a1;
+    --info-bg: #e0f2fe;
+    --line-sky-600-20: rgba(2, 132, 199, 0.2);
+    --line-white-20: rgba(255, 255, 255, 0.2);
+    --line-white-30: rgba(255, 255, 255, 0.3);
+    --link: #2563eb;
+    --overlay-blue-600-25: rgba(37, 99, 235, 0.25);
+    --overlay-slate-900-52: rgba(15, 23, 42, 0.52);
+    --overlay-slate-900-60: rgba(15, 23, 42, 0.6);
+    --overlay-slate-900-65: rgba(15, 23, 42, 0.65);
+    --primary: #0284c7;
+    --primary-text: #0369a1; /* contraste: era #0284c7 (4,10:1); 5,93:1 sobre branco */
+    --purple-100: #f3e8ff;
+    --purple-700: #7e22ce;
+    --purple-800-text: #6b21a8;
+    --red-200: #fecaca;
+    --red-300: #fca5a5;
+    --red-50: #fef2f2;
+    --red-500: #ef4444;
+    --red-500-text: #ef4444;
+    --red-700-text: #b91c1c;
+    --red-800-text: #991b1b;
+    --shadow-amber-500-25: rgba(245, 158, 11, 0.25);
+    --shadow-amber-500-35: rgba(245, 158, 11, 0.35);
+    --shadow-amber-600-35: rgba(217, 119, 6, 0.35);
+    --shadow-black-10: rgba(0, 0, 0, 0.1);
+    --shadow-black-12: rgba(0, 0, 0, 0.12);
+    --shadow-black-15: rgba(0, 0, 0, 0.15);
+    --shadow-black-20: rgba(0, 0, 0, 0.2);
+    --shadow-black-3: rgba(0, 0, 0, 0.03);
+    --shadow-black-30: rgba(0, 0, 0, 0.3);
+    --shadow-black-4: rgba(0, 0, 0, 0.04);
+    --shadow-black-5: rgba(0, 0, 0, 0.05);
+    --shadow-black-8: rgba(0, 0, 0, 0.08);
+    --shadow-blue-600-14: rgba(37, 99, 235, 0.14);
+    --shadow-blue-600-15: rgba(37, 99, 235, 0.15);
+    --shadow-blue-600-25: rgba(37, 99, 235, 0.25);
+    --shadow-blue-600-30: rgba(37, 99, 235, 0.3);
+    --shadow-blue-600-35: rgba(37, 99, 235, 0.35);
+    --shadow-blue-600-8: rgba(37, 99, 235, 0.08);
+    --shadow-emerald-500-25: rgba(16, 185, 129, 0.25);
+    --shadow-emerald-500-35: rgba(16, 185, 129, 0.35);
+    --shadow-green-600-35: rgba(22, 163, 74, 0.35);
+    --shadow-purple-600-25: rgba(147, 51, 234, 0.25);
+    --shadow-red-500-25: rgba(239, 68, 68, 0.25);
+    --shadow-red-500-35: rgba(239, 68, 68, 0.35);
+    --shadow-red-600-35: rgba(220, 38, 38, 0.35);
+    --shadow-sky-600-15: rgba(2, 132, 199, 0.15);
+    --shadow-sky-600-25: rgba(2, 132, 199, 0.25);
+    --shadow-sky-600-30: rgba(2, 132, 199, 0.3);
+    --shadow-sky-600-35: rgba(2, 132, 199, 0.35);
+    --shadow-slate-500-25: rgba(100, 116, 139, 0.25);
+    --shadow-slate-700-35: rgba(51, 65, 85, 0.35);
+    --shadow-slate-900-10: rgba(15, 23, 42, 0.1);
+    --shadow-slate-900-15: rgba(15, 23, 42, 0.15);
+    --shadow-slate-900-20: rgba(15, 23, 42, 0.2);
+    --shadow-slate-900-28: rgba(15, 23, 42, 0.28);
+    --shadow-slate-900-32: rgba(15, 23, 42, 0.32);
+    --shadow-slate-900-35: rgba(15, 23, 42, 0.35);
+    --shadow-slate-900-8: rgba(15, 23, 42, 0.08);
+    --shadow-teal-600-25: rgba(13, 148, 136, 0.25);
+    --sky-200: #bae6fd;
+    --sky-25: #f0f7ff;
+    --sky-400-text: #38bdf8;
+    --slate-150: #eef2f7;
+    --slate-200: #e2e8f0;
+    --slate-300: #cbd5e1;
+    --slate-300-text: #cbd5e1;
+    --slate-50-text: #f8fafc;
+    --slate-400: #94a3b8;
+    --slate-500: #64748b;
+    --slate-600: #475569;
+    --slate-700: #334155;
+    --slate-800: #1e293b;
+    --slate-800-text: #1e293b;
+    --slate-950: #020617;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --success-text-soft: #15803d; /* contraste: era #16a34a (3,30:1); 5,02:1 */
+    --surface: #ffffff;
+    --surface-inverse: #0f172a;
+    --surface-sunken: #f8fafc;
+    --teal-600: #0d9488;
+    --teal-700: #0f766e;
+    --teal-700-text: #0f766e;
+    --text: #334155;
+    --text-muted: #64748b;
+    --text-on-accent: #ffffff;
+    --text-secondary: #475569;
+    --text-strong: #0f172a;
+    --text-subtle: #94a3b8;
+    --tint-white-8: rgba(255, 255, 255, 0.08);
+    --violet-100: #ede9fe;
+    --violet-500: #8b5cf6;
+    --violet-600-text: #7c3aed;
+    --warning: #b45309;
+    --warning-bg: #fef3c7;
+    --warning-text-soft: #b45309; /* contraste: era #d97706 (3,19:1); 5,02:1 */
+    --yellow-100: #fef9c3;
+    --yellow-200: #fef08a;
+    --yellow-800-text: #854d0e;
+    --surface-raised: #f1f5f9;
+    --field-bg: #ffffff;
+    --text-on-inverse: #ffffff;
+    --badge-danger-bg: #fee2e2;
+    --badge-danger-text: #b91c1c;
+    --badge-info-bg: #e0f2fe;
+    --badge-info-text: #0369a1;
+    --badge-neutral-bg: #f1f5f9;
+    --badge-neutral-text: #475569;
+    --badge-success-bg: #dcfce7;
+    --badge-success-text: #15803d;
+    --badge-warning-bg: #fef9c3;
+    --badge-warning-text: #854d0e;
+    --faixa-marca: #1e293b;
+    color-scheme: light;
+  }
 }
 
 
@@ -1025,6 +1223,13 @@ textarea:disabled {
   color: var(--text-muted);
   border-color: var(--border);
   cursor: not-allowed;
+  opacity: var(--disabled-opacity);
+}
+
+/* Botoes desabilitados: no escuro ficam atenuados (claro: opacidade 1, sem mudanca visual) */
+.btn:disabled,
+.btn.disabled {
+  opacity: var(--disabled-opacity);
 }
 
 /* Direction Option Cards (Sincronização) */
@@ -1187,11 +1392,11 @@ input[type="submit"].special:hover { background-color: var(--blue-700); border-c
   text-transform: uppercase;
 }
 .badge-primary { background-color: var(--blue-100); color: var(--blue-800-text); }
-.badge-success { background-color: var(--success-bg); color: var(--success); }
-.badge-warning { background-color: var(--warning-bg); color: var(--warning); }
-.badge-danger { background-color: var(--danger-bg); color: var(--red-700-text); }
-.badge-info { background-color: var(--info-bg); color: var(--info); }
-.badge-secondary { background-color: var(--bg-app); color: var(--text-secondary); }
+.badge-success { background-color: var(--badge-success-bg); color: var(--badge-success-text); }
+.badge-warning { background-color: var(--warning-bg); color: var(--warning-text-soft); }
+.badge-danger { background-color: var(--badge-danger-bg); color: var(--badge-danger-text); }
+.badge-info { background-color: var(--badge-info-bg); color: var(--badge-info-text); }
+.badge-secondary { background-color: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
 .badge-purple { background-color: var(--purple-100); color: var(--purple-800-text); }
 
 /* Tables */

@@ -9,6 +9,25 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.36 — Tema escuro nos modais, badges, estados e botões; impressão sempre clara (Épico 7, história 7.5) (build 20261211.05) — 11/12/2026 17:21
+
+**Status: parcialmente validada** (automatizado verde e conferência no navegador em 11 telas; falta a impressão real, as telas de fatura, importação de fatura e modelo, o erro 500 real e a captura lado a lado do claro de todas as telas).
+
+Arquivos: `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `sistema/assets/css/financeiro.css`, `sistema/assets/js/erp_dialogs.js`, `tools/ci/validar_tema_escuro.py`, `sistema/documentacao/PADROES_INTERFACE.md`, `sistema/config_versao.php`, `sistema/config_novidades.php`.
+
+Verificado:
+- E07-REQ-11 / E07-REQ-13 (contraste): `python3 tools/ci/validar_tema_escuro.py --base-claro <folhas de 7002d0a>` calcula 44 pares com os tokens lidos do CSS, todos acima da meta. Badges (pares `badge-*-dark` de `DESIGN.md`, valores exatos): sucesso `#6ee7b7` sobre `#0f3d2e` = 7,98; perigo `#fca5a5` sobre `#4a1d24` = 7,41; alerta `#fcd34d` sobre `#4a3410` = 8,14; neutro `#cbd5e1` sobre `#273449` = 8,45; info `#7dd3fc` sobre `#0c3a57` = 7,16. Modal: título sobre cabeçalho = 17,89, ícone = 8,74 (meta 3,0), texto sobre corpo = 14,10, atenuado sobre rodapé = 6,96. Estado vazio: texto = 6,78, ícone sobre disco `#273449` = 4,89, título = 14,10. Alertas de erro/aviso/sucesso/info = 8,94 / 10,58 / 9,94 / 8,93. Marca `.faixa-atual` `#f8fafc` sobre trilha = 11,99 e sobre faixa de referência = 6,48 (meta 3,0; antes `#334155` sobre `#273449`, ilegível). Nenhum par ficou abaixo da meta; nenhum token de `DESIGN.md` mudou (35 conferidos).
+- E07-REQ-10 / INV-5 (claro idêntico): o mesmo script resolve `var()` e compara regra a regra contra `HEAD` anterior (`7002d0a`): `admin_layout.css` 247 regras, `erp_design_system.css` 219 e `financeiro.css` 277, todas com 0 diferenças (a regra `.btn:disabled` e o `opacity` do campo desabilitado valem `1` no claro e não contam).
+- E07-REQ-11 (navegador, Docker `php:7.4-cli` + SQLite local, `prefers-color-scheme: dark`): estilos computados do modal de lançamento = véu `rgba(2, 6, 23, 0.7)`, cabeçalho `#0b1220`, corpo `#111a2c`, rodapé `#0f172a`, título `#f8fafc`; diálogo `ERP.confirm` legível (texto `#e2e8f0`); badges da tela de usuários com `rgb(15, 61, 46)`/`rgb(110, 231, 183)` (sucesso), `rgb(74, 29, 36)`/`rgb(252, 165, 165)` (perigo) e `rgb(12, 58, 87)`/`rgb(125, 211, 252)` (info); estado vazio com ícone, disco e texto (cartões, usuário leitor); `.modo-leitura` com o aviso "somente visualizar"; campo e botão `:disabled` visivelmente mais fracos que os normais; alerta `alert-danger`, botão em carregamento e badges alerta/neutro legíveis; marca `.faixa-atual` clara sobre a trilha. Auditoria de contraste por script no navegador (texto efetivo contra o fundo efetivo, limite 4,5): 0 falhas em dashboard, lançamentos, cartões, categorias, usuários, contas, investimentos, projeção, cenário, perfil e importar extrato.
+- E07-REQ-12 (impressão): o `@media print` repete os 155 tokens do claro (o validador confere a identidade com o `:root`). No navegador, aplicando o conteúdo do bloco fora do `@media`, `data-tema="escuro"` e Automático com o sistema no escuro passam de `#0b1220`/`dark` para `#f1f5f9`/`light` (corpo `rgb(241, 245, 249)`, texto `rgb(51, 65, 85)`).
+- E07-REQ-20: `validar_php.sh` (`Sintaxe PHP OK.`), `validar_js_embutido.sh` (`JS embutido OK`), `validar_cores_css.sh` (OK), `testes_ci_gates.sh`, `testes_dominio.php`, `testes_seguranca.php` e `testes_http.php` (`TUDO OK`): todos com 0 falhas. `node --check` em `erp_dialogs.js` sem erros; o arquivo não tem mais literal de cor.
+
+Pendências:
+- Não foi feita impressão real (pré-visualização do navegador ou PDF); a evidência é o cálculo do bloco aplicado fora do `@media print`. Não há PDFs gerados pelo servidor neste sistema para conferir.
+- Não conferidas visualmente: `fatura.php`, `importar_fatura.php`, `modelo.php`, `login.php` e `cadastro.php`; erro 500 real (só o `alert-danger` injetado) e o estado de carregamento das telas de projeção e cenário (só o botão em carregamento).
+- Capturas lado a lado do claro só de cartões e lançamentos; o restante do claro é por equivalência de CSS.
+- Gráficos e cores de categoria seguem para a história 7.6; foco, movimento e ARIA para a 7.7.
+
 ## v1.18.35 — Tema escuro na base: layout, navegação, cartões, tabelas, campos e botões (Épico 7, história 7.4) (build 20261211.04) — 11/12/2026 17:12
 
 **Status: parcialmente validada** (automatizado e conferência no navegador verdes para a base; modais, estados, badges, módulos de `financeiro.css` e gráficos ficam para as histórias 7.5 e 7.6).
