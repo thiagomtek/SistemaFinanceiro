@@ -20,5 +20,6 @@ try {
 } catch (InvalidArgumentException $e) {
     json_out(['erro' => $e->getMessage()], 422);
 } catch (RuntimeException $e) {
-    json_out(['erro' => $e->getMessage()], 503);
+    $cod = (int) $e->getCode();
+    json_out(['erro' => $e->getMessage()], in_array($cod, [401, 500, 503], true) ? $cod : 503);
 }

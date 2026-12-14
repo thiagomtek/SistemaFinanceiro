@@ -14,6 +14,16 @@ function tema_valido($valor): bool
     return is_string($valor) && in_array($valor, TEMAS_VALIDOS, true);
 }
 
+/** A falha do banco e "coluna tema inexistente" (SQL ainda nao aplicado)? MariaDB: SQLSTATE 42S22/1054; SQLite (testes): "no such column". */
+function tema_coluna_ausente(Throwable $e): bool
+{
+    $info = $e instanceof PDOException ? ($e->errorInfo ?? []) : [];
+    if (($info[0] ?? '') === '42S22' || (int) ($info[1] ?? 0) === 1054) {
+        return true;
+    }
+    return (bool) preg_match('/unknown column|no such column|no column named/i', $e->getMessage());
+}
+
 /** Preferencia salva do usuario logado ("auto" sem sessao, sem registro ou com a coluna ainda ausente). */
 function tema_do_usuario(): string
 {
@@ -24,6 +34,9 @@ function tema_do_usuario(): string
     try {
         $t = q_val('SELECT tema FROM usuarios WHERE id = ?', [$uid]);
     } catch (Throwable $e) {
+        if (!tema_coluna_ausente($e)) {
+            error_log('tema_do_usuario: ' . $e->getMessage()); // falha real do banco nao pode passar em silencio
+        }
         return 'auto';
     }
     return tema_valido($t) ? (string) $t : 'auto';
@@ -32,7 +45,7 @@ function tema_do_usuario(): string
 /**
  * Grava a preferencia do usuario autenticado.
  * @throws InvalidArgumentException valor fora de auto|claro|escuro
- * @throws RuntimeException coluna ainda nao existe no banco
+ * @throws RuntimeException codigo 401 sem sessao; 503 coluna ainda nao existe no banco; 500 outra falha do banco
  */
 function tema_salvar(string $tema): string
 {
@@ -41,12 +54,16 @@ function tema_salvar(string $tema): string
     }
     $uid = usuario_id();
     if (!$uid) {
-        throw new RuntimeException('Sessão expirada.');
+        throw new RuntimeException('Sessão expirada. Recarregue a página e entre de novo.', 401);
     }
     try {
         q('UPDATE usuarios SET tema = ? WHERE id = ?', [$tema, $uid]);
     } catch (PDOException $e) {
-        throw new RuntimeException('Preferência de tema indisponível até o banco ser atualizado.');
+        if (tema_coluna_ausente($e)) {
+            throw new RuntimeException('Preferência de tema indisponível até o banco ser atualizado.', 503);
+        }
+        error_log('tema_salvar: ' . $e->getMessage());
+        throw new RuntimeException('Não foi possível salvar o tema agora. Tente de novo.', 500);
     }
     return $tema;
 }
@@ -58,13 +75,16 @@ function tema_atributos_html(string $pref): string
     return ' data-tema-pref="' . e($pref) . '" data-tema="' . e($pref) . '"';
 }
 
-/** Script do <head>: resolve o tema antes da primeira pintura (servidor > localStorage nas telas publicas/offline > sistema). */
+/** Script do <head>: resolve o tema antes da primeira pintura (autenticado: escolha pendente de gravacao > servidor; telas publicas/offline: localStorage; senao o sistema). */
 function tema_script_head(bool $autenticado): string
 {
     ob_start();
     ?>
 <script>(function(){try{var r=document.documentElement,p=r.getAttribute('data-tema-pref')||'auto',srv=<?= $autenticado ? 'true' : 'false' ?>;
-if(!srv){var l=localStorage.getItem('finTema');if(l==='auto'||l==='claro'||l==='escuro'){p=l}}else{try{localStorage.setItem('finTema',p)}catch(e){}}
+var l=localStorage.getItem('finTema'),pend=localStorage.getItem('finTemaPendente');
+if(!srv){if(l==='auto'||l==='claro'||l==='escuro'){p=l}}
+else if(pend==='auto'||pend==='claro'||pend==='escuro'){p=pend}
+else{try{localStorage.setItem('finTema',p)}catch(e){}}
 r.setAttribute('data-tema-pref',p);
 r.setAttribute('data-tema',p==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'claro'):p)}catch(e){}})()</script>
 <?php

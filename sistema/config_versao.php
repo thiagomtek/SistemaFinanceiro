@@ -7,10 +7,10 @@
  */
 
 if (!defined('SISTEMA_VERSAO')) {
-    define('SISTEMA_VERSAO', '1.18.39');
+    define('SISTEMA_VERSAO', '1.18.40');
 }
 if (!defined('SISTEMA_BUILD')) {
-    define('SISTEMA_BUILD', '20261211.08');
+    define('SISTEMA_BUILD', '20261212.01');
 }
 if (!defined('SISTEMA_RELEASE_DATA')) {
     define('SISTEMA_RELEASE_DATA', '11/12/2026');

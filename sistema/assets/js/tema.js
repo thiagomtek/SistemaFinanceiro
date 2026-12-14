@@ -49,17 +49,40 @@
     if (window.ERP && ERP.toast && ERP.toast.show) { ERP.toast.show(msg, tipo); }
   }
 
-  function gravar(s, p) {
-    try { localStorage.setItem(KEY, p); } catch (e) {}
-    var api = s.getAttribute('data-tema-api');
-    if (!api) { return; } // tela publica: nunca chama a API
+  var KEY_PENDENTE = 'finTemaPendente'; // escolha ainda nao confirmada pelo servidor (rede/sessao/coluna); o <head> a respeita
+  function marcarPendente(p) { try { if (p) { localStorage.setItem(KEY_PENDENTE, p); } else { localStorage.removeItem(KEY_PENDENTE); } } catch (e) {} }
+
+  // Envia a escolha ao servidor. aoFim(ok, status) recebe o resultado; a escolha fica "pendente" ate o servidor confirmar.
+  function enviar(api, p, aoFim) {
     var corpo = new URLSearchParams();
     corpo.set('tema', p);
     corpo.set('csrf', window.CSRF || '');
     fetch(api, { method: 'POST', body: corpo, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-      .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.json(); })
-      .then(function (j) { if (!j || !j.ok) { throw new Error('resposta'); } })
-      .catch(function () { toast('Não foi possível salvar o tema na sua conta.', 'warning'); });
+      .then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, ok: r.ok && !!j && !!j.ok }; });
+      })
+      .then(function (res) { if (res.ok) { marcarPendente(null); } aoFim(res.ok, res.status); })
+      .catch(function () { aoFim(false, 0); });
+  }
+
+  function gravar(s, p) {
+    try { localStorage.setItem(KEY, p); } catch (e) {}
+    var api = s.getAttribute('data-tema-api');
+    if (!api) { marcarPendente(null); toast(TOAST[p], 'success'); return; } // tela publica: so localStorage, nunca chama a API
+    marcarPendente(p);
+    enviar(api, p, function (ok, status) {
+      if (ok) { toast(TOAST[p], 'success'); return; }
+      if (status === 401 || status === 419) { toast('Sessão expirada. Recarregue a página e entre de novo; a escolha vale neste navegador até lá.', 'warning'); }
+      else { toast('Não foi possível salvar o tema na sua conta; ele vale neste navegador e será reenviado.', 'warning'); }
+    });
+  }
+
+  // Ao abrir uma tela autenticada com escolha pendente (falha anterior), tenta gravar de novo uma vez, em silencio
+  function reenviarPendente() {
+    var api = seletores[0].getAttribute('data-tema-api'), pend = null;
+    try { pend = localStorage.getItem(KEY_PENDENTE); } catch (e) {}
+    if (!api || !NOMES[pend]) { return; }
+    enviar(api, pend, function () {});
   }
 
   function fechar(s, devolverFoco) {
@@ -85,7 +108,6 @@
     pintar();
     fechar(s, true);
     gravar(s, p);
-    toast(TOAST[p], 'success');
   }
 
   seletores.forEach(function (s) {
@@ -122,4 +144,5 @@
     if (mq.addEventListener) { mq.addEventListener('change', aoMudarSistema); } else if (mq.addListener) { mq.addListener(aoMudarSistema); }
   }
   pintar();
+  reenviarPendente();
 })();
