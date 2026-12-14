@@ -2,7 +2,9 @@
 (function () {
   var charts = {};
   var $ = function (id) { return document.getElementById(id); };
-  var eixoY = { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: '#f1f5f9' } };
+  var P = {}; // paleta do tema ativo (tokens), relida a cada desenho
+  var dadosAtuais = null; // ultima resposta, para redesenhar os graficos ao trocar o tema
+  var eixoY = function () { return { ticks: { callback: function (v) { return brl(v).replace(',00', ''); } }, grid: { color: P.grade } }; };
 
   function dataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : '—'; }
   function destruir(nome) { if (charts[nome]) { charts[nome].destroy(); } }
@@ -10,6 +12,54 @@
     return '<div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa ' + icone + '"></i></div>' +
       '<div class="erp-empty-state-title">' + escapeHtml(titulo) + '</div>' +
       (desc ? '<div class="erp-empty-state-desc">' + escapeHtml(desc) + '</div>' : '') + '</div>';
+  }
+
+  function desenharGraficos() {
+    var d = dadosAtuais;
+    if (!d || !d.serie) { return; }
+    var s = d.serie;
+    FinTema.aplicarPadroesChart();
+    P = FinTema.paleta();
+    destruir('saldo');
+    charts.saldo = new Chart($('ch-saldo'), {
+      type: 'line',
+      data: {
+        labels: s.map(function (x) { return x.label; }),
+        datasets: [
+          { label: 'Saldo em contas', data: s.map(function (x) { return x.saldo; }), borderColor: P.saldo, backgroundColor: FinTema.alfa(P.saldo, 0.1), fill: true, tension: .25, pointRadius: 3 },
+          { label: 'Patrimônio bruto (contas + investimentos)', data: s.map(function (x) { return x.patrimonio; }), borderColor: P.patrimonio, borderDash: [6, 4], fill: false, tension: .25, pointRadius: 2 },
+          { label: 'Patrimônio líquido de IR/IOF', data: s.map(function (x) { return x.patrimonio_liquido; }), borderColor: P.receita, borderDash: [2, 3], fill: false, tension: .25, pointRadius: 2 }
+        ]
+      },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY(), x: { grid: { display: false } } } }
+    });
+
+    destruir('fluxo');
+    charts.fluxo = new Chart($('ch-fluxo'), {
+      type: 'bar',
+      data: {
+        labels: s.map(function (x) { return x.label; }),
+        datasets: [
+          { label: 'Receitas', data: s.map(function (x) { return x.receitas_mes; }), backgroundColor: P.receita, borderRadius: 3, stack: 'in' },
+          { label: 'Despesas', data: s.map(function (x) { return -x.despesas_mes; }), backgroundColor: P.despesa, borderRadius: 3, stack: 'out' },
+          { label: 'Faturas de cartão', data: s.map(function (x) { return -x.faturas_mes; }), backgroundColor: P.cartao, borderRadius: 3, stack: 'out' }
+        ]
+      },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(Math.abs(c.parsed.y)); } } } }, scales: { y: eixoY(), x: { grid: { display: false } } } }
+    });
+
+    destruir('inv');
+    charts.inv = new Chart($('ch-inv'), {
+      type: 'line',
+      data: {
+        labels: s.map(function (x) { return x.label; }),
+        datasets: [
+          { label: 'Investido bruto', data: s.map(function (x) { return x.investido; }), borderColor: P.patrimonio, backgroundColor: FinTema.alfa(P.patrimonio, 0.1), fill: true, tension: .25, pointRadius: 2 },
+          { label: 'Investido líquido', data: s.map(function (x) { return x.investido_liquido; }), borderColor: P.receita, fill: false, tension: .25, pointRadius: 2 }
+        ]
+      },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY(), x: { grid: { display: false } } } }
+    });
   }
 
   function renderizar(d) {
@@ -44,47 +94,9 @@
         'ou antecipe receitas / adie despesas.</div>'
       : '';
 
-    destruir('saldo');
-    charts.saldo = new Chart($('ch-saldo'), {
-      type: 'line',
-      data: {
-        labels: s.map(function (x) { return x.label; }),
-        datasets: [
-          { label: 'Saldo em contas', data: s.map(function (x) { return x.saldo; }), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.10)', fill: true, tension: .25, pointRadius: 3 },
-          { label: 'Patrimônio bruto (contas + investimentos)', data: s.map(function (x) { return x.patrimonio; }), borderColor: '#d97706', borderDash: [6, 4], fill: false, tension: .25, pointRadius: 2 },
-          { label: 'Patrimônio líquido de IR/IOF', data: s.map(function (x) { return x.patrimonio_liquido; }), borderColor: '#16a34a', borderDash: [2, 3], fill: false, tension: .25, pointRadius: 2 }
-        ]
-      },
-      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
-    });
-
-    destruir('fluxo');
-    charts.fluxo = new Chart($('ch-fluxo'), {
-      type: 'bar',
-      data: {
-        labels: s.map(function (x) { return x.label; }),
-        datasets: [
-          { label: 'Receitas', data: s.map(function (x) { return x.receitas_mes; }), backgroundColor: '#16a34a', borderRadius: 3, stack: 'in' },
-          { label: 'Despesas', data: s.map(function (x) { return -x.despesas_mes; }), backgroundColor: '#dc2626', borderRadius: 3, stack: 'out' },
-          { label: 'Faturas de cartão', data: s.map(function (x) { return -x.faturas_mes; }), backgroundColor: '#9333ea', borderRadius: 3, stack: 'out' }
-        ]
-      },
-      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(Math.abs(c.parsed.y)); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
-    });
-
-    destruir('inv');
+    dadosAtuais = d;
+    desenharGraficos();
     $('p-cdi-info').textContent = '(CDI ' + Number(d.cdi_anual).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '% a.a.)';
-    charts.inv = new Chart($('ch-inv'), {
-      type: 'line',
-      data: {
-        labels: s.map(function (x) { return x.label; }),
-        datasets: [
-          { label: 'Investido bruto', data: s.map(function (x) { return x.investido; }), borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,.10)', fill: true, tension: .25, pointRadius: 2 },
-          { label: 'Investido líquido', data: s.map(function (x) { return x.investido_liquido; }), borderColor: '#16a34a', fill: false, tension: .25, pointRadius: 2 }
-        ]
-      },
-      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + brl(c.parsed.y); } } } }, scales: { y: eixoY, x: { grid: { display: false } } } }
-    });
     $('t-inv').querySelector('tbody').innerHTML = (d.investimentos || []).map(function (i) {
       var u = i.serie[i.serie.length - 1];
       return '<tr><td><strong>' + escapeHtml(i.nome) + '</strong><br><small class="text-muted">' + escapeHtml(i.rotulo) + '</small></td><td class="num">' + brl(i.saldo_atual) + '</td><td class="num">' + brl(u.bruto) + '</td><td class="num"><strong>' + brl(u.liquido) + '</strong></td></tr>';
@@ -191,4 +203,6 @@
   $('p-meses').addEventListener('change', carregar);
   $('p-media').addEventListener('change', carregar);
   carregar();
+  // ao trocar o tema (clique ou sistema em modo Automatico), recria os graficos com os tokens do novo tema
+  document.addEventListener('fin:tema-alterado', desenharGraficos);
 })();

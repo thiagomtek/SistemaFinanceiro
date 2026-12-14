@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.37', 'build' => '20261211.06', 'data' => '11/12/2026', 'hora' => '17:28',
+                'titulo' => 'Gráficos e cores de categoria legíveis nos dois temas',
+                'destaque' => 'Os gráficos do dashboard, da projeção e do painel de investimentos agora seguem o tema: cores, grade, eixos, legenda e dicas mudam na hora ao trocar Claro, Escuro ou Automático, sem recarregar. No escuro, cores de categoria muito escuras são clareadas só na exibição; o valor salvo não muda.',
+                'categorias' => array(
+                    array('nome' => 'Interface e Design System', 'icone' => 'fa-moon-o', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Gráficos acompanham o tema', 'descricao' => 'Receitas, despesas, patrimônio, saldo e fatias de categoria usam cores próprias de cada tema, e os gráficos são redesenhados ao trocar o tema ou quando o sistema muda no modo Automático.'),
+                        array('titulo' => 'Cores de categoria no escuro', 'descricao' => 'Bolinhas e fatias de categoria com pouco contraste sobre o fundo escuro ficam mais claras (mesmo matiz e saturação) até 3:1; no claro vale a cor que você escolheu. A cor guardada na categoria nunca é alterada.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.36', 'build' => '20261211.05', 'data' => '11/12/2026', 'hora' => '17:21',
                 'titulo' => 'Tema escuro nos modais, badges, estados e botões; impressão sempre clara',
                 'destaque' => 'No tema escuro, as etiquetas de status (badges) usam as cores aprovadas do desenho, o véu atrás dos modais fica mais suave, os diálogos de confirmação e aviso acompanham o tema, campos e botões desabilitados ficam atenuados e a marca de posição das faixas de referência ganha contraste. Ao imprimir, a página sai sempre no tema claro. O tema claro não mudou.',

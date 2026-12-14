@@ -166,6 +166,17 @@
   --badge-warning-bg: #fef9c3;
   --badge-warning-text: #854d0e;
   --faixa-marca: #1e293b;
+  --grafico-receita: #16a34a;
+  --grafico-despesa: #dc2626;
+  --grafico-patrimonio: #d97706;
+  --grafico-saldo: #2563eb;
+  --grafico-cartao: #9333ea;
+  --grafico-neutro: #64748b;
+  --grafico-grade: #f1f5f9;
+  --grafico-eixo-linha: rgba(0, 0, 0, 0.1);
+  --grafico-tooltip-bg: rgba(0, 0, 0, 0.8);
+  --grafico-tooltip-texto: #ffffff;
+  --grafico-tooltip-borda: rgba(0, 0, 0, 0.8);
 }
 
 /* --------------------------------------------------------------------------
@@ -318,6 +329,17 @@
   --badge-warning-bg: #4a3410;
   --badge-warning-text: #fcd34d;
   --faixa-marca: #f8fafc;
+  --grafico-receita: #34d399;
+  --grafico-despesa: #f87171;
+  --grafico-patrimonio: #fbbf24;
+  --grafico-saldo: #60a5fa;
+  --grafico-cartao: #c084fc;
+  --grafico-neutro: #94a3b8;
+  --grafico-grade: #223049;
+  --grafico-eixo-linha: #334155;
+  --grafico-tooltip-bg: #1a2438;
+  --grafico-tooltip-texto: #f8fafc;
+  --grafico-tooltip-borda: #334155;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
@@ -464,6 +486,17 @@
     --badge-warning-bg: #4a3410;
     --badge-warning-text: #fcd34d;
     --faixa-marca: #f8fafc;
+    --grafico-receita: #34d399;
+    --grafico-despesa: #f87171;
+    --grafico-patrimonio: #fbbf24;
+    --grafico-saldo: #60a5fa;
+    --grafico-cartao: #c084fc;
+    --grafico-neutro: #94a3b8;
+    --grafico-grade: #223049;
+    --grafico-eixo-linha: #334155;
+    --grafico-tooltip-bg: #1a2438;
+    --grafico-tooltip-texto: #f8fafc;
+    --grafico-tooltip-borda: #334155;
 }
 }
 /* Impressao e exportacao sempre em tema claro (E07-REQ-12): reafirma os tokens do :root. Deve ser identico ao claro
@@ -625,6 +658,17 @@
     --badge-warning-bg: #fef9c3;
     --badge-warning-text: #854d0e;
     --faixa-marca: #1e293b;
+    --grafico-receita: #16a34a;
+    --grafico-despesa: #dc2626;
+    --grafico-patrimonio: #d97706;
+    --grafico-saldo: #2563eb;
+    --grafico-cartao: #9333ea;
+    --grafico-neutro: #64748b;
+    --grafico-grade: #f1f5f9;
+    --grafico-eixo-linha: rgba(0, 0, 0, 0.1);
+    --grafico-tooltip-bg: rgba(0, 0, 0, 0.8);
+    --grafico-tooltip-texto: #ffffff;
+    --grafico-tooltip-borda: rgba(0, 0, 0, 0.8);
     color-scheme: light;
   }
 }

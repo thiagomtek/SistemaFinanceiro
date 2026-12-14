@@ -137,7 +137,7 @@ require __DIR__ . '/header.php';
       <td><?= e($i['descricao']) ?>
         <?php if ($i['ajuste'] === 'fatura'): ?> <span class="erp-badge erp-badge-warning">Reajuste</span><?php endif; ?>
         <?php if ($i['parcela_total'] && !preg_match('/\(\d+\s*\/\s*\d+\)\s*$/', $i['descricao'])): ?> <span class="erp-badge erp-badge-info"><?= (int) $i['parcela_num'] ?>/<?= (int) $i['parcela_total'] ?></span><?php endif; ?></td>
-      <td><?php if ($i['cat_nome']): ?><span class="cor-bolinha" style="background:<?= e($i['cat_cor']) ?>"></span><?= e($i['cat_nome']) ?><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
+      <td><?php if ($i['cat_nome']): ?><span class="cor-bolinha" data-cor="<?= e($i['cat_cor']) ?>" style="background:<?= e($i['cat_cor']) ?>"></span><?= e($i['cat_nome']) ?><?php else: ?><span class="text-muted">—</span><?php endif; ?></td>
       <td class="num <?= $i['valor'] < 0 ? 'text-success' : 'text-danger' ?>"><strong><?= $i['valor'] < 0 ? '+' : '−' ?> <?= brl(abs($i['valor'])) ?></strong></td>
     </tr>
   <?php endforeach; ?>
