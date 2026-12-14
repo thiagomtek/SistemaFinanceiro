@@ -13,6 +13,7 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 Status: **parcialmente validada**.
 
+- **Publicado em produção em 14/12/2026** (autorizado pelo usuário): backup do banco, coluna `usuarios.tema` criada, imagem anterior marcada como `rollback-1.18.31`, só o `fin_app` reconstruído e trocado. Login 200 (local e HTTPS), `api_tema.php` sem sessão 401, `servicos/` 403, versão 1.18.41 no contêiner, sem erro PHP no log. Não testado em produção com sessão autenticada.
 - Navegador (servidor `php:7.4-cli` + SQLite descartável, tema escuro): cores de conta `#1e293b` e `#166534` exibidas como `rgb(76, 104, 150)` e `rgb(26, 118, 61)` (ícone e borda); botão secundário `#334155` com texto `#e2e8f0`; escolha pendente (`finTemaPendente`) aplicada e reenviada, ficando limpa; foco por Tab com contorno de 2px `#7dd3fc` em Contas; `aria-sort` alterna com clique e Enter (tabela de teste injetada).
 - 13 telas abertas sem erro PHP visível; o único controle sem nome acessível era o campo de arquivo de `importar_extrato.php`, corrigido.
 - Gates (`validar_cores_css.sh`, `validar_tema_escuro.py`, `validar_acessibilidade.py`, `testes_cores_tema.js`, `testes_ci_gates.sh`, sintaxe, domínio e HTTP) passam.
