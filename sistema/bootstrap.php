@@ -113,6 +113,7 @@ require_once __DIR__ . '/config_versao.php';
 require_once __DIR__ . '/bd.php';
 require_once __DIR__ . '/servicos/FormatoService.php';
 require_once __DIR__ . '/servicos/PerfilService.php';
+require_once __DIR__ . '/servicos/TemaService.php';
 require_once __DIR__ . '/servicos/LimiteService.php';
 require_once __DIR__ . '/servicos/PermissaoService.php';
 require_once __DIR__ . '/servicos/CadastroPublicoService.php';

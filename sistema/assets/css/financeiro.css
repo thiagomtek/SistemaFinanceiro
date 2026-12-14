@@ -331,3 +331,31 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .conta-rodape { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--neutral-bg); }
 .kpi.kpi-negativo { border-left-color: var(--danger); }
 .form-control.campo-liquido { font-weight: 700; color: var(--success); }
+
+/* Tema: seletor Automatico/Claro/Escuro (navbar, menu do usuario e telas publicas) e color-scheme. Cores so por tokens. */
+:root { color-scheme: light; }
+html[data-tema="escuro"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-tema="claro"]):not([data-tema="escuro"]) { color-scheme: dark; }
+}
+.tema-seletor { position: relative; display: inline-block; }
+.tema-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--text-secondary); border: 1px solid transparent; border-radius: 6px; padding: 8px 12px; font: inherit; font-weight: 500; cursor: pointer; }
+.tema-btn:hover { background: var(--surface-sunken); color: var(--text-strong); }
+.tema-btn:focus-visible, .tema-menu button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.tema-menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 170px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 15px -3px var(--shadow-black-10); padding: 4px; z-index: 1040; }
+.tema-menu[hidden] { display: none; }
+.tema-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; background: transparent; color: var(--text); border: 0; border-radius: 6px; padding: 8px 10px; font: inherit; text-align: left; cursor: pointer; }
+.tema-menu button:hover { background: var(--surface-sunken); }
+.tema-menu button i { visibility: hidden; color: var(--primary-text); }
+.tema-menu button[aria-checked="true"] { font-weight: 700; color: var(--text-strong); }
+.tema-menu button[aria-checked="true"] i { visibility: visible; }
+.tema-li-navbar { list-style: none; }
+.tema-no-menu-usuario { display: none; padding: 8px 12px 0; }
+.tema-no-menu-usuario .tema-btn { width: 100%; border-color: var(--border); }
+.tema-no-menu-usuario .tema-menu { position: static; box-shadow: none; margin-top: 4px; }
+.tema-publico { position: fixed; top: 12px; right: 12px; z-index: 1040; }
+.tema-publico .tema-btn { background: var(--surface); color: var(--text); border-color: var(--border); }
+@media (max-width: 640px) {
+  .tema-li-navbar { display: none; }
+  .tema-no-menu-usuario { display: block; }
+}

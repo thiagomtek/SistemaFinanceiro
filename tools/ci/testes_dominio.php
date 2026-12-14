@@ -270,5 +270,23 @@ $desempInv = meu_desempenho('2028-13');
 ok($desempInv['taxa_poupanca'] === 0.0 && $desempInv['tem_base_rec'] === false, 'meu_desempenho com $ym invalido retorna zeros sem divisao por zero');
 ok((PAGINA_MODULO['api_favoritos.php'] ?? '') === 'lancamentos', 'PermissaoService mapeia api_favoritos.php para modulo lancamentos');
 
+echo "== tema (preferencia por usuario)\n";
+ok(tema_do_usuario() === 'auto', 'tema padrao do usuario e auto');
+ok(tema_salvar('escuro') === 'escuro' && tema_do_usuario() === 'escuro', 'tema_salvar grava escuro');
+$outroTema = q_insert('INSERT INTO usuarios (nome, email, senha_hash) VALUES (?,?,?)', ['Outro Tema', 'outro_tema@teste.local', 'x']);
+ok((string) q_val('SELECT tema FROM usuarios WHERE id = ?', [$outroTema]) === 'auto', 'gravar o tema do usuario A nao altera o usuario B');
+foreach (['roxo', '', 'ESCURO', 'dark'] as $ruim) {
+    $barrou = false;
+    try { tema_salvar($ruim); } catch (InvalidArgumentException $e) { $barrou = true; }
+    ok($barrou && tema_do_usuario() === 'escuro', 'tema_salvar rejeita "' . $ruim . '" e mantem o valor');
+}
+ok(tema_atributos_html('claro') === ' data-tema-pref="claro" data-tema="claro"' && strpos(tema_atributos_html('x'), 'data-tema-pref="auto"') !== false, 'tema_atributos_html usa auto para valor desconhecido');
+db()->exec('ALTER TABLE usuarios RENAME COLUMN tema TO tema_off');
+ok(tema_do_usuario() === 'auto', 'leitura tolera a coluna ausente (deploy antes do SQL)');
+$semColuna = false;
+try { tema_salvar('claro'); } catch (RuntimeException $e) { $semColuna = true; }
+ok($semColuna, 'gravacao sem a coluna falha de forma controlada (RuntimeException)');
+db()->exec('ALTER TABLE usuarios RENAME COLUMN tema_off TO tema');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

@@ -35,7 +35,7 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
     $GLOBALS['FLASH_PAGINA'] = flash();
     ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR"<?= tema_atributos_html(tema_do_usuario()) ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,6 +47,7 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <title><?= e($titulo) ?> · Sistema Financeiro</title>
 <link rel="icon" href="data:,">
+<?= tema_script_head(true) ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin_layout.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/font-awesome.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/erp_design_system.css')) ?>">
@@ -62,6 +63,7 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
       <li><a href="index.php" class="nav-link"><i class="fa fa-dashboard dashboard-menu-icon"></i> <span>Dashboard</span></a></li>
     </ul>
     <ul class="navbar-nav">
+      <li class="tema-li-navbar"><?= tema_seletor_html(true, 'tema-na-navbar') ?></li>
       <li style="position:relative;">
         <a href="#" class="nav-link" id="btn-notif-sino" aria-label="Notificações" title="Notificações"><i class="fa fa-bell fa-lg"></i><span class="notif-badge hidden" id="notif-badge">0</span></a>
         <div class="dropdown-menu notif-menu" id="notif-menu">
@@ -73,6 +75,7 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
         <a href="#" class="nav-link" id="btn-user-dropdown"><i class="fa fa-user-circle fa-lg"></i> <span><?= e($_SESSION['usuario_nome'] ?? '') ?></span></a>
         <div class="dropdown-menu" id="user-dropdown-menu">
           <div class="user-header"><i class="fa fa-user-circle fa-3x mb-2"></i><div style="font-weight:700;font-size:16px;"><?= e($_SESSION['usuario_nome'] ?? '') ?></div></div>
+          <div class="tema-no-menu-usuario"><?= tema_seletor_html(true, 'tema-no-menu') ?></div>
           <div class="user-footer" style="display:flex;justify-content:space-between;gap:8px;">
             <a href="perfil.php" class="btn btn-sm btn-primary"><i class="fa fa-user"></i> Meu perfil</a>
             <form method="post" action="logout.php" style="margin:0;display:inline;"><?= csrf_field() ?><button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-power-off"></i> Sair</button></form>
@@ -135,6 +138,7 @@ function pagina_fim(array $scripts = []): void
 <script src="<?= e(asset_url('assets/js/bootstrap.min.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/erp_dialogs.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/app.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/tema.js')) ?>"></script>
 <?php if ($flash): ?>
 <script>if (window.ERP && ERP.toast && ERP.toast.show) { ERP.toast.show(<?= json_encode($flash['msg'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= json_encode(['success' => 'success', 'danger' => 'error', 'warning' => 'warning', 'info' => 'info'][$flash['tipo']] ?? 'info') ?>); }</script>
 <?php endif; ?>
