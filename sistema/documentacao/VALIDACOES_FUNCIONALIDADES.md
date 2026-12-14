@@ -9,6 +9,24 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.35 — Tema escuro na base: layout, navegação, cartões, tabelas, campos e botões (Épico 7, história 7.4) (build 20261211.04) — 11/12/2026 17:12
+
+**Status: parcialmente validada** (automatizado e conferência no navegador verdes para a base; modais, estados, badges, módulos de `financeiro.css` e gráficos ficam para as histórias 7.5 e 7.6).
+
+Arquivos: `sistema/assets/css/admin_layout.css`, `sistema/assets/css/erp_design_system.css`, `tools/ci/validar_cores_css.sh`, `tools/ci/validar_tema_escuro.py`, `sistema/documentacao/PADROES_INTERFACE.md`.
+
+Verificado:
+- E07-REQ-10 (valores): `python3 tools/ci/validar_tema_escuro.py --base-claro <folhas>` confere 25 tokens de `DESIGN.md#colors` com o hex exato, a paridade dos 131 tokens entre `:root[data-tema="escuro"]` e `@media (prefers-color-scheme: dark)` e o contraste WCAG 2.x dos pares da base: texto `#e2e8f0` sobre `#111a2c` = 14,10; atenuado sobre elevada = 6,05; primário sobre superfície = 8,12; link sobre elevada = 6,10; sucesso/alerta/perigo/cartão sobre elevada = 8,07 / 9,29 / 5,61 / 5,87; botão primário `#0b1220` sobre `#38bdf8` = 8,74; borda de campo = 3,65 (meta 3,0); foco = 10,43; badges 7,16 a 8,14. Todos acima da meta.
+- E07-REQ-10 (claro idêntico): o mesmo script resolve `var()` e compara regra a regra as três folhas contra a história 2 (`0c53c45`; `financeiro.css` contra `HEAD`, pois a história 3 só acrescentou regras do seletor): `admin_layout.css` 248 regras, `erp_design_system.css` 219 e `financeiro.css` 277, todas com 0 diferenças.
+- E07-REQ-10 (navegador, Docker `php:7.4-cli` + SQLite local, painel do navegador com `prefers-color-scheme: dark`): dashboard, usuários e lançamentos em Automático ficam escuros; estilos computados: corpo `#0b1220`, navbar e KPI `#111a2c`, sidebar `#0b1220`, borda de cartão `#334155`, campo `#0f172a` com borda `#64748b`, botão primário `#38bdf8` com texto `#0b1220`, sombras transparentes, `color-scheme: dark`. Sem o atributo `data-tema` (equivalente a sem JS) o computado é igual (`#0b1220`, `dark`); com `data-tema="claro"` volta a `#f1f5f9` e `light`.
+- E07-REQ-20: `validar_php.sh` (`Sintaxe PHP OK.`), `validar_js_embutido.sh` (`JS embutido OK`), `validar_cores_css.sh` (OK; passou a reconhecer `:root[...]`/`:root:not(...)` como bloco de tokens), `testes_ci_gates.sh` (`TODOS OS TESTES PASSARAM`) e `testes_http.php` (`TUDO OK`).
+- Decisão registrada: 106 dos 131 tokens escuros não vêm de `DESIGN.md` (tokens de paleta como `blue-50`, `emerald-500`, `amber-800-text`, mais os novos abaixo) e foram derivados por papel; preenchimentos de destaque ficam claros com texto `#0b1220`; sombras pequenas ou coloridas viram `transparent`. Tokens novos: `--surface-raised`, `--field-bg`, `--text-on-inverse`.
+
+Pendências:
+- Aceite visual parcial esperado: corpo/rodapé de modais, badges, estados (vazio, loading, erro, leitura, desabilitado), módulos de `financeiro.css` (por exemplo a marca `.faixa-atual` sobre a faixa de referência) e gráficos não foram ajustados nem conferidos; telas além de dashboard, usuários e lançamentos não foram abertas.
+- Captura lado a lado do claro antes/depois não feita; a equivalência do claro é por comparação de CSS resolvido.
+- Contraste de `#94a3b8` sobre `#1a2438` e demais pares fora da lista do script não foram calculados.
+
 ## v1.18.34 — Seletor de tema com preferência salva na conta (Épico 7, história 7.3) (build 20261211.03) — 11/12/2026 17:01
 
 **Status: parcialmente validada** (automatizado verde; falta o passo manual no navegador e a aplicação do SQL em MariaDB/produção).

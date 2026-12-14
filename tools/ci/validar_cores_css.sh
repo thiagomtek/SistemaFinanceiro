@@ -30,7 +30,7 @@ for nome in "${FOLHAS[@]}"; do
           limpa = limpa substr(linha, 1, p - 1); linha = substr(linha, p + 2); emcom = 1
         }
       }
-      if (!emroot && limpa ~ /:root[ \t]*\{/) { emroot = 1 }
+      if (!emroot && limpa ~ /:root[^{]*\{/) { emroot = 1 }
       if (emroot) { if (limpa ~ /\}/) { emroot = 0 } ; next }
       if (limpa ~ /#[0-9a-fA-F]+([^0-9a-zA-Z_-]|$)/ || limpa ~ /(rgb|rgba|hsl|hsla)\(/) {
         t = limpa; gsub(/^[ \t]+/, "", t)

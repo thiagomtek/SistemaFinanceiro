@@ -151,6 +151,284 @@
   --yellow-100: #fef9c3;
   --yellow-200: #fef08a;
   --yellow-800-text: #854d0e;
+  --surface-raised: #f1f5f9;
+  --field-bg: #ffffff;
+  --text-on-inverse: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   TOKENS DE COR (tema escuro) - valores de DESIGN.md#colors (-dark) e derivados
+   por papel (tokens de paleta sem par em DESIGN.md). Os dois blocos abaixo DEVEM
+   ser identicos (tools/ci/validar_tema_escuro.py confere). Tema Automatico sem JS
+   cai no @media; com JS o script do <head> define data-tema (claro|escuro).
+   -------------------------------------------------------------------------- */
+:root[data-tema="escuro"] {
+  --amber-200: #6b5214;
+  --amber-50: #2e2410;
+  --amber-500: #fbbf24;
+  --amber-500-text: #fbbf24;
+  --amber-600: #f5b014;
+  --amber-800-text: #fcd34d;
+  --bg-app: #0b1220;
+  --blue-100: #12304f;
+  --blue-200: #1e4a7a;
+  --blue-300: #2b5d94;
+  --blue-400-text: #60a5fa;
+  --blue-50: #0e2238;
+  --blue-500: #60a5fa;
+  --blue-600: #38bdf8;
+  --blue-700: #0ea5e9;
+  --blue-700-text: #7dd3fc;
+  --blue-800-text: #93c5fd;
+  --border: #334155;
+  --border-control: #64748b;
+  --border-strong: #475569;
+  --card: #c084fc;
+  --danger: #f87171;
+  --danger-bg: #4a1d24;
+  --emerald-100: #0f3d2e;
+  --emerald-200: #166a4e;
+  --emerald-50: #0d2b22;
+  --emerald-500: #34d399;
+  --emerald-500-text: #34d399;
+  --emerald-600: #34d399;
+  --emerald-600-text: #34d399;
+  --emerald-700: #10b981;
+  --emerald-800-text: #6ee7b7;
+  --field-bg: #0f172a;
+  --focus-ring: #7dd3fc;
+  --green-200: #166a4e;
+  --green-50: #0d2b22;
+  --green-600: #34d399;
+  --green-800: #6ee7b7;
+  --info: #7dd3fc;
+  --info-bg: #0c3a57;
+  --line-sky-600-20: rgba(56, 189, 248, 0.2);
+  --line-white-20: rgba(11, 18, 32, 0.2);
+  --line-white-30: rgba(11, 18, 32, 0.3);
+  --link: #60a5fa;
+  --neutral-bg: #273449;
+  --overlay-blue-600-25: rgba(125, 211, 252, 0.25);
+  --overlay-slate-900-52: rgba(2, 6, 23, 0.62);
+  --overlay-slate-900-60: rgba(2, 6, 23, 0.7);
+  --overlay-slate-900-65: rgba(2, 6, 23, 0.75);
+  --primary: #38bdf8;
+  --primary-text: #38bdf8;
+  --primary-text-on: #0b1220;
+  --purple-100: #2a1a45;
+  --purple-700: #a855f7;
+  --purple-800-text: #d8b4fe;
+  --red-200: #7f2d35;
+  --red-300: #b4474f;
+  --red-50: #2e1519;
+  --red-500: #f87171;
+  --red-500-text: #f87171;
+  --red-700-text: #fca5a5;
+  --red-800-text: #fca5a5;
+  --shadow-amber-500-25: transparent;
+  --shadow-amber-500-35: transparent;
+  --shadow-amber-600-35: transparent;
+  --shadow-black-3: transparent;
+  --shadow-black-4: transparent;
+  --shadow-black-5: transparent;
+  --shadow-black-8: transparent;
+  --shadow-blue-600-14: transparent;
+  --shadow-blue-600-15: transparent;
+  --shadow-blue-600-25: transparent;
+  --shadow-blue-600-30: transparent;
+  --shadow-blue-600-35: transparent;
+  --shadow-blue-600-8: transparent;
+  --shadow-emerald-500-25: transparent;
+  --shadow-emerald-500-35: transparent;
+  --shadow-green-600-35: transparent;
+  --shadow-purple-600-25: transparent;
+  --shadow-red-500-25: transparent;
+  --shadow-red-500-35: transparent;
+  --shadow-red-600-35: transparent;
+  --shadow-sky-600-15: transparent;
+  --shadow-sky-600-25: transparent;
+  --shadow-sky-600-30: transparent;
+  --shadow-sky-600-35: transparent;
+  --shadow-slate-500-25: transparent;
+  --shadow-slate-700-35: transparent;
+  --shadow-slate-900-8: transparent;
+  --shadow-teal-600-25: transparent;
+  --sky-200: #1e4a7a;
+  --sky-25: #1a2438;
+  --sky-400-text: #38bdf8;
+  --slate-150: #1a2438;
+  --slate-200: #273449;
+  --slate-300: #334155;
+  --slate-300-text: #cbd5e1;
+  --slate-400: #64748b;
+  --slate-50-text: #f8fafc;
+  --slate-500: #94a3b8;
+  --slate-600: #a3b1c6;
+  --slate-700: #94a3b8;
+  --slate-800: #334155;
+  --slate-800-text: #e2e8f0;
+  --slate-950: #060a13;
+  --success: #34d399;
+  --success-bg: #0f3d2e;
+  --success-text-soft: #6ee7b7;
+  --surface: #111a2c;
+  --surface-inverse: #0b1220;
+  --surface-raised: #1a2438;
+  --surface-sunken: #0f172a;
+  --teal-600: #2dd4bf;
+  --teal-700: #14b8a6;
+  --teal-700-text: #5eead4;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-on-accent: #0b1220;
+  --text-on-inverse: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-strong: #f8fafc;
+  --text-subtle: #94a3b8;
+  --violet-100: #271d4a;
+  --violet-500: #a78bfa;
+  --violet-600-text: #c4b5fd;
+  --warning: #fbbf24;
+  --warning-bg: #4a3410;
+  --warning-text-soft: #fcd34d;
+  --yellow-100: #3b3410;
+  --yellow-200: #6b5a14;
+  --yellow-800-text: #fde047;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --amber-200: #6b5214;
+    --amber-50: #2e2410;
+    --amber-500: #fbbf24;
+    --amber-500-text: #fbbf24;
+    --amber-600: #f5b014;
+    --amber-800-text: #fcd34d;
+    --bg-app: #0b1220;
+    --blue-100: #12304f;
+    --blue-200: #1e4a7a;
+    --blue-300: #2b5d94;
+    --blue-400-text: #60a5fa;
+    --blue-50: #0e2238;
+    --blue-500: #60a5fa;
+    --blue-600: #38bdf8;
+    --blue-700: #0ea5e9;
+    --blue-700-text: #7dd3fc;
+    --blue-800-text: #93c5fd;
+    --border: #334155;
+    --border-control: #64748b;
+    --border-strong: #475569;
+    --card: #c084fc;
+    --danger: #f87171;
+    --danger-bg: #4a1d24;
+    --emerald-100: #0f3d2e;
+    --emerald-200: #166a4e;
+    --emerald-50: #0d2b22;
+    --emerald-500: #34d399;
+    --emerald-500-text: #34d399;
+    --emerald-600: #34d399;
+    --emerald-600-text: #34d399;
+    --emerald-700: #10b981;
+    --emerald-800-text: #6ee7b7;
+    --field-bg: #0f172a;
+    --focus-ring: #7dd3fc;
+    --green-200: #166a4e;
+    --green-50: #0d2b22;
+    --green-600: #34d399;
+    --green-800: #6ee7b7;
+    --info: #7dd3fc;
+    --info-bg: #0c3a57;
+    --line-sky-600-20: rgba(56, 189, 248, 0.2);
+    --line-white-20: rgba(11, 18, 32, 0.2);
+    --line-white-30: rgba(11, 18, 32, 0.3);
+    --link: #60a5fa;
+    --neutral-bg: #273449;
+    --overlay-blue-600-25: rgba(125, 211, 252, 0.25);
+    --overlay-slate-900-52: rgba(2, 6, 23, 0.62);
+    --overlay-slate-900-60: rgba(2, 6, 23, 0.7);
+    --overlay-slate-900-65: rgba(2, 6, 23, 0.75);
+    --primary: #38bdf8;
+    --primary-text: #38bdf8;
+    --primary-text-on: #0b1220;
+    --purple-100: #2a1a45;
+    --purple-700: #a855f7;
+    --purple-800-text: #d8b4fe;
+    --red-200: #7f2d35;
+    --red-300: #b4474f;
+    --red-50: #2e1519;
+    --red-500: #f87171;
+    --red-500-text: #f87171;
+    --red-700-text: #fca5a5;
+    --red-800-text: #fca5a5;
+    --shadow-amber-500-25: transparent;
+    --shadow-amber-500-35: transparent;
+    --shadow-amber-600-35: transparent;
+    --shadow-black-3: transparent;
+    --shadow-black-4: transparent;
+    --shadow-black-5: transparent;
+    --shadow-black-8: transparent;
+    --shadow-blue-600-14: transparent;
+    --shadow-blue-600-15: transparent;
+    --shadow-blue-600-25: transparent;
+    --shadow-blue-600-30: transparent;
+    --shadow-blue-600-35: transparent;
+    --shadow-blue-600-8: transparent;
+    --shadow-emerald-500-25: transparent;
+    --shadow-emerald-500-35: transparent;
+    --shadow-green-600-35: transparent;
+    --shadow-purple-600-25: transparent;
+    --shadow-red-500-25: transparent;
+    --shadow-red-500-35: transparent;
+    --shadow-red-600-35: transparent;
+    --shadow-sky-600-15: transparent;
+    --shadow-sky-600-25: transparent;
+    --shadow-sky-600-30: transparent;
+    --shadow-sky-600-35: transparent;
+    --shadow-slate-500-25: transparent;
+    --shadow-slate-700-35: transparent;
+    --shadow-slate-900-8: transparent;
+    --shadow-teal-600-25: transparent;
+    --sky-200: #1e4a7a;
+    --sky-25: #1a2438;
+    --sky-400-text: #38bdf8;
+    --slate-150: #1a2438;
+    --slate-200: #273449;
+    --slate-300: #334155;
+    --slate-300-text: #cbd5e1;
+    --slate-400: #64748b;
+    --slate-50-text: #f8fafc;
+    --slate-500: #94a3b8;
+    --slate-600: #a3b1c6;
+    --slate-700: #94a3b8;
+    --slate-800: #334155;
+    --slate-800-text: #e2e8f0;
+    --slate-950: #060a13;
+    --success: #34d399;
+    --success-bg: #0f3d2e;
+    --success-text-soft: #6ee7b7;
+    --surface: #111a2c;
+    --surface-inverse: #0b1220;
+    --surface-raised: #1a2438;
+    --surface-sunken: #0f172a;
+    --teal-600: #2dd4bf;
+    --teal-700: #14b8a6;
+    --teal-700-text: #5eead4;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-on-accent: #0b1220;
+    --text-on-inverse: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-strong: #f8fafc;
+    --text-subtle: #94a3b8;
+    --violet-100: #271d4a;
+    --violet-500: #a78bfa;
+    --violet-600-text: #c4b5fd;
+    --warning: #fbbf24;
+    --warning-bg: #4a3410;
+    --warning-text-soft: #fcd34d;
+    --yellow-100: #3b3410;
+    --yellow-200: #6b5a14;
+    --yellow-800-text: #fde047;
+}
 }
 
 
@@ -261,7 +539,7 @@ a:hover {
   align-items: center;
   justify-content: center;
   background-color: var(--slate-950);
-  color: var(--text-on-accent) !important;
+  color: var(--text-on-inverse) !important;
   font-size: 16px;
   font-weight: 700;
   border-bottom: 1px solid var(--slate-800);
@@ -285,7 +563,7 @@ a:hover {
 }
 
 .user-panel .info a {
-  color: var(--text-on-accent);
+  color: var(--text-on-inverse);
   font-weight: 600;
   font-size: 14px;
 }
@@ -324,7 +602,7 @@ a:hover {
 
 .nav-sidebar .nav-link:hover {
   background-color: var(--slate-800);
-  color: var(--text-on-accent);
+  color: var(--text-on-inverse);
 }
 
 .nav-sidebar .nav-link.active {
@@ -352,7 +630,7 @@ a:hover {
 }
 .nav-sidebar .has-treeview.menu-open > .nav-link .nav-arrow {
   transform: rotate(-90deg);
-  color: var(--text-on-accent);
+  color: var(--text-on-inverse);
 }
 .nav-sidebar .has-treeview > .nav-treeview {
   list-style: none;
@@ -375,7 +653,7 @@ a:hover {
 }
 .nav-sidebar .nav-treeview .nav-link:hover {
   background-color: var(--tint-white-8);
-  color: var(--text-on-accent);
+  color: var(--text-on-inverse);
 }
 .nav-sidebar .nav-treeview .nav-link.active {
   background-color: var(--overlay-blue-600-25);
@@ -612,7 +890,7 @@ select {
   font-size: 14px;
   font-family: inherit;
   color: var(--text-strong);
-  background-color: var(--surface);
+  background-color: var(--field-bg);
   border: 1.5px solid var(--border-control);
   border-radius: 8px;
   outline: none;
@@ -697,7 +975,7 @@ textarea.form-control {
   font-family: inherit;
   line-height: 1.6;
   color: var(--text-strong);
-  background-color: var(--surface);
+  background-color: var(--field-bg);
   border: 1.5px solid var(--border-control);
   border-radius: 8px;
   outline: none;
@@ -728,7 +1006,7 @@ input[type="tel"]:focus,
 select:focus,
 textarea:focus {
   border-color: var(--blue-600);
-  background-color: var(--surface);
+  background-color: var(--field-bg);
   box-shadow: 0 0 0 4px var(--shadow-blue-600-14);
 }
 
@@ -945,7 +1223,7 @@ input[type="submit"].special:hover { background-color: var(--blue-700); border-c
   background-color: var(--surface-sunken);
 }
 .table-hover tbody tr:hover {
-  background-color: var(--bg-app);
+  background-color: var(--surface-raised);
 }
 
 .table-bordered th, .table-bordered td {
