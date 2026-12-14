@@ -40,7 +40,7 @@ Especificação canônica de UI/UX do `sistemaFinanceiro` (`sistema/assets/css/a
 
 - **Sem scroll vertical interno**: `max-height` com scroll vertical em tabelas é proibido; usar `table-responsive` apenas para scroll horizontal quando necessário.
 - **Estilo**: `table-striped table-hover`, fonte `13px`, cabeçalho `#f8fafc`, números alinhados à direita, status (`erp-badge`) e ações (`cli-btn-acao` / `erp-btn-acao`) centralizados.
-- **Paginação tripartite**: resumo de registros à esquerda, páginas centralizadas (sem bullets em `.pagination`) e seletor de itens por página (`10, 20, 25, 50, 100, Todos`, iniciando em `10`) à direita. Quando a tabela puder crescer indefinidamente, aplicar limite máximo de segurança na opção `Todos` (ex.: 1.000 registros com aviso) ou paginação server-side.
+- **Paginação tripartite**: resumo de registros à esquerda, páginas centralizadas (sem bullets em `.pagination`) e seletor de itens por página (`10, 20, 25, 50, 100, Todos`, iniciando em `10`) à direita. Quando a tabela puder crescer indefinidamente, aplicar limite máximo de segurança na opção `Todos` (ex.: 1.000 registros com aviso; **Lançamentos usa 5.000**, decidido em 13/12/2026) ou paginação server-side.
 - **Estado vazio**: usar componente explícito `.erp-empty-state`.
 - **Segurança XSS**: escapar todo texto vindo da API antes de inserir via `innerHTML` (incluindo aspas `&quot;`/`&#39;` em atributos HTML), proibir interpolação em handlers inline (`onclick`) e validar esquema `http(s)` em `href`/`src`.
 

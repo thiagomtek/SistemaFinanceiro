@@ -259,7 +259,7 @@ $formEnvio = function (string $titulo, string $botao) use ($podeImportar) {
     ?>
     <form method="post" enctype="multipart/form-data" class="form-envio">
       <?= csrf_field() ?><input type="hidden" name="acao" value="enviar">
-      <div class="form-group"><label><?= e($titulo) ?></label><input class="form-control" type="file" name="arquivos[]" accept=".pdf,.ofx,.csv,.txt,.xlsx" multiple required <?= $podeImportar ? '' : 'disabled' ?>></div>
+      <div class="form-group"><label><?= e($titulo) ?></label><input class="form-control" type="file" name="arquivos[]" aria-label="<?= e($titulo) ?>" accept=".pdf,.ofx,.csv,.txt,.xlsx" multiple required <?= $podeImportar ? '' : 'disabled' ?>></div>
       <div class="form-group"><label>Senha do PDF (se houver)</label><input class="form-control" type="password" name="senha" autocomplete="off" placeholder="Usada só para abrir o arquivo; não é gravada. Vale para todos os PDFs desta seleção" <?= $podeImportar ? '' : 'disabled' ?>></div>
       <button class="btn btn-success btn-ler" <?= $podeImportar ? '' : 'disabled' ?>><i class="fa fa-search"></i> <?= e($botao) ?></button>
       <span class="text-muted hidden lendo"><i class="fa fa-spinner fa-spin"></i> Lendo… cada PDF pode levar até 2 minutos.</span>

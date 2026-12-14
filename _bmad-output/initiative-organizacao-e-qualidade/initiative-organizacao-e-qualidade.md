@@ -2,10 +2,11 @@
 tracker_id: ""
 type: initiative
 title: "Organização, Qualidade e Validação Contínua do Sistema Financeiro"
-okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6]
+okrs: [OKR-1, OKR-2, OKR-3, OKR-4, OKR-5, OKR-6, OKR-7]
 sources:
   - _bmad-output/agent-readiness-sistema-financeiro/agent-readiness-sistema-financeiro.md
   - _bmad-output/initiative-organizacao-e-qualidade/ux-audit-sistema-financeiro/ux-audit-sistema-financeiro.md
+  - _bmad-output/initiative-organizacao-e-qualidade/ux-system-tema-escuro-e-design/ux-system-tema-escuro-e-design.md
   - sistema/documentacao/PADROES_ARQUITETURA_E_CODIGO.md
   - sistema/documentacao/PADROES_INTERFACE.md
   - README.md
@@ -36,6 +37,7 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 | OKR-4 | Alinhamento de UI e entrega P3 | 4 pendências de UI + 5 itens P3 | Tooltips, ordenação, paginação e switches aplicados | + 3 itens P3 entregues e validados | 100% da UI alinhada e os 5 itens P3 entregues e validados | `PADROES_INTERFACE.md` e `VALIDACOES_FUNCIONALIDADES.md` | `epic-ui-e-pendencias-p3` |
 | OKR-5 | Resolução dos bugs da revisão de código | 62 achados (14 `high`, 45 `medium`, 3 `low`) | 14 bugs `high` corrigidos com testes | + correções `medium` de serviços/telas/CLI entregues | Todos os 62 achados resolvidos com suítes HTTP/JS/PHP verdes | `revisao-bugs-sistema-financeiro.md` e `tools/ci/testes_*.php` | `epic-correcao-bugs-revisao` |
 | OKR-6 | Remediação dos achados da auditoria de UX | Veredicto `Friction` em 4 fatias (mobile/sufixos, categorias/leitura/microcopy, estados vazios/loading/erro, tokens/KPIs/badges) | Fatias 1 e 2 (`High`) entregues sem overflow mobile ou vazamento em `.modo-leitura` | + Fatia 3 (`.erp-empty-state`, `ERP.btnLoading`, tratamento de erro) entregue | Todas as 4 fatias entregues com lint PHP/JS verde e registro em `VALIDACOES_FUNCIONALIDADES.md` | `ux-audit-sistema-financeiro.md` e `tools/ci/validar_*.sh` | `epic-remediacao-ux` |
+| OKR-7 | Prontidão e entrega do tema escuro com acessibilidade AA | 0 `var(--...)`, ~560 hex em 3 folhas CSS, sem tema escuro, acessibilidade `Friction` | Tokens em 100% das folhas com gate de CI, contraste do claro em AA e seletor com persistência na conta | + tema escuro completo, gráficos e cores de categoria nos dois temas | + acessibilidade AA e resíduos da v1.0.0 fechados, 14 telas conferidas nos dois temas | Gate de CI de hex, cálculo de contraste dos pares de tokens e `ux-audit-sistema-financeiro.md` | `epic-tema-escuro-e-acessibilidade` |
 
 ## Capabilities
 
@@ -47,6 +49,7 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 | CAP-4 | Alinhamento de UI ao Padrão e Pendências P3 | `epic-ui-e-pendencias-p3` | OKR-4 |
 | CAP-5 | Correção de Bugs e Endurecimento Pós-Revisão | `epic-correcao-bugs-revisao` | OKR-5 |
 | CAP-6 | Remediação de UX, Responsividade Mobile e Consistência Visual | `epic-remediacao-ux` | OKR-6 |
+| CAP-7 | Tema Escuro e Acessibilidade AA | `epic-tema-escuro-e-acessibilidade` | OKR-7 |
 
 ## Invariants
 
@@ -62,6 +65,7 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 - `DICIONARIO_DADOS.md` publicado, `README.md` alinhado e documentação pesada reorganizada (`OKR-2`).
 - `ExtratoService.php` modularizado (`OKR-3`) e alinhamento de UI + pendências P3 concluídos com registro em `VALIDACOES_FUNCIONALIDADES.md` (`OKR-4`).
 - Correção dos 62 achados da revisão de código (`OKR-5`) e remediação das 4 fatias da auditoria de UX (`OKR-6`) concluídas e validadas.
+- Tema Automático/Claro/Escuro com preferência na conta e acessibilidade WCAG 2.x AA entregues e validados nos dois temas (`OKR-7`, `CAP-7`).
 
 ## Boundaries
 
@@ -85,3 +89,5 @@ O time e os agentes passam a desenvolver, validar e evoluir todos os módulos do
 
 - Decision (2026-12-05): Usuário aprovou manter arquitetura de publicação atual e focar em melhorias e validação de todos os módulos, iniciando pela organização em BMad (`agent-readiness` finalizado e revisado via `bmad-review`).
 - Decision (2026-12-06): Auditoria de UX (`ux-audit-sistema-financeiro.md`) adotada na iniciativa com novo épico `epic-remediacao-ux` (`CAP-6` / `OKR-6`) convertendo as 4 fatias de remediação em histórias refinadas para `bmad-build`.
+- Decision (2026-12-11): Reauditoria de UX v1.1.0 e sistema de design do tema escuro (`DESIGN.md`, `EXPERIENCE.md`) adotados na iniciativa com novo épico `epic-tema-escuro-e-acessibilidade` (`CAP-7` / `OKR-7`), com 8 histórias que cobrem os slices 5 a 10. Meta WCAG 2.x AA, decidida pelo usuário, passa a estar no escopo.
+- Decision (2026-12-11): O `Done when` da iniciativa foi ampliado com o `OKR-7`; o `status: done` da iniciativa deixa de valer enquanto o épico 7 estiver aberto (o rollup vem de `tickets.py status`).

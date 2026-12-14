@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — Tema claro e escuro</title>
+<style>
+:root{
+  --bg-app:#f1f5f9;--surface:#fff;--surface-sunken:#f8fafc;--surface-raised:#fff;--sidebar:#0f172a;
+  --border:#e2e8f0;--border-control:#94a3b8;--text:#334155;--text-strong:#0f172a;--text-muted:#64748b;
+  --primary:#0284c7;--primary-on:#fff;--link:#2563eb;
+  --success:#15803d;--danger:#dc2626;--warning:#b45309;--info:#0369a1;--card:#9333ea;
+  --success-bg:#dcfce7;--danger-bg:#fee2e2;--warning-bg:#fef3c7;--info-bg:#e0f2fe;--neutral-bg:#f1f5f9;
+  --success-t:#15803d;--danger-t:#b91c1c;--warning-t:#92400e;--info-t:#0369a1;--neutral-t:#475569;
+  --focus:#2563eb;--shadow:0 1px 3px rgba(15,23,42,.08);--veil:rgba(15,23,42,.5);--stripe:#f8fafc;--hover:#f1f5f9;
+  --bar:#0284c7;--bar2:#dc2626;--grid:#e2e8f0;
+  color-scheme:light;
+}
+[data-tema="escuro"]{
+  --bg-app:#0b1220;--surface:#111a2c;--surface-sunken:#0f172a;--surface-raised:#1a2438;--sidebar:#0b1220;
+  --border:#334155;--border-control:#64748b;--text:#e2e8f0;--text-strong:#f8fafc;--text-muted:#94a3b8;
+  --primary:#38bdf8;--primary-on:#0b1220;--link:#60a5fa;
+  --success:#34d399;--danger:#f87171;--warning:#fbbf24;--info:#7dd3fc;--card:#c084fc;
+  --success-bg:#0f3d2e;--danger-bg:#4a1d24;--warning-bg:#4a3410;--info-bg:#0c3a57;--neutral-bg:#273449;
+  --success-t:#6ee7b7;--danger-t:#fca5a5;--warning-t:#fcd34d;--info-t:#7dd3fc;--neutral-t:#cbd5e1;
+  --focus:#7dd3fc;--shadow:none;--veil:rgba(2,6,23,.7);--stripe:#0f1829;--hover:#1a2438;
+  --bar:#38bdf8;--bar2:#f87171;--grid:#273449;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){
+  html:not([data-tema="claro"]):not([data-tema="escuro"]){color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg-app);color:var(--text);transition:background .15s,color .15s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{background:var(--sidebar);color:#cbd5e1;padding:16px 0}
+.side .logo{font-weight:800;color:#f8fafc;padding:0 20px 16px;font-size:16px}
+.side .hd{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#64748b;padding:12px 20px 4px}
+.side a{display:block;padding:8px 20px;color:#cbd5e1;text-decoration:none;border-left:3px solid transparent}
+.side a.on{background:rgba(56,189,248,.12);color:#fff;border-left-color:#38bdf8}
+.main{min-width:0}
+.nav{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 24px;display:flex;justify-content:space-between;align-items:center;position:relative}
+.nav .u{color:var(--text-muted)}
+.sel{position:relative}
+.sel button{height:38px;border:1px solid var(--border-control);background:var(--surface);color:var(--text-strong);border-radius:6px;padding:0 12px;cursor:pointer;font:inherit}
+.menu{position:absolute;right:0;top:44px;background:var(--surface-raised);border:1px solid var(--border);border-radius:8px;min-width:170px;padding:4px;z-index:5;box-shadow:var(--shadow);display:none}
+.menu.open{display:block}
+.menu button{display:flex;width:100%;border:0;background:none;height:34px;align-items:center;justify-content:space-between;color:var(--text);border-radius:6px;padding:0 10px;cursor:pointer;font:inherit}
+.menu button:hover{background:var(--hover)}
+.menu button[aria-checked=true]{color:var(--primary);font-weight:700}
+.content{padding:20px 24px}
+.ch{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.ch h1{margin:0;font-size:22px;color:var(--text-strong)}
+.ch small{color:var(--text-muted)}
+.bc{color:var(--text-muted);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--c);border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow)}
+.kpi .l{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.kpi .v{font-size:20px;font-weight:800;color:var(--text-strong)}
+.kpi .d{font-size:12px;color:var(--text-muted)}
+.kpi .i{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);font-weight:800}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.card .h{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);color:var(--text-strong);font-weight:700}
+.btn{height:38px;border:0;border-radius:6px;padding:0 14px;background:var(--primary);color:var(--primary-on);font:inherit;font-weight:700;cursor:pointer}
+.btn.sec{background:transparent;color:var(--text);border:1px solid var(--border-control)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--surface-sunken);color:var(--text-muted);text-align:left;padding:9px 12px;border-bottom:1px solid var(--border)}
+td{padding:9px 12px;border-bottom:1px solid var(--border)}
+tbody tr:nth-child(even){background:var(--stripe)}tbody tr:hover{background:var(--hover)}
+.r{text-align:right}.pos{color:var(--success)}.neg{color:var(--danger)}
+.badge{display:inline-block;border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:600}
+.b-s{background:var(--success-bg);color:var(--success-t)}.b-d{background:var(--danger-bg);color:var(--danger-t)}
+.b-w{background:var(--warning-bg);color:var(--warning-t)}.b-i{background:var(--info-bg);color:var(--info-t)}.b-n{background:var(--neutral-bg);color:var(--neutral-t)}
+.chart{padding:16px;height:230px;display:flex;align-items:flex-end;gap:14px;background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 25%}
+.chart .g{flex:1;display:flex;align-items:flex-end;gap:4px;height:100%}
+.chart .g i{flex:1;border-radius:4px 4px 0 0;background:var(--bar)}.chart .g i+i{background:var(--bar2)}
+.cx{display:flex;gap:14px;padding:0 16px 12px;color:var(--text-muted);font-size:12px}
+.cx span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--bar)}.cx span+span:before{background:var(--bar2)}
+.empty{padding:22px;text-align:center;color:var(--text-muted)}
+.pg{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;color:var(--text-muted);font-size:13px}
+.pg select{height:30px;background:var(--surface-sunken);color:var(--text-strong);border:1px solid var(--border-control);border-radius:6px}
+.veil{position:fixed;inset:0;background:var(--veil);display:none;place-items:center;z-index:9}.veil.open{display:grid}
+.modal{width:min(560px,94vw);background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.modal .mh{background:var(--sidebar);color:#f8fafc;padding:14px 18px;font-weight:700;display:flex;justify-content:space-between}
+.modal .mb{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.modal .mf{background:var(--surface-sunken);padding:12px 18px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--border)}
+label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px}
+.fld{position:relative}.fld input,.fld select{width:100%;height:38px;border:1px solid var(--border-control);border-radius:6px;background:var(--surface-sunken);color:var(--text-strong);padding:0 10px;font:inherit}
+.fld input.pre{padding-left:36px}.fld .p{position:absolute;left:10px;bottom:9px;color:var(--text-muted)}
+.err{grid-column:1/-1;color:var(--danger-t);background:var(--danger-bg);border-radius:6px;padding:8px 10px;font-size:13px}
+.note{margin:14px 0 0;color:var(--text-muted);font-size:12px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{display:none}.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo">Sistema Financeiro</div>
+    <div class="hd">Principal</div>
+    <a class="on" href="#">Dashboard</a><a href="#">Lançamentos</a><a href="#">Cartões</a>
+    <div class="hd">Planejamento</div>
+    <a href="#">Cenário</a><a href="#">Investimentos</a>
+  </aside>
+  <div class="main">
+    <header class="nav">
+      <span class="u">Prévia de design · valores de DESIGN.md</span>
+      <div class="sel">
+        <button id="tbtn" aria-haspopup="menu" aria-expanded="false" aria-label="Tema: Automático">◐ Tema: Automático</button>
+        <div class="menu" id="menu" role="menu">
+          <button role="menuitemradio" data-t="auto" aria-checked="true">Automático <span>✓</span></button>
+          <button role="menuitemradio" data-t="claro" aria-checked="false">Claro <span></span></button>
+          <button role="menuitemradio" data-t="escuro" aria-checked="false">Escuro <span></span></button>
+        </div>
+      </div>
+    </header>
+    <main class="content">
+      <div class="ch"><div><h1>Dashboard</h1><small>Resumo de dezembro de 2026</small></div><div class="bc">Início / Dashboard</div></div>
+      <section class="kpis">
+        <div class="kpi" style="--c:var(--success)"><div><div class="l">Receitas</div><div class="v">R$ 12.480,00</div><div class="d">+4,2% no mês</div></div><div class="i">↑</div></div>
+        <div class="kpi" style="--c:var(--danger)"><div><div class="l">Despesas</div><div class="v">R$ 8.915,40</div><div class="d">71% do orçamento</div></div><div class="i">↓</div></div>
+        <div class="kpi" style="--c:var(--primary)"><div><div class="l">Saldo</div><div class="v">R$ 3.564,60</div><div class="d">Contas e carteira</div></div><div class="i">$</div></div>
+        <div class="kpi" style="--c:var(--card)"><div><div class="l">Cartão</div><div class="v">R$ 2.140,00</div><div class="d">Vence dia 10</div></div><div class="i">▭</div></div>
+      </section>
+      <section class="grid2">
+        <div class="card">
+          <div class="h">Lançamentos recentes <button class="btn" id="novo">+ Novo lançamento</button></div>
+          <table>
+            <thead><tr><th>Data</th><th>Descrição</th><th>Status</th><th class="r">Valor</th></tr></thead>
+            <tbody>
+              <tr><td>10/12/2026</td><td>Salário</td><td><span class="badge b-s">Recebido</span></td><td class="r pos">R$ 8.200,00</td></tr>
+              <tr><td>09/12/2026</td><td>Aluguel</td><td><span class="badge b-w">Pendente</span></td><td class="r neg">− R$ 2.300,00</td></tr>
+              <tr><td>08/12/2026</td><td>Mercado</td><td><span class="badge b-s">Pago</span></td><td class="r neg">− R$ 412,75</td></tr>
+              <tr><td>07/12/2026</td><td>Fatura do cartão</td><td><span class="badge b-d">Atrasado</span></td><td class="r neg">− R$ 2.140,00</td></tr>
+              <tr><td>05/12/2026</td><td>Transferência interna</td><td><span class="badge b-n">Conciliado</span></td><td class="r">R$ 500,00</td></tr>
+              <tr><td>03/12/2026</td><td>Dividendos</td><td><span class="badge b-i">Previsto</span></td><td class="r pos">R$ 186,30</td></tr>
+            </tbody>
+          </table>
+          <div class="pg"><span>Mostrando 1 a 6 de 48</span><span>‹ 1 2 3 ›</span><select aria-label="Itens por página"><option>10</option><option>20</option></select></div>
+        </div>
+        <div class="card">
+          <div class="h">Receitas × despesas (6 meses)</div>
+          <div class="chart" role="img" aria-label="Gráfico de barras de receitas e despesas dos últimos seis meses">
+            <div class="g"><i style="height:62%"></i><i style="height:48%"></i></div>
+            <div class="g"><i style="height:70%"></i><i style="height:55%"></i></div>
+            <div class="g"><i style="height:66%"></i><i style="height:72%"></i></div>
+            <div class="g"><i style="height:74%"></i><i style="height:58%"></i></div>
+            <div class="g"><i style="height:80%"></i><i style="height:60%"></i></div>
+            <div class="g"><i style="height:86%"></i><i style="height:64%"></i></div>
+          </div>
+          <div class="cx"><span>Receitas</span><span>Despesas</span></div>
+          <div class="empty" style="border-top:1px solid var(--border)">Nenhuma meta cadastrada neste período.</div>
+        </div>
+      </section>
+      <p class="note">Escolha Claro ou Escuro no seletor. Automático segue o sistema operacional. “+ Novo lançamento” abre o modal com erro de validação.</p>
+    </main>
+  </div>
+</div>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-label="Novo lançamento">
+  <div class="modal">
+    <div class="mh"><span>Novo lançamento</span><span id="fechar" style="cursor:pointer">✕</span></div>
+    <div class="mb">
+      <div class="fld"><label for="d">Descrição</label><input id="d" value="Conta de luz"></div>
+      <div class="fld"><label for="v">Valor</label><span class="p">R$</span><input id="v" class="pre" value="0,00"></div>
+      <div class="fld"><label for="c">Categoria</label><select id="c"><option>Moradia</option></select></div>
+      <div class="fld"><label for="dt">Data</label><input id="dt" value="11/12/2026"></div>
+      <div class="err">Informe um valor maior que zero.</div>
+    </div>
+    <div class="mf"><button class="btn sec" id="cancel">Cancelar</button><button class="btn">Salvar</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var r=document.documentElement,mq=matchMedia('(prefers-color-scheme: dark)');
+  var nomes={auto:'Automático',claro:'Claro',escuro:'Escuro'},pref='auto';
+  function aplicar(p){
+    pref=p;
+    var efetivo=p==='auto'?(mq.matches?'escuro':'claro'):p;
+    r.setAttribute('data-tema',efetivo);
+    var b=document.getElementById('tbtn');
+    b.textContent='◐ Tema: '+nomes[p];b.setAttribute('aria-label','Tema: '+nomes[p]);
+    document.querySelectorAll('#menu button').forEach(function(x){
+      var on=x.dataset.t===p;x.setAttribute('aria-checked',on);x.lastElementChild.textContent=on?'✓':'';
+    });
+  }
+  mq.addEventListener('change',function(){if(pref==='auto')aplicar('auto')});
+  var m=document.getElementById('menu'),b=document.getElementById('tbtn');
+  b.onclick=function(){var o=m.classList.toggle('open');b.setAttribute('aria-expanded',o)};
+  m.onclick=function(e){var x=e.target.closest('button');if(x){aplicar(x.dataset.t);m.classList.remove('open');b.setAttribute('aria-expanded','false')}};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){m.classList.remove('open');v.classList.remove('open')}});
+  var v=document.getElementById('veil');
+  document.getElementById('novo').onclick=function(){v.classList.add('open')};
+  document.getElementById('fechar').onclick=document.getElementById('cancel').onclick=function(){v.classList.remove('open')};
+  aplicar('auto');
+})();
+</script>
+</body>
+</html>
