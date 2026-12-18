@@ -11,6 +11,16 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.45', 'build' => '20261218.04', 'data' => '18/12/2026', 'hora' => '08:09',
+                'titulo' => 'Listas abrem com 100 itens por página',
+                'destaque' => 'Lançamentos, categorias, cartões e investimentos passam a mostrar 100 itens por página por padrão (antes 10). Você ainda pode escolher 10, 20, 25, 50 ou Todos.',
+                'categorias' => array(
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Itens por página', 'descricao' => 'O padrão das listagens mudou de 10 para 100 itens.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.44', 'build' => '20261218.03', 'data' => '18/12/2026', 'hora' => '07:57',
                 'titulo' => 'Leitura por IA escolhe o modelo que está respondendo',
                 'destaque' => 'Antes de ler um extrato ou fatura, o sistema manda um "oi" a todos os modelos de IA ao mesmo tempo e usa primeiro os que responderam. Modelos fora do ar deixam de atrasar a leitura.',

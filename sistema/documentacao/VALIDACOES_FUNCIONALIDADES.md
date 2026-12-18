@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.45 — Itens por página: padrão 100 (build 20261218.04) — 18/12/2026 08:09
+
+Status: **parcialmente validada**.
+
+- **Publicado em produção em 18/12/2026 08:10** (autorizado pelo usuário): dump `backups/financeiro_antes_v1_18_45_20261218_080943.sql` (sem alteração de banco), imagem anterior marcada como `rollback-1.18.44`, só o `fin_app` reconstruído e recriado (`fin_db` intacto). Contêiner `Up`, login HTTP 200, raiz 302 e padrão `100` presente na imagem. Telas **não abertas** logado em produção.
+- Pedido do usuário em 18/12/2026 (padrão de interface, sem regra de negócio): `lancamentos.php` (`$_GET['pp']` ausente ou inválido agora vira `100`), `app.js` (`aplicarTabelaInterativa`, padrão `100`) e `data-pp-inicial="100"` em `cartoes.php`, `categorias.php` e `investimentos.php`. As opções (10, 20, 25, 50, 100, Todos) não mudaram, e a escolha do usuário na URL continua valendo.
+- Navegador (Docker `php:7.4-cli` + SQLite descartável, 120 lançamentos de demonstração): `lancamentos.php` abre com "100" selecionado e "Mostrando 1–100 de 120".
+- Testes (Docker `php:7.4-cli`): `testes_http.php`, `testes_dominio.php` e sintaxe PHP passam; `node --check` em `app.js` OK.
+- **Não verificado:** tabelas interativas de categorias, cartões e investimentos com dados (o banco de demonstração não tinha linhas); impacto no tempo de carga com 100 linhas em celular.
+
+---
+
 ## v1.18.44 — Leitura por IA escolhe o modelo que responde ao "oi" (build 20261218.03) — 18/12/2026 07:57
 
 Status: **parcialmente validada**.

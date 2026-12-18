@@ -217,7 +217,7 @@ window.aplicarTabelaInterativa = function (tabela, opcoes) {
   var tbl = typeof tabela === 'string' ? document.querySelector(tabela) : tabela;
   if (!tbl || !tbl.tBodies || !tbl.tBodies.length) { return; }
   var opts = Object.assign({
-    ppInicial: Number(tbl.getAttribute('data-pp-inicial')) || 10,
+    ppInicial: Number(tbl.getAttribute('data-pp-inicial')) || 100,
     limiteTodos: Number(tbl.getAttribute('data-limite-todos')) || 1000,
     paginacao: tbl.getAttribute('data-paginacao') !== 'false'
   }, opcoes || {});
@@ -362,7 +362,7 @@ window.aplicarTabelaInterativa = function (tabela, opcoes) {
     state.pagEl.classList.remove('hidden');
 
     var todos = state.pp === 'todos';
-    var ppNum = todos ? opts.limiteTodos : (Number(state.pp) || 10);
+    var ppNum = todos ? opts.limiteTodos : (Number(state.pp) || 100);
     var totalExibivel = todos ? Math.min(total, opts.limiteTodos) : total;
     var totalPaginas = todos ? 1 : Math.max(1, Math.ceil(totalExibivel / ppNum));
     if (state.pagina > totalPaginas) { state.pagina = totalPaginas; }
