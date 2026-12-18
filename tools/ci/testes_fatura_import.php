@@ -352,5 +352,38 @@ ok($ana53['duplicados'] === 2, 'importar_analisar detecta exatamente os 2 hashes
 $resApp53Re = importar_aplicar($loteImp53, [], [], 'lote53_re.csv', $cardImp53, true, [], '2027-06-03');
 ok($resApp53Re['importados'] === 0 && $resApp53Re['duplicados'] === 2, 'reimportar mesmo lote com filtros e cartao_forcado detecta 2 duplicados');
 
+echo "== Compras diferentes com mesma descricao, valor e total de parcelas (caso Samsung 11/21, 11/21 e 10/21)\n";
+$cSam = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Cartão Samsung', $itau, 9000, 18, 25]);
+$lSam = function (string $data, string $desc, string $parc): array {
+    return ['data' => $data, 'descricao' => $desc, 'valor' => 208.20, 'parcela' => $parc, 'tags' => '', 'categoria' => ''];
+};
+// fatura de nov/26: as duas compras de dezembro/25 estao na parcela 10/21 e projetam as restantes (11 a 21)
+$mNov = fatura_marcar_existentes($cSam, [$lSam('2025-12-12', 'SAMSUNG NO ITA 10/21', '10/21'), $lSam('2025-12-13', 'SAMSUNG NO ITA 10/21', '10/21')], '2026-11');
+$serNov = fatura_series($cSam, [$lSam('2025-12-12', 'SAMSUNG NO ITA 10/21', '10/21'), $lSam('2025-12-13', 'SAMSUNG NO ITA 10/21', '10/21'), $lSam('2026-01-15', 'SAMSUNG NO ITA 10/21', '10/21')]);
+ok(count(array_unique(array_column($serNov, 'grupo'))) === 3, 'compras de datas diferentes formam series diferentes');
+foreach ($mNov as $i => $x) {
+    $mNov[$i]['restantes'] = true;
+}
+fatura_importar_itens($cSam, '2026-11', $mNov, 'nov.pdf', null, $mNov);
+igual(fatura_total($cSam, '2026-12'), 416.40, 'dezembro ja tem as duas parcelas 11/21 projetadas');
+// fatura de dez/26: as duas 11/21 ja constam; a 10/21 de 15/01 e uma compra nova e NAO pode ser dada como "ja lancada"
+$linhasDez = [$lSam('2025-12-12', 'SAMSUNG NO ITA 11/21', '11/21'), $lSam('2025-12-13', 'SAMSUNG NO ITA 11/21', '11/21'), $lSam('2026-01-15', 'SAMSUNG NO ITA 10/21', '10/21')];
+$mDez = fatura_marcar_existentes($cSam, $linhasDez, '2026-12');
+ok($mDez[0]['status'] === 'existe' && $mDez[1]['status'] === 'existe', 'as duas parcelas 11/21 ja lancadas continuam "existe"');
+ok($mDez[2]['status'] === 'novo', 'a 10/21 de outra compra e nova (obtido ' . $mDez[2]['status'] . ')');
+igual(fatura_diferenca_esperada($cSam, '2026-12', $mDez, 624.60), 0, 'com o item novo a fatura fecha no total do arquivo');
+$mDezSem = $mDez;
+$mDezSem[2]['status'] = 'existe';
+igual(fatura_diferenca_esperada($cSam, '2026-12', $mDezSem, 624.60), 208.20, 'se a 10/21 fosse dada como existente, faltariam 208,20 (aviso na revisao)');
+$mDez[2]['restantes'] = true;
+$stDez = fatura_importar_itens($cSam, '2026-12', [$mDez[2]], 'dez.pdf', 624.60, $mDez);
+igual($stDez['importados'], 1, 'a 10/21 e gravada');
+igual($stDez['projetadas'], 11, 'as 11 parcelas restantes (11/21 a 21/21) sao lancadas');
+ok($stDez['ajuste'] === null || abs((float) $stDez['ajuste']) < 0.005, 'nenhum reajuste de fatura foi necessario');
+igual(fatura_total($cSam, '2026-12'), 624.60, 'dezembro fecha no total do arquivo');
+igual(fatura_total($cSam, '2027-01'), 624.60, 'janeiro/27 tem as tres parcelas 12/21 e a nova 11/21');
+igual(fatura_total($cSam, '2027-10'), 624.60, 'outubro/27 ainda tem as tres compras (as duas antigas terminam nele)');
+igual(fatura_total($cSam, '2027-11'), 208.20, 'novembro/27 so tem a ultima parcela da compra de 15/01');
+
 echo "\n" . ($falhas ? "$falhas FALHA(S)\n" : "TODOS OS TESTES PASSARAM\n");
 exit($falhas ? 1 : 0);

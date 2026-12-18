@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $meta = $s['dados']['fatura'];
             // o servidor recalcula o status de cada item (a tela pode estar desatualizada)
-            $linhas = fatura_marcar_existentes($cartaoId, $s['dados']['linhas']);
+            $linhas = fatura_marcar_existentes($cartaoId, $s['dados']['linhas'], $ym);
             $todosNovos = ($_POST['modo'] ?? '') === 'todos_novos';
             $marcados = array_flip(array_map('intval', (array) ($_POST['sel'] ?? [])));
             $aprovados = [];
@@ -111,8 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($st['reajustes_removidos']) { $msg .= ' · ' . $st['reajustes_removidos'] . ' reajuste(s) manual(is) das faturas seguintes removido(s) (' . brl($st['reajustes_removidos_total']) . ')'; }
             if ($st['puladas']) { $msg .= ' (' . $st['puladas'] . ' já existiam ou caíram em fatura paga)'; }
             if ($st['duplicados']) { $msg .= ', ' . $st['duplicados'] . ' já existiam e foram ignorados'; }
-            if ($st['ajuste'] !== null && abs($st['ajuste']) >= 0.005) { $msg .= '; fatura ajustada ao total com reajuste de ' . brl($st['ajuste']); }
-            flash($msg . '.');
+            $ajustou = $st['ajuste'] !== null && abs($st['ajuste']) >= 0.005;
+            if ($ajustou) { $msg .= '. ATENÇÃO: os itens gravados somam ' . brl(abs($st['ajuste'])) . ($st['ajuste'] > 0 ? ' a menos' : ' a mais') . ' que o total do arquivo e o sistema criou um Reajuste de fatura de ' . brl($st['ajuste']) . '. Confira os itens marcados como "já existe": pode haver uma compra que não foi lançada'; }
+            flash($msg . '.', $ajustou ? 'warning' : 'success');
             redirect('fatura.php?cartao=' . $cartaoId . '&mes=' . $ym);
         }
     } catch (PDOException $e) {
@@ -205,7 +206,7 @@ document.getElementById('form-envio').addEventListener('submit', function () {
         $linhas[$i]['parecido'] = '';
     }
     if ($cartaoId) {
-        $linhas = fatura_marcar_existentes($cartaoId, $linhas);
+        $linhas = fatura_marcar_existentes($cartaoId, $linhas, $ym !== '' ? $ym : null);
     }
     $catsDb = categorias_do_perfil('despesa');
     $cont = ['novo' => 0, 'provavel' => 0, 'existe' => 0];
@@ -214,6 +215,7 @@ document.getElementById('form-envio').addEventListener('submit', function () {
     }
     $faturaTotalEx = ($cartaoId && $ym) ? fatura_total($cartaoId, $ym) : 0.0;
     $diff = $meta['total'] !== null ? round($meta['total'] - $meta['soma_itens'], 2) : null;
+    $difBanco = ($cartaoId && $ym) ? fatura_diferenca_esperada($cartaoId, $ym, $linhas, $meta['total']) : null;
 ?>
 <div class="kpi-grid">
   <div class="kpi azul"><i class="fa fa-file-text-o kpi-icone"></i><div class="kpi-label">Arquivo</div><div class="kpi-valor" style="word-break:break-all"><?= e($sessao['arquivo']) ?></div>
@@ -223,6 +225,9 @@ document.getElementById('form-envio').addEventListener('submit', function () {
   <div class="kpi verde"><i class="fa fa-check-square-o kpi-icone"></i><div class="kpi-label">Situação dos <?= count($linhas) ?> itens</div><div class="kpi-valor"><?= $cont['novo'] ?> novos · <?= $cont['provavel'] ?> duplicados? · <?= $cont['existe'] ?> já existem</div><div class="kpi-detalhe">Comparados com o banco<?= $cartaoRow ? ' (cartão ' . e($cartaoRow['nome']) . ')' : '' ?></div></div>
 </div>
 <?php foreach ($avisos as $a): ?><div class="alert alert-warning"><?= e($a) ?></div><?php endforeach; ?>
+<?php if ($difBanco !== null && abs($difBanco) >= 0.005): ?>
+  <div class="alert alert-danger"><i class="fa fa-exclamation-triangle"></i> Importando só os itens novos, a fatura de <?= e(mes_label($ym)) ?> ficaria <strong><?= brl(abs($difBanco)) ?></strong> <?= $difBanco > 0 ? 'abaixo' : 'acima' ?> do total do arquivo. Isso costuma indicar um item marcado como "já existe" (ou "possível duplicado") que não está de fato nesta fatura. Confira antes de confirmar: se confirmar, será criado um Reajuste de fatura com a diferença.</div>
+<?php endif; ?>
 <?php if ($diff !== null && abs($diff) >= 0.005): ?>
   <div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> A soma dos itens lidos difere do total da fatura em <strong><?= brl($diff) ?></strong>. Confira os valores abaixo; a diferença pode ser corrigida com o reajuste da fatura.</div>
 <?php endif; ?>

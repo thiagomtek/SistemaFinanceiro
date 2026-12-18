@@ -72,8 +72,10 @@ function fatura_hashes(int $cartaoId, array $linhas): array
  *  "provavel" = ha um lancamento do cartao com o mesmo valor em data proxima (+-3 dias) que nao veio desta importacao;
  *  "novo"     = nada parecido.
  * Acrescenta 'hash', 'status' e 'parecido' (descricao e data do item encontrado).
+ * Com $ym (fatura de destino), uma parcela so conta como ja lancada se estiver NESSA fatura: a parcela n de uma compra cai sempre num
+ * unico mes, entao a parcela 10 de outra compra que ficou em nov/26 nao pode "cobrir" a parcela 10 de dez/26.
  */
-function fatura_marcar_existentes(int $cartaoId, array $linhas): array
+function fatura_marcar_existentes(int $cartaoId, array $linhas, ?string $ym = null): array
 {
     $pid = perfil_id();
     $hashes = fatura_hashes($cartaoId, $linhas);
@@ -103,10 +105,11 @@ function fatura_marcar_existentes(int $cartaoId, array $linhas): array
             continue;
         }
         if ($l['grupo']) {
-            $ja = q_one('SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND grupo_id = ? AND parcela_num = ? LIMIT 1', [$pid, $cartaoId, $l['grupo'], $l['pn']]);
+            // sem $ym (chamadas antigas) vale o grupo em qualquer fatura; com $ym, so a parcela daquela fatura (achada pelo nome, abaixo)
+            $ja = $ym === null ? q_one('SELECT fatura_mes FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND grupo_id = ? AND parcela_num = ? LIMIT 1', [$pid, $cartaoId, $l['grupo'], $l['pn']]) : null;
             if (!$ja) {
                 // mesma compra com outra grafia (ex.: "•••• 4001" no inicio): exige cartao, parcela n/total e valor iguais; o nome decide ou vai a IA
-                $cands = fatura_parcela_candidatas($cartaoId, $l, $usadosParc);
+                $cands = fatura_parcela_candidatas($cartaoId, $l, $usadosParc, $ym);
                 if ($cands && $cands[0]['score'] >= FATURA_NOME_CERTO) {
                     $ja = $cands[0];
                     $usadosParc[$ja['id']] = true;
@@ -167,6 +170,29 @@ function fatura_marcar_existentes(int $cartaoId, array $linhas): array
     return $linhas;
 }
 
+/**
+ * Diferenca entre o total do arquivo e o que a fatura $ym ficara se so os itens "novos" forem importados:
+ * total do arquivo - (itens ja gravados na fatura, sem o Reajuste de fatura + itens novos). Positivo = fica abaixo do arquivo.
+ * null quando o arquivo nao traz total.
+ */
+function fatura_diferenca_esperada(int $cartaoId, string $ym, array $linhas, ?float $totalArquivo): ?float
+{
+    if ($totalArquivo === null) {
+        return null;
+    }
+    $gravado = (float) q_val(
+        "SELECT COALESCE(SUM(valor),0) FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND fatura_mes = ? AND tipo = 'despesa' AND (ajuste IS NULL OR ajuste <> 'fatura')",
+        [perfil_id(), $cartaoId, $ym]
+    );
+    $novos = 0.0;
+    foreach ($linhas as $l) {
+        if (($l['status'] ?? '') === 'novo') {
+            $novos += (float) $l['valor'];
+        }
+    }
+    return round($totalArquivo - ($gravado + $novos), 2);
+}
+
 const FATURA_NOME_CERTO = 0.85;
 
 /** Palavras do nome da compra sem ruido (prefixo de cartao, "parcela", conectivos). @return string[] */
@@ -201,14 +227,15 @@ function fatura_nome_similaridade(string $a, string $b): float
 
 /**
  * Lancamentos do cartao que podem ser a mesma parcela da linha: mesmo cartao, parcela n/total e valor, ainda nao usados
- * por outra linha. Ordenados pela semelhanca do nome. @return array<int, array<string, mixed>>
+ * por outra linha (e, com $ym, da mesma fatura). Ordenados pela semelhanca do nome. @return array<int, array<string, mixed>>
  */
-function fatura_parcela_candidatas(int $cartaoId, array $l, array $usadosParc): array
+function fatura_parcela_candidatas(int $cartaoId, array $l, array $usadosParc, ?string $ym = null): array
 {
     $out = [];
     foreach (q_all(
-        'SELECT id, descricao, fatura_mes, grupo_id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ignorar = 0 AND ajuste IS NULL AND parcela_num = ? AND parcela_total = ? AND ABS(valor - ?) < 0.005',
-        [perfil_id(), $cartaoId, $l['pn'], $l['pt'], $l['valor']]
+        'SELECT id, descricao, fatura_mes, grupo_id FROM lancamentos WHERE perfil_id = ? AND cartao_id = ? AND ignorar = 0 AND ajuste IS NULL AND parcela_num = ? AND parcela_total = ? AND ABS(valor - ?) < 0.005'
+        . ($ym !== null ? ' AND fatura_mes = ?' : ''),
+        array_merge([perfil_id(), $cartaoId, $l['pn'], $l['pt'], $l['valor']], $ym !== null ? [$ym] : [])
     ) as $c) {
         if (!isset($usadosParc[$c['id']])) {
             $c['score'] = fatura_nome_similaridade($l['descricao'], $c['descricao']);
@@ -299,8 +326,10 @@ function fatura_ia_mesma_compra(array $linhas, array $duvidas): array
 }
 
 /**
- * Identifica a serie de parcelas de cada linha: mesma descricao (sem a parcela), valor, cartao e total de parcelas.
- * Linhas identicas no mesmo arquivo (compras gemeas) recebem series diferentes pela ordem de ocorrencia.
+ * Identifica a serie de parcelas de cada linha: mesma descricao (sem a parcela), valor, cartao, total de parcelas e dia/mes da compra.
+ * Compras com a mesma descricao, valor e total, mas de datas diferentes, sao compras DIFERENTES (ex.: 12/12 na parcela 11/21 e 15/01 na 10/21)
+ * e nao podem dividir a serie. Linhas identicas (mesma compra E mesma parcela duas vezes) sao gemeas e recebem series pela ordem.
+ * Parcelas diferentes com a mesma data de compra continuam sendo a mesma serie (parcelas antecipadas na mesma fatura).
  * @return array<int, array{grupo: ?string, pn: ?int, pt: ?int}>
  */
 function fatura_series(int $cartaoId, array $linhas): array
@@ -314,8 +343,7 @@ function fatura_series(int $cartaoId, array $linhas): array
             $out[$i] = ['grupo' => null, 'pn' => null, 'pt' => null];
             continue;
         }
-        $base = fatura_descricao_base($l['descricao']) . '|' . number_format((float) $l['valor'], 2, '.', '') . '|' . $cartaoId . '|' . $pt;
-        // gemeas = mesma compra E mesma parcela duas vezes; parcelas diferentes da mesma compra formam uma serie so
+        $base = fatura_descricao_base($l['descricao']) . '|' . number_format((float) $l['valor'], 2, '.', '') . '|' . $cartaoId . '|' . $pt . '|' . substr((string) ($l['data'] ?? ''), 5, 5);
         $chaveO = $base . '|' . $pn;
         $ocorr[$chaveO] = ($ocorr[$chaveO] ?? -1) + 1;
         $out[$i] = ['grupo' => substr(sha1($pid . '|' . $base . '|' . $ocorr[$chaveO]), 0, 16), 'pn' => $pn, 'pt' => $pt];

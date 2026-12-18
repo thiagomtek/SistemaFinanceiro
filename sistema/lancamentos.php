@@ -65,8 +65,8 @@ $sit = in_array($_GET['sit'] ?? '', ['pendente', 'efetivado'], true) ? $_GET['si
 $busca = trim($_GET['q'] ?? '');
 $pagina = max(1, (int) ($_GET['p'] ?? 1));
 $ppOpcoes = [10, 20, 25, 50, 100, 'todos'];
-$ppReq = (string) ($_GET['pp'] ?? '10');
-$pp = in_array($ppReq, array_map('strval', $ppOpcoes), true) ? $ppReq : '10';
+$ppReq = (string) ($_GET['pp'] ?? '100');
+$pp = in_array($ppReq, array_map('strval', $ppOpcoes), true) ? $ppReq : '100';
 $porPagina = $pp === 'todos' ? 5000 : (int) $pp;
 
 $where = ['l.perfil_id = ?'];
