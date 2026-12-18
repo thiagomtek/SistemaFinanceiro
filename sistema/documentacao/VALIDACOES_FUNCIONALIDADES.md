@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.42 — Extrato sem linhas duplicadas e fatura de cartão reconhecida por boleto (build 20261218.01) — 18/12/2026 07:23
+
+Status: **parcialmente validada**.
+
+- Causa: ao revisar vários arquivos, `extrato_montar_interno` numerava as ocorrências de cada linha **por arquivo**; o mesmo extrato enviado duas vezes (ou dois extratos com períodos sobrepostos) gerava linhas em dobro. Pela contagem do PDF informado (35 movimentações) e da listagem colada (~70 linhas, cada uma duas vezes, a cópia do 1º arquivo antes da do 2º), o padrão é de duas leituras do mesmo extrato; **não confirmado** com a tela "Extratos lidos" do caso real.
+- Correção: linhas com o mesmo hash (destino, data, descrição normalizada, valor e ocorrência) vindas de outro arquivo da seleção são unificadas; `extrato_montar` devolve a contagem em `$repetidas` e a revisão exibe o aviso. Movimentações idênticas dentro do mesmo arquivo seguem como linhas distintas.
+- Pagamento de fatura por boleto (autorizado pelo usuário em 18/12/2026): em `extrato_sugerir_acao`, saída classificada como despesa/transferência cujo texto cita fatura, cartão ou emissor de cartão (`extrato_texto_emissor_cartao`) e cujo valor é igual ao total de uma fatura em aberto sugere `fatura` (reaproveita `extrato_casar_fatura`); o usuário pode trocar a ação. A instrução da IA também passou a citar boleto a emissor de cartão como `pagamento_fatura`. Valor igual sem emissor no texto, ou emissor com valor diferente, continua despesa.
+- Testes (Docker `php:7.4-cli`): `tools/ci/testes_extrato.php` (novos casos de fatura: boleto "BANCO BRADESCARD" de 490,74 sugere a fatura Amazon; "Cardoso" não conta como emissor; mesmo valor sem emissor e emissor com outro valor seguem como despesa; casos de duplicidade: mesmo extrato duas vezes = 3 linhas e 3 repetidas; ocorrência extra em período sobreposto mantida; destinos diferentes não unificados) passa inteiro; sintaxe PHP OK.
+- **Não verificado:** reenvio do PDF real em navegador; sugestão de fatura com a IA real (só o mock foi usado) e com faturas de cartões diferentes de mesmo valor; se a duplicação veio de uma única leitura em que a IA repetiu a lista (a diferença de saldo do aviso por arquivo denunciaria); nova leitura não determinística da IA com descrição diferente entre as duas cópias (mantém as linhas separadas).
+
+---
+
 ## v1.18.41 — Decisões da mesa sobre o tema escuro (build 20261213.01) — 13/12/2026 16:52
 
 Status: **parcialmente validada**.

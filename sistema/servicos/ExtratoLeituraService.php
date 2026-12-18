@@ -81,7 +81,7 @@ function extrato_regras_ia(array $ctx): string
         . "- resgate: dinheiro que volta de um investimento para a conta, ou, no extrato do investimento, a saída do resgate.\n"
         . "- rendimento: juros/rendimento creditados (conta remunerada, cofrinho, CDB). No extrato de investimento é o ganho diário/mensal.\n"
         . "- imposto_tarifa: IR, IOF e tarifas bancárias (inclusive IR/IOF retidos em resgates).\n"
-        . "- pagamento_fatura: pagamento da fatura do cartão de crédito debitado da conta.\n"
+        . "- pagamento_fatura: pagamento da fatura do cartão de crédito debitado da conta. Inclui débito automático de fatura e boleto pago a emissor de cartão (ex.: 'PAGAMENTO DE BOLETO BANCO BRADESCARD', Itaucard, Santander Cartões), mesmo sem a palavra 'fatura'.\n"
         . "- contraparte: quem está do outro lado, quando identificável (nome da pessoa, empresa ou banco, por exemplo 'Itaú', 'Nubank', 'BV'). "
         . "Se o outro lado for uma conta, investimento ou cartão do usuário, use EXATAMENTE o nome da lista abaixo.\n"
         . 'Contas do usuário: ' . ($ctx['contas'] ? implode(', ', $ctx['contas']) : '(nenhuma)') . "\n"
