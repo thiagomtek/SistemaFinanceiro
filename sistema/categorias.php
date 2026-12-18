@@ -93,7 +93,7 @@ require __DIR__ . '/header.php';
       <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-tags"></i></div><p class="erp-empty-state-desc">Nenhuma categoria de <?= e($tipo) ?> cadastrada.</p></div>
     <?php else: ?>
     <div class="table-responsive">
-    <table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="10">
+    <table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="100">
       <thead><tr><th>Categoria</th><th class="text-center">Ações</th></tr></thead>
       <tbody>
       <?php foreach ($listaTipo as $c): ?>

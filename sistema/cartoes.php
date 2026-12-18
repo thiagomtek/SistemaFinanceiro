@@ -196,7 +196,7 @@ foreach ($cartoesAtivos as $kc) {
   </div>
   <?php if ($faturas): ?>
   <div class="table-responsive">
-    <table class="table table-striped table-hover m-0" id="t-fat-<?= (int) $c['id'] ?>" data-tabela-interativa data-pp-inicial="10">
+    <table class="table table-striped table-hover m-0" id="t-fat-<?= (int) $c['id'] ?>" data-tabela-interativa data-pp-inicial="100">
       <thead><tr><th data-sort="data">Fatura <i class="fa fa-sort"></i></th><th data-sort="data">Fechamento <i class="fa fa-sort"></i></th><th data-sort="data">Vencimento <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Itens <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Total <i class="fa fa-sort"></i></th><th data-sort="texto" class="text-center">Situação <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
       <tbody>
       <?php foreach ($faturas as $i => $f): [$stRot, $stCls] = fatura_status_visual($f['status']); ?>

@@ -144,7 +144,7 @@ foreach ([[$invsAtivos, false], [$invsInativos, true]] as [$lista, $ina]):
   <div class="erp-empty-state"><div class="erp-empty-state-icon"><i class="fa fa-bar-chart"></i></div><div class="erp-empty-state-title">Nenhum investimento cadastrado</div><div class="erp-empty-state-desc">Cadastre o investimento (ex.: CDB BV 110% do CDI) e depois registre a aplicação.</div></div>
 <?php else: ?>
 <div class="table-responsive">
-<table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="10">
+<table class="table table-striped table-hover m-0" data-tabela-interativa data-pp-inicial="100">
   <thead><tr><th data-sort="texto">Investimento <i class="fa fa-sort"></i></th><th data-sort="texto">Rentabilidade <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Aplicado <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Saldo bruto <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Rendimento <i class="fa fa-sort"></i></th><th data-sort="numero" class="num" data-toggle="tooltip" title="IR e IOF que seriam retidos se resgatasse tudo hoje">IR + IOF <i class="fa fa-sort"></i></th><th data-sort="numero" class="num">Saldo líquido <i class="fa fa-sort"></i></th><th class="text-center">Ações</th></tr></thead>
   <tbody>
   <?php foreach ($lista as $i): $rend = $i['saldo'] - $i['principal']; ?>
