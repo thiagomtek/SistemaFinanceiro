@@ -115,6 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $senha = (string) ($_POST['senha'] ?? ''); // usada so nesta requisicao; nunca gravada
             $lidos = 0;
             $falhas = [];
+            $inicioLeitura = microtime(true);
             sessao_liberar(); // a leitura por IA demora: sem isso as outras abas do usuario ficam travadas esperando a sessao
             try {
             foreach ($nomes as $n => $nome) {
@@ -124,6 +125,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 if ($env['size'][$n] > 10 * 1024 * 1024) {
                     $falhas[] = $nome . ': arquivo muito grande (limite de 10 MB).';
+                    continue;
+                }
+                if (microtime(true) - $inicioLeitura > EXTRATO_ORCAMENTO_ENVIO) {
+                    $falhas[] = $nome . ': tempo esgotado antes de ler este arquivo; envie-o de novo (a leitura por IA demorou).';
                     continue;
                 }
                 if (count($dados['arquivos']) >= 12) {
@@ -140,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
             } finally {
-                sessao_reabrir(['ia_pares']);
+                sessao_reabrir(['ia_pares', 'ia_pares_falha']);
             }
             if ($falhas) {
                 flash(implode(' | ', array_slice($falhas, 0, 5)), 'danger');

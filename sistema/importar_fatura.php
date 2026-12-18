@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 $lido = fatura_arquivo_ler($f['tmp_name'], $f['name'], (string) ($_POST['senha'] ?? ''), ($_POST['sinal'] ?? '') === 'negativo');
             } finally {
-                sessao_reabrir(['ia_pares']);
+                sessao_reabrir(['ia_pares', 'ia_pares_falha']);
             }
             fatura_descartar_sessao();
             $token = bin2hex(random_bytes(16));

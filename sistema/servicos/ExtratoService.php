@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 const EXTRATO_NATUREZAS = ['receita', 'despesa', 'transferencia', 'aplicacao', 'resgate', 'rendimento', 'imposto_tarifa', 'pagamento_fatura'];
 const EXTRATO_MAX_ITENS = 1500;
+/** Segundos de leitura por IA num envio: depois disso, os arquivos que ainda nao comecaram a ser lidos voltam como falha (evita tela presa por varios minutos). */
+const EXTRATO_ORCAMENTO_ENVIO = 240;
 const EXTRATO_ACOES = [
     'receita' => 'Receita', 'despesa' => 'Despesa', 'mover' => 'Transferência / aplicação / resgate',
     'rendimento' => 'Rendimento do investimento', 'fatura' => 'Pagamento de fatura', 'ignorar' => 'Ignorar',

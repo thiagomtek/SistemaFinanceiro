@@ -221,6 +221,10 @@ function fatura_parcela_candidatas(int $cartaoId, array $l, array $usadosParc): 
     return $out;
 }
 
+/** Tempo maximo (s) da consulta "e a mesma transacao?" e pausa (s) antes de tentar de novo depois de uma falha. */
+const IA_ORCAMENTO_COMPARACAO = 25;
+const IA_COMPARACAO_PAUSA_APOS_FALHA = 300;
+
 /**
  * Pergunta a IA, numa unica chamada, se cada par (item novo x lancamento gravado) e a MESMA transacao.
  * $pares: id => ['novo' => texto, 'gravado' => texto, 'valor' => float, 'detalhe' => string]. Devolve id => bool; sem IA configurada ou
@@ -230,6 +234,10 @@ function fatura_parcela_candidatas(int $cartaoId, array $l, array $usadosParc): 
 function ia_mesma_transacao(array $pares, string $contexto): array
 {
     if (!$pares || !extrato_ia_configurada()) {
+        return [];
+    }
+    // esta consulta roda ao desenhar a tela de revisao, com a sessao travada: se a IA falhou ha pouco, nao insiste a cada clique
+    if (!isset($GLOBALS['FIN_IA_MOCK']) && (int) ($_SESSION['ia_pares_falha'] ?? 0) > time() - IA_COMPARACAO_PAUSA_APOS_FALHA) {
         return [];
     }
     $res = [];
@@ -262,8 +270,9 @@ function ia_mesma_transacao(array $pares, string $contexto): array
                 'id' => ['type' => 'STRING'], 'mesma_compra' => ['type' => 'BOOLEAN'],
             ], 'required' => ['id', 'mesma_compra']]]],
             'required' => ['decisoes'],
-        ], 'decisoes', 'Não foi possível consultar a IA');
+        ], 'decisoes', 'Não foi possível consultar a IA', IA_ORCAMENTO_COMPARACAO);
     } catch (Throwable $t) {
+        $_SESSION['ia_pares_falha'] = time();
         return $res;
     }
     foreach ((array) $r['decisoes'] as $d) {

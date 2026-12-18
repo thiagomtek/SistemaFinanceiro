@@ -9,6 +9,20 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.43 — Botão Novidades no rodapé e teto de tempo na leitura por IA (build 20261218.02) — 18/12/2026 07:33
+
+Status: **parcialmente validada**.
+
+- **Publicado em produção em 18/12/2026 07:43** (autorizado pelo usuário): dump `backups/financeiro_antes_v1_18_43_20261218_074219.sql` (sem alteração de banco), imagem anterior marcada como `rollback-1.18.42`, só o `fin_app` reconstruído e recriado (`fin_db` intacto). Contêiner `Up`, login HTTP 200, raiz 302 e código novo (`btn-novidades`, `ia_limites_tentativa`) presente na imagem. Botão e leitura por IA **não exercitados** logado em produção.
+- Botão Novidades (pedido pelo usuário em 18/12/2026; nunca existiu antes, o catálogo `config_novidades.php` não era lido por nenhuma tela): `pagina_fim` mostra o botão no rodapé e `novidades_modal_html()` monta a janela `fin-modal` com as 8 versões mais recentes (a mais nova aberta, textos escapados, ícone só se casar com `fa-*`). O ponto de "novo" usa `localStorage` por versão (`app.js`). Estilos só com tokens em `admin_layout.css`.
+- Navegador (Docker `php:7.4-cli` + SQLite descartável, tema escuro automático): botão visível no rodapé com o ponto; clique abre a janela com `role="dialog"`, a v1.18.43 aberta e as demais recolhidas; ponto some após o clique e não volta ao recarregar; Esc fecha. `testes_http.php` confere botão, janela e versão atual no HTML; `validar_cores_css.sh`, `validar_tema_escuro.py`, `validar_acessibilidade.py` e `testes_ci_gates.sh` passam; `node --check` em `app.js` OK.
+- Causa do travamento (por leitura do código; não reproduzida com a IA real): `ia_gemini_json` tentava até 4 modelos x 2 tentativas, cada uma com até 120 s, sem limite total (até ~12 min por arquivo, 12 arquivos por envio). Além disso, `ia_mesma_transacao` roda ao desenhar a tela de revisão com a sessão travada; se a IA falhava, nada era guardado e cada clique repetia a espera, bloqueando as outras abas do usuário.
+- Correção: orçamento total de 180 s por consulta (`ia_limites_tentativa`; a requisição restante usa só o tempo que sobra), 25 s para a comparação "mesma transação" com pausa de 5 min após falha (guardada na sessão) e teto de 240 s no envio de extratos (arquivos ainda não iniciados voltam como falha, com aviso).
+- Testes (Docker `php:7.4-cli`): todas as suítes `tools/ci/testes_*.php` passam, incluindo os novos casos de limites em `testes_extrato.php`; sintaxe PHP OK.
+- **Não verificado:** comportamento com a IA real lenta ou fora do ar; se 180 s bastam para PDFs grandes (um PDF que antes levava mais de 3 min agora falha com aviso); o botão de novidades no tema claro, no celular e com leitor de tela; foco devolvido ao botão ao fechar a janela (o código de modais atual não faz isso).
+
+---
+
 ## v1.18.42 — Extrato sem linhas duplicadas e fatura de cartão reconhecida por boleto (build 20261218.01) — 18/12/2026 07:23
 
 Status: **parcialmente validada**.

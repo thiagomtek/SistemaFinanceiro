@@ -274,6 +274,8 @@ try {
             preg_match('/name="csrf"\s+value="([^"]+)"/', $rContasGet['body'], $mCsrfAuth);
             $csrfAuth = html_entity_decode($mCsrfAuth[1] ?? '', ENT_QUOTES, 'UTF-8');
             ok($rContasGet['status'] === 200 && $csrfAuth !== '', 'contas.php autenticado carrega com HTTP 200 e CSRF');
+            ok(strpos($rContasGet['body'], 'id="btn-novidades"') !== false && strpos($rContasGet['body'], 'id="modal-novidades"') !== false
+                && strpos($rContasGet['body'], 'v' . SISTEMA_VERSAO) !== false, 'rodapé das telas autenticadas tem o botão Novidades e a janela com a versão atual');
 
             $rNotifComCsrf = $httpReq('POST', '/sistema/api_notificacoes.php', ['id' => '0', 'csrf' => $csrfAuth], $cookieSess);
             ok($rNotifComCsrf['status'] === 200, 'api_notificacoes.php POST com CSRF retorna 200');

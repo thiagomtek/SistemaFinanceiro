@@ -11,6 +11,20 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.43', 'build' => '20261218.02', 'data' => '18/12/2026', 'hora' => '07:33',
+                'titulo' => 'Botão Novidades no rodapé e leitura por IA sem ficar presa',
+                'destaque' => 'O rodapé ganhou o botão Novidades, que abre as últimas versões do sistema. A leitura de extratos e faturas por IA agora tem um tempo máximo e, se a IA demorar ou falhar, o sistema avisa em vez de ficar esperando. A tela de revisão também deixou de travar o sistema enquanto a IA decide se uma linha já existe.',
+                'categorias' => array(
+                    array('nome' => 'Novidades', 'icone' => 'fa-bell', 'cor' => '#16a34a', 'itens' => array(
+                        array('titulo' => 'Botão Novidades no rodapé', 'descricao' => 'Abre uma janela com as versões mais recentes e o que mudou em cada uma; um ponto avisa quando há versão que você ainda não viu neste navegador.'),
+                    )),
+                    array('nome' => 'Correções', 'icone' => 'fa-wrench', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Tempo máximo na leitura por IA', 'descricao' => 'Cada leitura tem até 3 minutos no total (antes podia passar de 10) e o envio de vários extratos para de começar novas leituras após 4 minutos.'),
+                        array('titulo' => 'Revisão sem travar', 'descricao' => 'A conferência de duplicados pela IA tem limite de 25 segundos e, se falhar, não é repetida a cada clique por 5 minutos.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.42', 'build' => '20261218.01', 'data' => '18/12/2026', 'hora' => '07:23',
                 'titulo' => 'Extrato sem linhas duplicadas e pagamento de fatura reconhecido pelo valor',
                 'destaque' => 'Se o mesmo extrato for enviado em mais de um arquivo, cada movimentação aparece uma só vez na revisão. Boletos pagos a emissores de cartão (como Bradescard) passam a sugerir o pagamento da fatura de mesmo valor.',
