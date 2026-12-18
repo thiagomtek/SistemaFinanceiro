@@ -124,6 +124,35 @@ function pagina_inicio(string $titulo, string $icone, string $ativo, string $sub
 <?php
 }
 
+/** Janela "Novidades" do rodape: as versoes mais recentes do catalogo config_novidades.php (a mais nova aberta). */
+function novidades_modal_html(int $max = 8): string
+{
+    require_once __DIR__ . '/../config_novidades.php';
+    $lista = array_slice(sistema_obter_novidades(), 0, $max);
+    $h = '<div class="modal fin-modal erp-modal-lg" id="modal-novidades" role="dialog" aria-modal="true" aria-labelledby="novidades-titulo"><div class="modal-dialog">'
+        . '<div class="modal-header"><h4 class="modal-title" id="novidades-titulo"><i class="fa fa-bell-o" aria-hidden="true"></i> Novidades do sistema</h4>'
+        . '<button type="button" class="close" data-fechar aria-label="Fechar">&times;</button></div><div class="modal-body">';
+    foreach ($lista as $i => $v) {
+        $h .= '<details class="novidade"' . ($i === 0 ? ' open' : '') . '><summary><strong>v' . e($v['versao']) . '</strong> · ' . e($v['titulo'])
+            . '<span class="novidade-data">' . e($v['data'] . ' ' . ($v['hora'] ?? '')) . '</span></summary>';
+        if (!empty($v['destaque'])) {
+            $h .= '<p class="novidade-destaque">' . e($v['destaque']) . '</p>';
+        }
+        foreach ((array) ($v['categorias'] ?? []) as $c) {
+            $h .= '<h5 class="novidade-categoria"><i class="fa ' . e(preg_match('/^fa-[a-z0-9-]+$/', (string) ($c['icone'] ?? '')) ? $c['icone'] : 'fa-circle') . '" aria-hidden="true"></i> ' . e($c['nome'] ?? '') . '</h5><ul class="novidade-itens">';
+            foreach ((array) ($c['itens'] ?? []) as $it) {
+                $h .= '<li><strong>' . e($it['titulo'] ?? '') . '</strong>' . (!empty($it['descricao']) ? ' — ' . e($it['descricao']) : '') . '</li>';
+            }
+            $h .= '</ul>';
+        }
+        $h .= '</details>';
+    }
+    if (!$lista) {
+        $h .= '<p class="text-muted">Nenhuma novidade registrada.</p>';
+    }
+    return $h . '</div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-fechar>Fechar</button></div></div></div>';
+}
+
 function pagina_fim(array $scripts = []): void
 {
     $flash = $GLOBALS['FLASH_PAGINA'] ?? null;
@@ -131,8 +160,10 @@ function pagina_fim(array $scripts = []): void
       </div>
     </section>
   </div>
-  <footer class="main-footer"><small>Sistema Financeiro v<?= e(SISTEMA_VERSAO) ?> (build <?= e(SISTEMA_BUILD) ?>)</small></footer>
+  <footer class="main-footer"><small>Sistema Financeiro v<?= e(SISTEMA_VERSAO) ?> (build <?= e(SISTEMA_BUILD) ?>)</small>
+    <button type="button" class="btn-novidades" id="btn-novidades" data-modal="modal-novidades" data-versao="<?= e(SISTEMA_VERSAO) ?>"><i class="fa fa-bell-o" aria-hidden="true"></i> Novidades<span class="novidades-ponto" aria-hidden="true"></span></button></footer>
 </div>
+<?= novidades_modal_html() ?>
 <script>window.CSRF = <?= json_encode(csrf_token()) ?>;</script>
 <script src="<?= e(asset_url('assets/js/jquery.min.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/bootstrap.min.js')) ?>"></script>

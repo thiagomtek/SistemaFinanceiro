@@ -46,6 +46,19 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Botao "Novidades" do rodape: marca com um ponto enquanto o usuario nao viu a versao atual neste navegador
+  var btnNov = document.getElementById('btn-novidades');
+  if (btnNov) {
+    var chaveNov = 'fin_novidades_visto';
+    var vistaNov = null;
+    try { vistaNov = window.localStorage.getItem(chaveNov); } catch (err) {}
+    if (vistaNov !== btnNov.getAttribute('data-versao')) { btnNov.classList.add('tem-novidade'); }
+    btnNov.addEventListener('click', function () {
+      btnNov.classList.remove('tem-novidade');
+      try { window.localStorage.setItem(chaveNov, btnNov.getAttribute('data-versao')); } catch (err) {}
+    });
+  }
+
   // Modais: [data-modal="id"] abre; [data-fechar] ou clique no fundo fecha.
   document.addEventListener('click', function (e) {
     var abrir = e.target.closest('[data-modal]');

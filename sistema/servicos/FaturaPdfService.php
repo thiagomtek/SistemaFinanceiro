@@ -115,12 +115,31 @@ function fatura_pdf_prompt(array $categorias): string
         . "- observacoes: avisos relevantes (ex.: itens ilegíveis); senão nulo.";
 }
 
+/** Tempo total padrao de uma consulta a IA (todas as tentativas e modelos), em segundos. */
+const IA_ORCAMENTO_PADRAO = 180;
+/** Tempo maximo de uma unica requisicao ao Gemini, em segundos. */
+const IA_TIMEOUT_REQUISICAO = 120;
+
+/**
+ * Limites da proxima requisicao ao Gemini dado o que ja foi gasto do orcamento total; null quando nao resta tempo util.
+ * @return array{timeout: int, conexao: int}|null
+ */
+function ia_limites_tentativa(float $inicio, int $orcamento, ?float $agora = null): ?array
+{
+    $restante = $orcamento - (($agora ?? microtime(true)) - $inicio);
+    if ($restante < 5) {
+        return null;
+    }
+    return ['timeout' => (int) min(IA_TIMEOUT_REQUISICAO, floor($restante)), 'conexao' => (int) min(15, max(3, floor($restante / 4)))];
+}
+
 /**
  * Chama o Gemini (varios modelos, com nova tentativa em alta demanda) e devolve o JSON decodificado.
  * $partes: partes do conteudo (texto e/ou inline_data); $chaveObrigatoria: chave que a resposta precisa ter.
+ * $orcamento: tempo total maximo, em segundos, somando todas as tentativas e modelos (sem ele, 4 modelos x 2 tentativas x 120 s deixavam a tela presa por ate 12 min).
  * Em teste, $GLOBALS['FIN_IA_MOCK'] (callable($partes, $esquema): array) substitui a chamada de rede.
  */
-function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria, string $erroPrefixo): array
+function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria, string $erroPrefixo, int $orcamento = IA_ORCAMENTO_PADRAO): array
 {
     if (isset($GLOBALS['FIN_IA_MOCK']) && is_callable($GLOBALS['FIN_IA_MOCK'])) {
         $d = ($GLOBALS['FIN_IA_MOCK'])($partes, $esquema);
@@ -141,13 +160,20 @@ function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria,
     $ultimoErro = 'sem resposta';
     $tentativas = [];
     $retriesRestantes = 2;
+    $inicio = microtime(true);
     foreach (FATURA_PDF_MODELOS as $modelo) {
         for ($tentativa = 0; $tentativa < 2; $tentativa++) {
+            $limites = ia_limites_tentativa($inicio, $orcamento);
+            if ($limites === null) {
+                $ultimoErro = 'a IA demorou mais de ' . $orcamento . ' segundos para responder';
+                $tentativas[] = $ultimoErro;
+                break 2;
+            }
             // a chave vai no cabecalho (na URL ela apareceria em logs de proxy e mensagens de erro)
             $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . $modelo . ':generateContent');
             curl_setopt_array($ch, [
                 CURLOPT_POST => true, CURLOPT_POSTFIELDS => $corpo, CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $chave], CURLOPT_TIMEOUT => 120, CURLOPT_CONNECTTIMEOUT => 15,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $chave], CURLOPT_TIMEOUT => $limites['timeout'], CURLOPT_CONNECTTIMEOUT => $limites['conexao'],
             ]);
             $resp = curl_exec($ch);
             $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);

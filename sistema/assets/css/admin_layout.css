@@ -1722,6 +1722,36 @@ html.sidebar-collapsed-initial .main-footer {
   margin-left: 0;
 }
 
+/* Botao "Novidades" do rodape e janela com o catalogo de versoes */
+.btn-novidades {
+  position: relative;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.btn-novidades:hover { background-color: var(--surface-sunken); color: var(--text-strong); }
+.novidades-ponto { display: none; }
+.btn-novidades.tem-novidade .novidades-ponto {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background-color: var(--primary);
+}
+.novidade { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.novidade:last-child { border-bottom: 0; }
+.novidade > summary { cursor: pointer; list-style: none; color: var(--text-strong); }
+.novidade > summary::-webkit-details-marker { display: none; }
+.novidade-data { float: right; font-size: 12px; color: var(--text-muted); }
+.novidade-destaque { margin: 8px 0; color: var(--text-secondary); }
+.novidade-categoria { margin: 10px 0 4px; font-size: 13px; color: var(--primary-text); }
+.novidade-itens { margin: 0 0 6px; padding-left: 20px; color: var(--text); font-size: 13px; }
+
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
   body {
