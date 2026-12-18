@@ -11,8 +11,9 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ## v1.18.46 — Fatura: compras parceladas parecidas não se misturam (build 20261218.05) — 18/12/2026 08:22
 
-Status: **parcialmente validada** (ainda não publicada; falta corrigir os dados em produção).
+Status: **parcialmente validada**.
 
+- **Publicado em produção em 18/12/2026 08:51** (autorizado pelo usuário): dump `backups/financeiro_antes_v1_18_46_20261218_085045.sql` (sem alteração de banco), imagem anterior marcada como `rollback-1.18.45`, só o `fin_app` reconstruído e recriado (`fin_db` intacto). Contêiner `Up`, login HTTP 200, raiz 302 e código novo (`fatura_diferenca_esperada`) presente na imagem. Reimportação do PDF Itaú **ainda não feita** (a fazer pelo usuário na tela).
 - Problema do usuário: fatura Itaú Black Personalite (importação 18, 18/12/2026) com R$ 208,20 a menos de jan/27 a nov/27 e um "Reajuste de fatura" de 208,20 em dez/26. Causa (consulta somente leitura em produção): três compras "SAMSUNG NO ITA" de 208,20 em 21x (12/12 na parcela 11/21, 13/12 na 11/21 e 15/01 na 10/21) caíram em séries misturadas; a 10/21 de 15/01 foi dada como "já lançada" por haver a parcela 10 de outra compra na fatura de nov/26, e nenhuma de suas parcelas foi gravada.
 - Regra autorizada pelo usuário em 18/12/2026 ("Sim, implementar"): (1) a série de parcelas inclui dia/mês da compra; (2) "já lançada" só vale se a parcela estiver na fatura de destino; (3) aviso na revisão e no resultado quando os itens gravados não fecham com o total do arquivo (o Reajuste de fatura continua sendo criado se o usuário marcar o ajuste).
 - Código: `fatura_series`, `fatura_marcar_existentes` e `fatura_parcela_candidatas` em `FaturaImportService.php` (novo parâmetro `$ym`; nova `fatura_diferenca_esperada`); `importar_fatura.php` passa a fatura de destino e mostra os avisos.
