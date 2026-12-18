@@ -244,10 +244,10 @@ ok(count(array_filter($lAmz, function ($l) { return $l['acao'] === 'despesa' && 
 echo "== consulta a IA tem teto de tempo (nao fica presa por minutos)\n";
 $t0 = 1000.0;
 $lim0 = ia_limites_tentativa($t0, 180, $t0);
-ok($lim0 !== null && $lim0['timeout'] === 120 && $lim0['conexao'] === 15, 'no início a requisição usa o limite normal (120 s / 15 s)');
-$lim1 = ia_limites_tentativa($t0, 180, $t0 + 150);
-ok($lim1 !== null && $lim1['timeout'] === 30, 'com 150 s gastos, a próxima requisição só tem os 30 s restantes (obtido ' . var_export($lim1['timeout'] ?? null, true) . ')');
-ok(ia_limites_tentativa($t0, 180, $t0 + 176) === null && ia_limites_tentativa($t0, 180, $t0 + 400) === null, 'sem tempo útil (menos de 5 s) não tenta de novo');
+ok($lim0 !== null && $lim0['timeout'] === 90 && $lim0['conexao'] === 15, 'no início a requisição usa o limite normal (90 s / 15 s)');
+$lim1 = ia_limites_tentativa($t0, 150, $t0 + 120);
+ok($lim1 !== null && $lim1['timeout'] === 30, 'com 120 s gastos de 150, a próxima requisição só tem os 30 s restantes (obtido ' . var_export($lim1['timeout'] ?? null, true) . ')');
+ok(ia_limites_tentativa($t0, 150, $t0 + 146) === null && ia_limites_tentativa($t0, 150, $t0 + 400) === null, 'sem tempo útil (menos de 5 s) não tenta de novo');
 $lim2 = ia_limites_tentativa($t0, IA_ORCAMENTO_COMPARACAO, $t0);
 ok($lim2 !== null && $lim2['timeout'] === 25, 'comparação "mesma transação" nunca passa de 25 s');
 $_SESSION['ia_pares_falha'] = time();
@@ -259,6 +259,19 @@ unset($_SESSION['ia_pares_falha']);
 if ($mockSalvo !== null) {
     $GLOBALS['FIN_IA_MOCK'] = $mockSalvo;
 }
+
+echo "== ordem dos modelos pelo \"oi\" em paralelo\n";
+$pref = ['grande', 'media', 'lite1', 'lite2'];
+ok(ia_ordenar_modelos($pref, ['lite2', 'grande']) === ['grande', 'lite2', 'media', 'lite1'], 'saudáveis primeiro na ordem de preferência; os que não responderam vão para o fim');
+ok(ia_ordenar_modelos($pref, null) === $pref, 'sem informação de saúde, mantém a ordem de preferência');
+$arqCache = ia_modelos_cache_arquivo();
+@file_put_contents($arqCache, json_encode(['ts' => time(), 'ok' => ['a', 'b', 'c']]));
+ia_modelo_marcar_falha('b');
+$cacheDepois = json_decode((string) file_get_contents($arqCache), true);
+ok($cacheDepois['ok'] === ['a', 'c'], 'modelo que falhou de verdade sai da lista de saudáveis (disjuntor)');
+ok(ia_modelos_saudaveis('chave-inexistente') === ['a', 'c'], 'resultado recente do "oi" é reaproveitado sem nova chamada à rede');
+@unlink($arqCache);
+ok(in_array('gemini-3.1-flash-lite', FATURA_PDF_MODELOS, true) && count(array_unique(FATURA_PDF_MODELOS)) === count(FATURA_PDF_MODELOS), 'lista de modelos sem repetição e com a reserva rápida 3.1-flash-lite');
 
 echo "== leitura de PDF com a IA (mock)\n";
 $GLOBALS['FIN_IA_MOCK'] = function (array $partes, array $esquema) use ($resp) {

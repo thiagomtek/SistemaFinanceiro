@@ -11,7 +11,8 @@ declare(strict_types=1);
    - A chave da IA vem da variavel de ambiente GEMINI_API_KEY (nunca do repositorio).
    ========================================================================= */
 
-const FATURA_PDF_MODELOS = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+/** Modelos em ordem de preferencia (qualidade primeiro, lite como reserva rapida). Testados em 18/12/2026; 3.6/3.7/3.8-flash nao responderam e 2.5-flash deu 404. */
+const FATURA_PDF_MODELOS = ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.1-flash-lite'];
 
 function fatura_pdf_chave_ia(): string
 {
@@ -116,9 +117,91 @@ function fatura_pdf_prompt(array $categorias): string
 }
 
 /** Tempo total padrao de uma consulta a IA (todas as tentativas e modelos), em segundos. */
-const IA_ORCAMENTO_PADRAO = 180;
+const IA_ORCAMENTO_PADRAO = 150;
 /** Tempo maximo de uma unica requisicao ao Gemini, em segundos. */
-const IA_TIMEOUT_REQUISICAO = 120;
+const IA_TIMEOUT_REQUISICAO = 90;
+/** Verificacao de saude dos modelos ("oi" em paralelo): tempo maximo e validade do resultado, em segundos. */
+const IA_PING_TIMEOUT = 8;
+const IA_PING_VALIDADE = 120;
+
+/** Arquivo (temporario do servidor, sem dados do usuario) com os modelos que responderam ao "oi" ha pouco. */
+function ia_modelos_cache_arquivo(): string
+{
+    return sys_get_temp_dir() . '/fin_ia_modelos.json';
+}
+
+/**
+ * Ordena os modelos: os saudaveis primeiro (na ordem de preferencia) e os demais no fim, como ultimo recurso.
+ * @param string[] $modelos   ordem de preferencia
+ * @param string[]|null $saudaveis  null = sem informacao (mantem a ordem)
+ * @return string[]
+ */
+function ia_ordenar_modelos(array $modelos, ?array $saudaveis): array
+{
+    if ($saudaveis === null) {
+        return array_values($modelos);
+    }
+    $ok = array_values(array_filter($modelos, function ($m) use ($saudaveis) { return in_array($m, $saudaveis, true); }));
+    $resto = array_values(array_filter($modelos, function ($m) use ($saudaveis) { return !in_array($m, $saudaveis, true); }));
+    return array_merge($ok, $resto);
+}
+
+/** Envia um "oi" a todos os modelos ao mesmo tempo (curl_multi) e devolve os que responderam HTTP 200. @return string[] */
+function ia_ping_modelos(array $modelos, string $chave): array
+{
+    $mh = curl_multi_init();
+    $hs = [];
+    $corpo = json_encode(['contents' => [['role' => 'user', 'parts' => [['text' => 'oi']]]], 'generationConfig' => ['maxOutputTokens' => 8]]);
+    foreach ($modelos as $m) {
+        $ch = curl_init('https://generativelanguage.googleapis.com/v1beta/models/' . $m . ':generateContent');
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true, CURLOPT_POSTFIELDS => $corpo, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $chave], CURLOPT_TIMEOUT => IA_PING_TIMEOUT, CURLOPT_CONNECTTIMEOUT => 5,
+        ]);
+        curl_multi_add_handle($mh, $ch);
+        $hs[$m] = $ch;
+    }
+    do {
+        curl_multi_exec($mh, $ativos);
+        if ($ativos) {
+            curl_multi_select($mh, 0.2);
+        }
+    } while ($ativos);
+    $vivos = [];
+    foreach ($hs as $m => $ch) {
+        if ((int) curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200) {
+            $vivos[] = $m;
+        }
+        curl_multi_remove_handle($mh, $ch);
+        curl_close($ch);
+    }
+    curl_multi_close($mh);
+    return $vivos;
+}
+
+/** Modelos saudaveis (cache de IA_PING_VALIDADE s; senao faz o "oi" em paralelo). null quando nenhum respondeu (tenta todos, na ordem normal). */
+function ia_modelos_saudaveis(string $chave): ?array
+{
+    $arq = ia_modelos_cache_arquivo();
+    $c = is_file($arq) ? json_decode((string) @file_get_contents($arq), true) : null;
+    if (is_array($c) && isset($c['ts'], $c['ok']) && (int) $c['ts'] > time() - IA_PING_VALIDADE) {
+        return $c['ok'] ?: null;
+    }
+    $vivos = ia_ping_modelos(FATURA_PDF_MODELOS, $chave);
+    @file_put_contents($arq, json_encode(['ts' => time(), 'ok' => $vivos]), LOCK_EX);
+    return $vivos ?: null;
+}
+
+/** Um modelo falhou de verdade (sem resposta, 429, 500 ou 503): sai da lista de saudaveis ate o proximo "oi". */
+function ia_modelo_marcar_falha(string $modelo): void
+{
+    $arq = ia_modelos_cache_arquivo();
+    $c = is_file($arq) ? json_decode((string) @file_get_contents($arq), true) : null;
+    if (is_array($c) && isset($c['ok']) && is_array($c['ok'])) {
+        $c['ok'] = array_values(array_diff($c['ok'], [$modelo]));
+        @file_put_contents($arq, json_encode($c), LOCK_EX);
+    }
+}
 
 /**
  * Limites da proxima requisicao ao Gemini dado o que ja foi gasto do orcamento total; null quando nao resta tempo util.
@@ -161,7 +244,7 @@ function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria,
     $tentativas = [];
     $retriesRestantes = 2;
     $inicio = microtime(true);
-    foreach (FATURA_PDF_MODELOS as $modelo) {
+    foreach (ia_ordenar_modelos(FATURA_PDF_MODELOS, ia_modelos_saudaveis($chave)) as $modelo) {
         for ($tentativa = 0; $tentativa < 2; $tentativa++) {
             $limites = ia_limites_tentativa($inicio, $orcamento);
             if ($limites === null) {
@@ -184,6 +267,9 @@ function ia_gemini_json(array $partes, array $esquema, string $chaveObrigatoria,
             }
             $retriesRestantes--;
             sleep(2); // alta demanda temporaria: tenta de novo o mesmo modelo antes de cair para outro
+        }
+        if ($resp === false || in_array($http, [429, 500, 503], true)) {
+            ia_modelo_marcar_falha($modelo);
         }
         if ($resp === false) {
             $ultimoErro = 'falha de rede: ' . $erroCurl;

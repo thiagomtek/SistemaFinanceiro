@@ -9,6 +9,20 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.44 — Leitura por IA escolhe o modelo que responde ao "oi" (build 20261218.03) — 18/12/2026 07:57
+
+Status: **parcialmente validada**.
+
+- **Publicado em produção em 18/12/2026 08:04** (autorizado pelo usuário): dump `backups/financeiro_antes_v1_18_44_20261218_080304.sql` (sem alteração de banco), imagem anterior marcada como `rollback-1.18.43`, só o `fin_app` reconstruído e recriado (`fin_db` intacto). Contêiner `Up`, login HTTP 200, raiz 302 e código novo (`ia_ping_modelos`) presente na imagem. Leitura de extrato real **não exercitada** após a publicação.
+- Motivo: em 18/12/2026 o `gemini-3.5-flash` não respondia (0 bytes, mesmo a um pedido trivial) e o `gemini-flash-latest` dava 503, então cada leitura gastava o tempo desses dois antes de chegar nos modelos `lite`.
+- Teste dos modelos (contêiner de produção, chave real, **PDF sintético** de 12 linhas sem dados reais, prompt e esquema reais): `gemini-flash-lite-latest` e `gemini-3.1-flash-lite` leram 12/12 linhas certas em ~3 s; `gemini-3.5-flash` e `gemini-3.5-flash-lite` responderam ao "oi" mas deram 503 com o PDF; `gemini-3-flash-preview` levou 138 s para dar 503; `gemini-3.6/3.7/3.8-flash` não responderam ao "oi" em 12 s; `gemini-2.5-flash` deu 404. Ou seja, o "oi" sozinho não garante a leitura, por isso a cadeia de fallback continua.
+- Mudança: `ia_modelos_saudaveis` envia "oi" a todos os modelos em paralelo (`curl_multi`, 8 s) e guarda o resultado 120 s em arquivo temporário do servidor (sem dado do usuário); `ia_ordenar_modelos` põe os que responderam primeiro e os demais no fim; `ia_modelo_marcar_falha` tira da lista o modelo que falhar de verdade (sem resposta, 429, 500 ou 503). Tempos: 90 s por tentativa e 150 s no total (antes 120/180). Entrou `gemini-3.1-flash-lite` como reserva; 3.6/3.7/3.8 ficaram de fora.
+- Validação real: `ia_modelos_saudaveis` rodado no contêiner de produção (sem publicar): 1º ping 8,0 s com `3.5-flash-lite`, `flash-lite-latest` e `3.1-flash-lite` saudáveis; 2ª chamada 0 s (cache); ordem final `lite` primeiro, `3.5-flash` e `flash-latest` no fim.
+- Testes (Docker `php:7.4-cli`): `testes_extrato.php` com os casos de ordem, disjuntor, cache e limites passa; sintaxe PHP OK.
+- **Atenção:** enquanto os modelos grandes estiverem fora, a leitura usa os `lite`, que são mais rápidos mas podem errar mais em PDFs complexos; a autoconferência de saldo continua avisando divergências. **Não verificado:** leitura de um extrato real com os `lite` (só PDF sintético simples) e o custo/limite de uso dos "oi" extras na cota do Gemini.
+
+---
+
 ## v1.18.43 — Botão Novidades no rodapé e teto de tempo na leitura por IA (build 20261218.02) — 18/12/2026 07:33
 
 Status: **parcialmente validada**.
