@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.44', 'build' => '20261218.03', 'data' => '18/12/2026', 'hora' => '07:57',
+                'titulo' => 'Leitura por IA escolhe o modelo que está respondendo',
+                'destaque' => 'Antes de ler um extrato ou fatura, o sistema manda um "oi" a todos os modelos de IA ao mesmo tempo e usa primeiro os que responderam. Modelos fora do ar deixam de atrasar a leitura.',
+                'categorias' => array(
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Verificação rápida dos modelos', 'descricao' => 'O "oi" em paralelo leva até 8 segundos e vale por 2 minutos; um modelo que falha na leitura sai da fila até a próxima verificação.'),
+                        array('titulo' => 'Tempos menores', 'descricao' => 'Cada tentativa espera no máximo 90 segundos e a leitura inteira no máximo 150 (antes 120 e 180). Entrou mais um modelo rápido de reserva.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.43', 'build' => '20261218.02', 'data' => '18/12/2026', 'hora' => '07:33',
                 'titulo' => 'Botão Novidades no rodapé e leitura por IA sem ficar presa',
                 'destaque' => 'O rodapé ganhou o botão Novidades, que abre as últimas versões do sistema. A leitura de extratos e faturas por IA agora tem um tempo máximo e, se a IA demorar ou falhar, o sistema avisa em vez de ficar esperando. A tela de revisão também deixou de travar o sistema enquanto a IA decide se uma linha já existe.',
