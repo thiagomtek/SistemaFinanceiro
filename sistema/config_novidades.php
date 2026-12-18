@@ -11,6 +11,17 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.42', 'build' => '20261218.01', 'data' => '18/12/2026', 'hora' => '07:23',
+                'titulo' => 'Extrato sem linhas duplicadas e pagamento de fatura reconhecido pelo valor',
+                'destaque' => 'Se o mesmo extrato for enviado em mais de um arquivo, cada movimentação aparece uma só vez na revisão. Boletos pagos a emissores de cartão (como Bradescard) passam a sugerir o pagamento da fatura de mesmo valor.',
+                'categorias' => array(
+                    array('nome' => 'Correções', 'icone' => 'fa-wrench', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Linhas repetidas entre arquivos', 'descricao' => 'Movimentações iguais (mesmo destino, data, descrição e valor) vindas de arquivos diferentes são unificadas, e a tela avisa quantas foram.'),
+                        array('titulo' => 'Pagamento de fatura por boleto', 'descricao' => 'Saída com nome de emissor de cartão e valor igual ao total de uma fatura em aberto sugere pagar essa fatura; você ainda pode trocar a ação.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.41', 'build' => '20261213.01', 'data' => '13/12/2026', 'hora' => '16:52',
                 'titulo' => 'Ajustes finais do tema escuro',
                 'destaque' => 'No tema escuro, as cores das contas ficam legíveis, o botão Cancelar deixa de competir com o principal e as janelas ganham borda.',

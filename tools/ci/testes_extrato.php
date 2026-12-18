@@ -227,6 +227,20 @@ $o5 = extrato_aplicar($l5);
 ok($o5['feitos'] === 1 && $o5['erros'] === [], 'fatura paga' . ($o5['erros'] ? ' - erro: ' . implode('|', $o5['erros']) : ''));
 ok((int) q_val('SELECT COUNT(*) FROM faturas WHERE cartao_id = ?', [$cartao]) === 1, 'fatura marcada como paga');
 
+echo "== boleto a emissor de cartao classificado como despesa sugere pagar a fatura de mesmo valor\n";
+$cartaoAmz = q_insert('INSERT INTO cartoes (perfil_id, nome, conta_pagamento_id, limite, dia_fechamento, dia_vencimento) VALUES (?,?,?,?,?,?)', [perfil_id(), 'Amazon', $itau, 5000, 28, 4]);
+criar_lancamento(['tipo' => 'despesa', 'descricao' => 'Compra Amz', 'valor' => '490.74', 'data' => $d(-12), 'cartao_id' => $cartaoAmz, 'fatura_mes' => date('Y-m', strtotime('+1 month'))]);
+$arqAmz = ['nome' => 'itau_amz.pdf', 'meta' => ['instituicao' => 'Itaú', 'tipo_extrato' => 'conta_corrente'], 'itens' => [
+    ['data' => $d(0), 'descricao' => 'PAGAMENTO DE BOLETO BANCO BRADESCARD S A', 'valor' => -490.74, 'natureza' => 'despesa', 'contraparte' => 'BANCO BRADESCARD S A', 'categoria' => null],
+    ['data' => $d(0), 'descricao' => 'PAGAMENTO DE BOLETO CLIENT CO SERVICOS DE REDE', 'valor' => -490.74, 'natureza' => 'despesa', 'contraparte' => null, 'categoria' => null],
+    ['data' => $d(0), 'descricao' => 'PAGAMENTO DE BOLETO BANCO BRADESCARD S A', 'valor' => -12.00, 'natureza' => 'despesa', 'contraparte' => null, 'categoria' => null]]];
+$lAmz = extrato_montar([$arqAmz], [0 => 'c:' . $itau]);
+ok(extrato_texto_emissor_cartao('Pagamento de boleto BANCO BRADESCARD S A') && !extrato_texto_emissor_cartao('PIX ENVIADO FRANK CARDOSO'), 'reconhece emissor de cartão no texto ("Cardoso" não conta)');
+$fatAmz = array_values(array_filter($lAmz, function ($l) { return $l['acao'] === 'fatura'; }));
+ok(count($fatAmz) === 1 && $fatAmz[0]['valor'] == 490.74 && preg_match('/^f:' . $cartaoAmz . ':\d{4}-\d{2}$/', $fatAmz[0]['cp']) === 1, 'boleto Bradescard de R$ 490,74 vira pagamento da fatura Amazon de mesmo valor');
+ok(linha_por($lAmz, 'CLIENT CO')['acao'] === 'despesa', 'mesmo valor sem emissor de cartão no texto continua despesa');
+ok(count(array_filter($lAmz, function ($l) { return $l['acao'] === 'despesa' && $l['valor'] == 12.0; })) === 1, 'emissor de cartão com valor diferente de qualquer fatura continua despesa');
+
 echo "== leitura de PDF com a IA (mock)\n";
 $GLOBALS['FIN_IA_MOCK'] = function (array $partes, array $esquema) use ($resp) {
     return $resp;
@@ -288,6 +302,24 @@ foreach ($ld as $k => $l) {
 }
 $od = extrato_aplicar($ld);
 ok($od['feitos'] === 1 && count($od['erros']) === 1 && strpos($od['erros'][0], 'Já lançado nesta importação') !== false, 'a segunda ponta é barrada (uma transferência só)');
+
+echo "== o mesmo extrato enviado duas vezes (ou com periodos sobrepostos) nao duplica linhas na revisao\n";
+$pix30 = ['data' => $d(-8), 'descricao' => 'PIX ENVIADO FRANK', 'valor' => -30.00, 'natureza' => 'despesa'];
+$arqR1 = ['nome' => 'a.pdf', 'meta' => ['instituicao' => 'Itaú', 'tipo_extrato' => 'conta_corrente'], 'itens' => [
+    $pix30 + ['contraparte' => 'FRANK', 'categoria' => 'Outros'], $pix30 + ['contraparte' => 'FRANK', 'categoria' => 'Outros'],
+    ['data' => $d(-7), 'descricao' => 'PIX RECEBIDO LUCAS', 'valor' => 41.00, 'natureza' => 'receita', 'contraparte' => 'LUCAS', 'categoria' => 'Outras receitas']]];
+$arqR2 = ['nome' => 'b.pdf', 'meta' => $arqR1['meta'], 'itens' => [
+    $pix30 + ['contraparte' => '69.129 FRANK', 'categoria' => null], $pix30 + ['contraparte' => null, 'categoria' => null],
+    ['data' => $d(-7), 'descricao' => 'PIX RECEBIDO LUCAS', 'valor' => 41.00, 'natureza' => 'receita', 'contraparte' => null, 'categoria' => null]]];
+$rep = null;
+$lrep = extrato_montar([$arqR1, $arqR2], [0 => 'c:' . $itau, 1 => 'c:' . $itau], [], '', $rep);
+ok(count($lrep) === 3 && $rep === 3, 'mesmo extrato lido duas vezes: 3 linhas (e não 6), 3 repetidas unificadas (linhas: ' . count($lrep) . ', repetidas: ' . var_export($rep, true) . ')');
+ok(count(array_filter($lrep, function ($l) { return $l['descricao'] === 'PIX ENVIADO FRANK'; })) === 2, 'duas movimentações idênticas no mesmo arquivo continuam sendo duas');
+$arqR3 = ['nome' => 'c.pdf', 'meta' => $arqR1['meta'], 'itens' => [$pix30, $pix30, $pix30]]; // periodo sobreposto, com uma ocorrencia a mais
+$lrep3 = extrato_montar([$arqR1, $arqR3], [0 => 'c:' . $itau, 1 => 'c:' . $itau], [], '', $rep);
+ok(count($lrep3) === 4 && $rep === 2, 'extratos sobrepostos: a ocorrência extra é mantida e as repetidas somem (linhas: ' . count($lrep3) . ', repetidas: ' . var_export($rep, true) . ')');
+$lrepDest = extrato_montar([$arqR1, $arqR2], [0 => 'c:' . $itau, 1 => 'c:' . $bv], [], '', $rep);
+ok(count($lrepDest) === 6 && $rep === 0, 'mesmos lançamentos em destinos diferentes não são unificados');
 
 echo "== extrato de custodia (posicoes) e posicao inicial\n";
 $cust = extrato_normalizar(['instituicao' => 'Nubank', 'tipo_extrato' => 'investimento', 'data_posicao' => $hoje, 'lancamentos' => [], 'posicoes' => [

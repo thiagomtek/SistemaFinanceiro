@@ -294,7 +294,7 @@ if (!$sessao):
     $vistos = array_flip($sessao['vistos'] ?? []);
     $corte = (string) ($sessao['corte'] ?? '');
     $posSel = $sessao['pos'] ?? [];
-    $linhas = extrato_montar($arquivos, $destinos, $over, $corte);
+    $linhas = extrato_montar($arquivos, $destinos, $over, $corte, $nRepetidas);
     $posicoes = extrato_posicoes($arquivos);
     $nDescartadas = 0;
     foreach ($arquivos as $a) {
@@ -355,6 +355,9 @@ if (!$sessao):
     <input class="form-control js-recalc" type="date" name="corte" value="<?= e($corte) ?>" style="width:auto" <?= $podeImportar ? '' : 'disabled' ?>>
     <span class="text-muted"><?= $corte !== '' ? $nDescartadas . ' movimentação(ões) descartada(s) pela data de corte.' : 'Em branco: importa tudo que está nos extratos.' ?></span>
   </div>
+  <?php if ($nRepetidas > 0): ?>
+  <p class="text-warning" style="margin:8px 0 0;font-size:13px"><i class="fa fa-info-circle"></i> <?= (int) $nRepetidas ?> movimentação(ões) repetida(s) em mais de um arquivo (mesmo destino, data, descrição e valor) foram unificadas: aparecem uma só vez na revisão.</p>
+  <?php endif; ?>
   <button type="submit" name="acao" value="recalcular" id="btn-recalc" class="hidden" formnovalidate></button>
 
   <?php if ($semDestino): ?><div class="alert alert-warning" style="margin-top:10px"><i class="fa fa-exclamation-triangle"></i> Escolha a conta ou o investimento de cada extrato para comparar com o banco e liberar a importação.</div><?php endif; ?>

@@ -173,6 +173,12 @@ function extrato_categoria_id(?string $nome, string $tipo): ?int
     return fatura_categoria_por_nome($nome, $cache[$tipo]);
 }
 
+/** O texto da movimentacao cita fatura, cartao ou um emissor de cartao (Bradescard, Itaucard, Nubank...)? */
+function extrato_texto_emissor_cartao(string $texto): bool
+{
+    return preg_match('/\b(fatura|cartao|cartoes|\w*card|nubank|nu pagamentos|amex|american express)\b/', norm_texto($texto)) === 1;
+}
+
 /** Sugere o que fazer com uma linha. @return array{acao: string, cp: string} */
 function extrato_sugerir_acao(array $r): array
 {
@@ -213,6 +219,14 @@ function extrato_sugerir_acao(array $r): array
         }
         if ($nat !== 'transferencia') {
             return ['acao' => 'mover', 'cp' => '']; // aplicacao/resgate: o usuario escolhe o investimento
+        }
+    }
+    if ($r['sentido'] === 'out' && in_array($nat, ['despesa', 'transferencia'], true) && extrato_texto_emissor_cartao($texto)) {
+        // a IA nao marcou como pagamento de fatura (ex.: "PAGAMENTO DE BOLETO BANCO BRADESCARD"), mas o texto cita um emissor de cartao
+        // e o valor e igual ao total de uma fatura em aberto: sugere pagar essa fatura (o usuario pode trocar a acao)
+        $f = extrato_casar_fatura($r['valor'], $texto);
+        if ($f) {
+            return ['acao' => 'fatura', 'cp' => $f];
         }
     }
     if ($nat === 'receita' || $nat === 'rendimento' || ($nat === 'transferencia' && $r['sentido'] === 'in')) {
@@ -297,11 +311,12 @@ function extrato_resolver(array $r, string $acao, string $cp): array
  * @param string $corte    AAAA-MM-DD: movimentacoes anteriores a esta data sao descartadas
  * @return array<int, array> linhas da revisao
  */
-function extrato_montar(array $arquivos, array $destinos, array $over = [], string $corte = ''): array
+function extrato_montar(array $arquivos, array $destinos, array $over = [], string $corte = '', ?int &$repetidas = null): array
 {
     $GLOBALS['FIN_EXTRATO_MEMO'] = []; // destinos e faturas em aberto: uma consulta por montagem, nao por linha
+    $repetidas = 0;
     try {
-        return extrato_montar_interno($arquivos, $destinos, $over, $corte);
+        return extrato_montar_interno($arquivos, $destinos, $over, $corte, $repetidas);
     } finally {
         unset($GLOBALS['FIN_EXTRATO_MEMO']);
     }
@@ -325,9 +340,10 @@ function extrato_hashes_existentes(array $hashes): array
     return $out;
 }
 
-function extrato_montar_interno(array $arquivos, array $destinos, array $over, string $corte): array
+function extrato_montar_interno(array $arquivos, array $destinos, array $over, string $corte, int &$repetidas = 0): array
 {
     $plano = [];
+    $vistos = [];
     foreach ($arquivos as $f => $a) {
         $loc = (string) ($destinos[$f] ?? '');
         $ocorr = [];
@@ -337,9 +353,15 @@ function extrato_montar_interno(array $arquivos, array $destinos, array $over, s
             if ($corte !== '' && $x['data'] < $corte) {
                 continue; // fica de fora, mas conta nas ocorrencias para o hash das demais linhas nao mudar
             }
+            $hash = extrato_hash($loc, $x, $ocorr[$h0]);
+            if (isset($vistos[$hash])) {
+                $repetidas++; // mesma movimentacao (mesmo destino, data, descricao, valor e ocorrencia) ja veio de outro arquivo da selecao
+                continue;
+            }
+            $vistos[$hash] = true;
             $plano[] = ['f' => $f, 'i' => $i, 'loc' => $loc, 'data' => $x['data'], 'descricao' => $x['descricao'], 'valor' => abs($x['valor']),
                 'sentido' => $x['valor'] > 0 ? 'in' : 'out', 'natureza' => $x['natureza'], 'contraparte_txt' => (string) ($x['contraparte'] ?? ''),
-                'categoria_txt' => (string) ($x['categoria'] ?? ''), 'hash' => extrato_hash($loc, $x, $ocorr[$h0])];
+                'categoria_txt' => (string) ($x['categoria'] ?? ''), 'hash' => $hash];
         }
     }
     $pares = extrato_parear($plano);
