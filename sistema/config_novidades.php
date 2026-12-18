@@ -11,6 +11,20 @@ if (!function_exists('sistema_obter_novidades')) {
     {
         return array(
             array(
+                'versao' => '1.18.46', 'build' => '20261218.05', 'data' => '18/12/2026', 'hora' => '08:22',
+                'titulo' => 'Fatura: compras parceladas parecidas deixam de se misturar',
+                'destaque' => 'Corrigida a importação de fatura quando há várias compras com o mesmo nome, valor e total de parcelas (ex.: três "SAMSUNG 208,20 em 21x" comprados em dias diferentes). Uma compra nova podia ser tratada como "já lançada" e ficar sem as parcelas futuras. Agora o sistema avisa quando a fatura não fecha com o total do arquivo.',
+                'categorias' => array(
+                    array('nome' => 'Correções', 'icone' => 'fa-wrench', 'cor' => '#dc2626', 'itens' => array(
+                        array('titulo' => 'Compras de dias diferentes não se misturam', 'descricao' => 'A série de parcelas agora considera o dia da compra, além do nome, valor e total de parcelas.'),
+                        array('titulo' => 'Parcela "já lançada" só vale na mesma fatura', 'descricao' => 'A parcela 10 de uma compra em nov/26 não cobre mais a parcela 10 de outra compra em dez/26.'),
+                    )),
+                    array('nome' => 'Melhorias', 'icone' => 'fa-magic', 'cor' => '#0284c7', 'itens' => array(
+                        array('titulo' => 'Aviso quando a fatura não fecha', 'descricao' => 'A revisão da importação mostra, antes de confirmar, quanto faltaria para chegar ao total do arquivo; ao confirmar, o resultado destaca o Reajuste de fatura criado.'),
+                    )),
+                ),
+            ),
+            array(
                 'versao' => '1.18.45', 'build' => '20261218.04', 'data' => '18/12/2026', 'hora' => '08:09',
                 'titulo' => 'Listas abrem com 100 itens por página',
                 'destaque' => 'Lançamentos, categorias, cartões e investimentos passam a mostrar 100 itens por página por padrão (antes 10). Você ainda pode escolher 10, 20, 25, 50 ou Todos.',

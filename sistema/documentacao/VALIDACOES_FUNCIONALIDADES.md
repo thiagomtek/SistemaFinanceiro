@@ -9,6 +9,18 @@ Registro das validações recentes (`v1.15.0` em diante). O histórico anterior 
 
 ---
 
+## v1.18.46 — Fatura: compras parceladas parecidas não se misturam (build 20261218.05) — 18/12/2026 08:22
+
+Status: **parcialmente validada** (ainda não publicada; falta corrigir os dados em produção).
+
+- Problema do usuário: fatura Itaú Black Personalite (importação 18, 18/12/2026) com R$ 208,20 a menos de jan/27 a nov/27 e um "Reajuste de fatura" de 208,20 em dez/26. Causa (consulta somente leitura em produção): três compras "SAMSUNG NO ITA" de 208,20 em 21x (12/12 na parcela 11/21, 13/12 na 11/21 e 15/01 na 10/21) caíram em séries misturadas; a 10/21 de 15/01 foi dada como "já lançada" por haver a parcela 10 de outra compra na fatura de nov/26, e nenhuma de suas parcelas foi gravada.
+- Regra autorizada pelo usuário em 18/12/2026 ("Sim, implementar"): (1) a série de parcelas inclui dia/mês da compra; (2) "já lançada" só vale se a parcela estiver na fatura de destino; (3) aviso na revisão e no resultado quando os itens gravados não fecham com o total do arquivo (o Reajuste de fatura continua sendo criado se o usuário marcar o ajuste).
+- Código: `fatura_series`, `fatura_marcar_existentes` e `fatura_parcela_candidatas` em `FaturaImportService.php` (novo parâmetro `$ym`; nova `fatura_diferenca_esperada`); `importar_fatura.php` passa a fatura de destino e mostra os avisos.
+- Testes (Docker `php:7.4-cli`): `testes_fatura_import.php` (novo caso Samsung 11/21, 11/21 e 10/21: a 10/21 é gravada, 11 parcelas projetadas, fatura de dez/26 fecha em 624,60 sem reajuste), `testes_extrato.php`, `testes_dominio.php`, `testes_http.php`, `testes_seguranca.php`, `testes_reajustes_mobills.php`, `testes_projecao.php`, `testes_p2.php`, `testes_revisao.php` e sintaxe PHP passam.
+- **Não verificado:** reimportação real do PDF Itaú na tela; efeito em séries antigas já gravadas com o agrupamento anterior (grupos sem dia/mês continuam válidos para parcelas já lançadas, mas a reimportação delas depende do nome); correção dos dados de produção.
+
+---
+
 ## v1.18.45 — Itens por página: padrão 100 (build 20261218.04) — 18/12/2026 08:09
 
 Status: **parcialmente validada**.
